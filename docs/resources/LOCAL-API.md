@@ -59,6 +59,9 @@ An AI tool can use any HTTP client with a custom header:
 Task fields use camelCase; statuses are `backlog`, `todo`, `in_progress`, `done`; priorities are
 `urgent`, `high`, `medium`, `low`, `none`.
 
+Task writes are pushed to the open app window, which reloads the workspace from SQLite. A task
+created or updated through the API appears in the UI without restarting Axiom Core.
+
 ```bash
 curl -X PATCH \
   -H "Authorization: Bearer <token>" \
