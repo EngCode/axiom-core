@@ -49,6 +49,24 @@ will produce many rows.
 3. If the database is empty, `load_state` returns `null` and the seed state is written by the save
    effect — that is how a fresh install gets its demo workspace.
 
+Snapshots are only adopted when `state.version` matches `APP_VERSION` in `src/lib/data.ts`; a
+mismatch is logged to the console and ignored so an old database cannot corrupt a newer UI.
+
+## Snapshot version
+
+`AppState.version` is the **shape version of the frontend snapshot** (`APP_VERSION = 1`), not the
+SQLite schema version (`SCHEMA_VERSION = 2`). `load_state` returns `STATE_VERSION` (also 1) for
+that field. Returning the SQLite schema version made the UI reject every snapshot loaded after
+startup, so API writes stayed invisible until the app restarted. Bump `APP_VERSION` and
+`STATE_VERSION` together when the shape of `AppState` changes.
+
+## External writes (local API)
+
+`POST /v1/issues` and `PATCH /v1/issues/{id}` write through the same connection and then emit
+`axiom://state-changed`. The open window reloads `load_state` and adopts the snapshot. It does
+**not** write that snapshot back: the rows are already durable, and re-saving a snapshot that was
+read before a second API write could overwrite the newer task.
+
 ## Cross-window sync
 
 The main window and quick capture share the same WebView2 origin. Every state change writes

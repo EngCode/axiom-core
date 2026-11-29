@@ -17,6 +17,11 @@ use super::models::{
 
 pub const SCHEMA_VERSION: i64 = 2;
 
+/// Shape version of the workspace snapshot exchanged with the frontend.
+/// Keep this in sync with `APP_VERSION` in `src/lib/data.ts`; it is not the
+/// SQLite schema version.
+pub const STATE_VERSION: u32 = 1;
+
 const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS meta (
     key   TEXT PRIMARY KEY,
@@ -602,7 +607,7 @@ pub fn load_state(connection: &Connection) -> Result<Option<AppState>> {
         .unwrap_or(0);
 
     Ok(Some(AppState {
-        version: SCHEMA_VERSION as u32,
+        version: STATE_VERSION,
         identity,
         appearance,
         theme,
@@ -1033,4 +1038,29 @@ pub fn attach_media_copy(connection: &Connection, copy: &MediaCopy) -> Result<()
         ],
     )?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn loaded_state_uses_the_frontend_version() {
+        let connection = Connection::open_in_memory().unwrap();
+        migrate(&connection).unwrap();
+        connection
+            .execute(
+                "INSERT INTO meta (key, value) VALUES ('initialized', '1')",
+                [],
+            )
+            .unwrap();
+
+        let state = load_state(&connection).unwrap().expect("initialized state");
+
+        // The SQLite schema is at version 2, but the frontend snapshot stays at 1.
+        // Returning SCHEMA_VERSION here made the UI ignore every external write.
+        assert_eq!(state.version, STATE_VERSION);
+        assert_eq!(state.version, 1);
+        assert_ne!(state.version as i64, SCHEMA_VERSION);
+    }
 }

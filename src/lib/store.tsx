@@ -13,6 +13,7 @@ import {
   useEffect,
   useMemo,
   useReducer,
+  useRef,
   type ReactNode,
 } from 'react'
 
@@ -518,8 +519,29 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null)
 
+/** Normalizes a snapshot that came from outside this tab, or rejects it when the
+ * database was written by a build with a different state shape. */
+function adoptSnapshot(persisted: AppState | null): AppState | null {
+  if (!persisted) return null
+  if (persisted.version !== APP_VERSION) {
+    console.warn(
+      `Axiom Core: ignoring a saved workspace at version ${persisted.version}; this build reads version ${APP_VERSION}.`,
+    )
+    return null
+  }
+  return {
+    ...persisted,
+    theme: normalizeTheme(persisted.theme),
+    identity: normalizeIdentity(persisted.identity),
+    appearance: normalizeAppearance(persisted.appearance),
+  }
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, () => loadState())
+  // A snapshot that came from SQLite is already durable. Writing it straight back
+  // could overwrite a newer API write that landed while the snapshot was loading.
+  const skipNextDiskWrite = useRef(false)
 
   useEffect(() => {
     try {
@@ -531,6 +553,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     if (!isTauri()) return
+    if (skipNextDiskWrite.current) {
+      skipNextDiskWrite.current = false
+      return
+    }
     const timer = window.setTimeout(() => {
       void saveStateToDisk(state)
     }, 400)
@@ -542,18 +568,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false
     void loadStateFromDisk().then((persisted) => {
-      if (cancelled || !persisted) return
-      if (persisted.version === APP_VERSION) {
-        dispatch({
-          type: 'state/replace',
-          state: {
-            ...persisted,
-            theme: normalizeTheme(persisted.theme),
-            identity: normalizeIdentity(persisted.identity),
-            appearance: normalizeAppearance(persisted.appearance),
-          },
-        })
-      }
+      if (cancelled) return
+      const next = adoptSnapshot(persisted)
+      if (!next) return
+      skipNextDiskWrite.current = true
+      dispatch({ type: 'state/replace', state: next })
     })
     return () => {
       cancelled = true
@@ -569,16 +588,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     void listen('axiom://state-changed', () => {
       void loadStateFromDisk().then((persisted) => {
-        if (stopped || !persisted || persisted.version !== APP_VERSION) return
-        dispatch({
-          type: 'state/replace',
-          state: {
-            ...persisted,
-            theme: normalizeTheme(persisted.theme),
-            identity: normalizeIdentity(persisted.identity),
-            appearance: normalizeAppearance(persisted.appearance),
-          },
-        })
+        if (stopped) return
+        const next = adoptSnapshot(persisted)
+        if (!next) return
+        skipNextDiskWrite.current = true
+        dispatch({ type: 'state/replace', state: next })
       })
     }).then((dispose) => {
       unlisten = dispose
@@ -595,18 +609,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     function handleStorage(event: StorageEvent) {
       if (event.key !== STORAGE_KEY || !event.newValue) return
       try {
-        const next = JSON.parse(event.newValue) as AppState
-        if (next && next.version === APP_VERSION) {
-          dispatch({
-            type: 'state/replace',
-            state: {
-              ...next,
-              theme: normalizeTheme(next.theme),
-              identity: normalizeIdentity(next.identity),
-              appearance: normalizeAppearance(next.appearance),
-            },
-          })
-        }
+        const next = adoptSnapshot(JSON.parse(event.newValue) as AppState)
+        if (next) dispatch({ type: 'state/replace', state: next })
       } catch {
         /* ignore malformed external writes */
       }
