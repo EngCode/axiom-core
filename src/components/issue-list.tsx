@@ -5,8 +5,8 @@
 
 //=====> Imports & Contract <=====//
 
-import type { ReactNode } from 'react'
-import { Plus } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { ChevronRight, Plus } from 'lucide-react'
 
 import { DragOverlay } from '@/components/drag-overlay'
 import { StatusIcon } from '@/components/issue-bits'
@@ -28,14 +28,23 @@ export function IssueList({
   className,
 }: {
   issues: Issue[]
-  onAdd: (status: Status) => void
+  onAdd: (status: Status, workflowStatusId?: string) => void
   showProject?: boolean
   emptyTitle?: string
   emptyDescription?: string
   className?: string
 }) {
   //===> Read Hierarchy <===//
-  const { state, reorderIssues } = useApp()
+  const { state, reorderIssues, updateIssue } = useApp()
+  const statuses = [
+    ...STATUS_ORDER.map((role) => ({ id: role, role, label: STATUS_META[role].label })),
+    ...(state.workflowStatuses ?? []),
+  ]
+  function statusOf(issue: Issue) {
+    const id = state.issueExtras[issue.id]?.workflowStatusId
+    return statuses.find((status) => status.id === id && status.role === issue.status)?.id ?? issue.status
+  }
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const visibleIds = new Set(issues.map((issue) => issue.id))
   const parentOf = (issue: Issue) => state.issueExtras[issue.id]?.parentId ?? null
 
@@ -57,7 +66,11 @@ export function IssueList({
       const dragged = issues.find((issue) => issue.id === id)
       const target = issues.find((issue) => issue.id === targetId)
       if (!dragged || !target || parentOf(dragged) !== parentOf(target)) return
-      reorderIssues(id, targetId, parentOf(dragged) === null ? target.status : undefined)
+      if (parentOf(dragged) === null && statusOf(dragged) !== statusOf(target)) {
+        const destination = statusOf(target)
+        updateIssue(id, { status: target.status }, destination === target.status ? null : destination)
+      }
+      reorderIssues(id, targetId)
     },
     canDrop: (id, targetId) => {
       const dragged = issues.find((issue) => issue.id === id)
@@ -116,18 +129,26 @@ export function IssueList({
   return (
     <>
       <div className={cn('space-y-3', className)}>
-        {STATUS_ORDER.map((status) => {
-          const group = roots.filter((issue) => issue.status === status)
+        {statuses.map(({ id, role, label }) => {
+          const group = roots.filter((issue) => statusOf(issue) === id)
           if (group.length === 0) return null
 
           const total = group.reduce((sum, issue) => sum + branchSize(issue), 0)
           const subtasks = total - group.length
 
           return (
-            <Card key={status}>
+            <Card key={id}>
               <div className="flex items-center gap-2 px-3 py-2">
-                <StatusIcon status={status} />
-                <h2 className="text-[12.5px] font-medium text-fg">{STATUS_META[status].label}</h2>
+                <IconButton
+                  label={`${collapsed[id] ? 'Expand' : 'Collapse'} ${label}`}
+                  aria-expanded={!collapsed[id]}
+                  onClick={() => setCollapsed((previous) => ({ ...previous, [id]: !previous[id] }))}
+                  className="size-7"
+                >
+                  <ChevronRight className={cn('size-3.5', !collapsed[id] && 'rotate-90')} />
+                </IconButton>
+                <StatusIcon status={role} />
+                <h2 className="text-[12.5px] font-medium text-fg">{label}</h2>
                 <span className="text-[10.5px] text-fg-subtle tabular-nums">{total}</span>
                 {subtasks > 0 ? (
                   <span className="text-[10.5px] text-fg-subtle/70">
@@ -135,21 +156,23 @@ export function IssueList({
                   </span>
                 ) : null}
                 <span className="hidden text-[10.5px] text-fg-subtle/70 sm:inline">
-                  · {STATUS_META[status].hint}
+                  · {STATUS_META[role].hint}
                 </span>
                 <div className="ms-auto">
                   <IconButton
-                    label={`New ${STATUS_META[status].label.toLowerCase()} issue`}
-                    onClick={() => onAdd(status)}
+                    label={`New ${label.toLowerCase()} issue`}
+                    onClick={() => onAdd(role, id === role ? undefined : id)}
                     className="size-7"
                   >
                     <Plus className="size-3.5" />
                   </IconButton>
                 </div>
               </div>
-              <div className="border-t border-line/60">
-                {group.map((issue) => renderBranch(issue, 0))}
-              </div>
+              {!collapsed[id] && (
+                <div className="border-t border-line/60">
+                  {group.map((issue) => renderBranch(issue, 0))}
+                </div>
+              )}
             </Card>
           )
         })}

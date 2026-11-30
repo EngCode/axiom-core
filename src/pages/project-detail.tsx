@@ -265,7 +265,7 @@ function IssuesTab({ projectId }: { projectId: string }) {
     <IssueList
       issues={issues}
       showProject={false}
-      onAdd={(status) => openIssueDialog({ projectId, status })}
+      onAdd={(status, workflowStatusId) => openIssueDialog({ projectId, status, workflowStatusId })}
       emptyDescription="Add the first issue from the header to start the project."
     />
   )

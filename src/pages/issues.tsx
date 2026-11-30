@@ -5,38 +5,71 @@
  */
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { Plus, Search, SlidersHorizontal } from 'lucide-react'
+import { GripVertical, ListChecks, Plus, Search, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 
+import { DragOverlay } from '@/components/drag-overlay'
 import { IssueList } from '@/components/issue-list'
 import { StatusIcon } from '@/components/issue-bits'
 import {
   Button,
   Card,
   EmptyState,
+  Field,
+  IconButton,
   Input,
+  Modal,
   PageHeader,
   Select,
 } from '@/components/ui'
 import { getStats } from '@/lib/derive'
 import { PRIORITY_META, PRIORITY_ORDER, STATUS_META, STATUS_ORDER } from '@/lib/meta'
+import { plainText } from '@/lib/rich-text'
 import { useApp } from '@/lib/store'
-import type { Priority, Status } from '@/lib/types'
+import type { Issue, Priority, Status, WorkflowStatus } from '@/lib/types'
+import { usePointerSort } from '@/lib/use-pointer-sort'
 import { useUI } from '@/lib/ui'
-import { cn, pluralize } from '@/lib/utils'
+import { cn, pluralize, uid } from '@/lib/utils'
 
-type StatusFilter = Status | 'all'
 type PriorityFilter = Priority | 'all'
+type BoardSort = 'task-order' | 'priority' | 'due-date' | 'newest' | 'title'
+
+const BOARD_SORTS: { value: BoardSort; label: string }[] = [
+  { value: 'task-order', label: 'Task order' },
+  { value: 'priority', label: 'Priority' },
+  { value: 'due-date', label: 'Due date' },
+  { value: 'newest', label: 'Newest first' },
+  { value: 'title', label: 'Title A–Z' },
+]
+
+const BOARD_COMPARATORS: Record<Exclude<BoardSort, 'task-order'>, (a: Issue, b: Issue) => number> = {
+  priority: (a, b) => PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority),
+  'due-date': (a, b) => (a.dueDate ?? '9999-12-31').localeCompare(b.dueDate ?? '9999-12-31'),
+  newest: (a, b) => b.createdAt.localeCompare(a.createdAt),
+  title: (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
+}
 
 export default function IssuesPage() {
-  const { state } = useApp()
+  const { state, updateIssue, saveWorkflowStatus, removeWorkflowStatus } = useApp()
+  const [view, setView] = useState<'list' | 'board'>('list')
+  const [boardSort, setBoardSort] = useState<BoardSort>('task-order')
   const { openIssueDialog } = useUI()
   const [searchParams, setSearchParams] = useSearchParams()
 
   const projectFilter = searchParams.get('project') ?? 'all'
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [statusFilter, setStatusFilter] = useState('all')
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
   const [query, setQuery] = useState('')
+  const [editingStatus, setEditingStatus] = useState<WorkflowStatus | null>(null)
+  const [confirmRemove, setConfirmRemove] = useState(false)
+  const statuses: WorkflowStatus[] = [
+    ...STATUS_ORDER.map((role) => ({ id: role, role, label: STATUS_META[role].label })),
+    ...(state.workflowStatuses ?? []),
+  ]
+  function statusOf(issue: (typeof state.issues)[number]) {
+    const id = state.issueExtras[issue.id]?.workflowStatusId
+    return statuses.find((status) => status.id === id && status.role === issue.status)?.id ?? issue.status
+  }
 
   const currentProject = state.projects.find((project) => project.id === projectFilter)
   const stats = getStats(state.issues)
@@ -54,14 +87,14 @@ export default function IssuesPage() {
     })
   }, [state.issues, projectFilter, priorityFilter, query])
 
-  const counts = useMemo(() => {
-    const map: Record<Status, number> = { backlog: 0, todo: 0, in_progress: 0, done: 0 }
-    for (const issue of scoped) map[issue.status] += 1
-    return map
-  }, [scoped])
+  const counts = new Map<string, number>()
+  for (const issue of scoped) {
+    const id = statusOf(issue)
+    counts.set(id, (counts.get(id) ?? 0) + 1)
+  }
 
-  const visible = statusFilter === 'all' ? scoped : scoped.filter((issue) => issue.status === statusFilter)
-
+  const visible = statusFilter === 'all' ? scoped : scoped.filter((issue) => statusOf(issue) === statusFilter)
+  const boardIssues = boardSort === 'task-order' ? visible : [...visible].sort(BOARD_COMPARATORS[boardSort])
   const hasFilters = projectFilter !== 'all' || statusFilter !== 'all' || priorityFilter !== 'all' || query.trim() !== ''
 
   function setProjectFilter(value: string) {
@@ -78,9 +111,34 @@ export default function IssuesPage() {
     setQuery('')
   }
 
-  function addIssue(status?: Status) {
+  function moveIssue(issueId: string, destination: WorkflowStatus) {
+    updateIssue(issueId, { status: destination.role }, destination.id === destination.role ? null : destination.id)
+  }
+
+  const { draggingId, overId, pointer, handleProps } = usePointerSort({
+    itemSelector: '[data-board-column]',
+    horizontalScrollId: 'issue-board-scroll',
+    canDrop: (id, targetId) => {
+      const issue = visible.find((entry) => entry.id === id)
+      return !!issue && statusOf(issue) !== targetId
+    },
+    onReorder: (id, targetId) => {
+      const destination = statuses.find((status) => status.id === targetId)
+      if (destination) moveIssue(id, destination)
+    },
+  })
+  const dragged = visible.find((issue) => issue.id === draggingId)
+  const storedStatus = state.workflowStatuses?.find((status) => status.id === editingStatus?.id)
+
+  function closeStatusManager() {
+    setEditingStatus(null)
+    setConfirmRemove(false)
+  }
+
+  function addIssue(status?: Status, workflowStatusId?: string) {
     openIssueDialog({
       status,
+      workflowStatusId,
       projectId: projectFilter === 'all' ? null : projectFilter,
     })
   }
@@ -92,17 +150,35 @@ export default function IssuesPage() {
         title={currentProject ? currentProject.name : 'Issues'}
         description={
           currentProject
-            ? currentProject.description || 'Every task collected under this project.'
+            ? plainText(currentProject.description) || 'Every task collected under this project.'
             : `All ${stats.total} tasks in one place, grouped by status. ${stats.open} still open.`
         }
         actions={
           <>
+            <Button variant="secondary" size="sm" onClick={() => setEditingStatus({ id: '', label: '', role: 'in_progress' })}>
+              <ListChecks className="size-3.5" />
+              Manage statuses
+            </Button>
+            <Select className="h-8 w-24 text-[12.5px]" aria-label="Task view" value={view} onChange={(event) => setView(event.target.value === 'board' ? 'board' : 'list')}>
+              <option value="list">List</option>
+              <option value="board">Board</option>
+            </Select>
+            {view === 'board' && (
+              <Select
+                className="h-8 w-32 text-[12.5px]"
+                aria-label="Sort board cards"
+                value={boardSort}
+                onChange={(event) => setBoardSort(event.target.value as BoardSort)}
+              >
+                {BOARD_SORTS.map((sort) => <option key={sort.value} value={sort.value}>{sort.label}</option>)}
+              </Select>
+            )}
             {hasFilters ? (
               <Button variant="ghost" size="sm" onClick={clearFilters}>
                 Clear filters
               </Button>
             ) : null}
-            <Button variant="primary" onClick={() => addIssue()}>
+            <Button variant="primary" size="sm" onClick={() => addIssue()}>
               <Plus className="size-3.5" />
               New issue
             </Button>
@@ -116,15 +192,15 @@ export default function IssuesPage() {
             All
             <Count value={scoped.length} />
           </FilterPill>
-          {STATUS_ORDER.map((status) => (
+          {statuses.map((status) => (
             <FilterPill
-              key={status}
-              active={statusFilter === status}
-              onClick={() => setStatusFilter(statusFilter === status ? 'all' : status)}
+              key={status.id}
+              active={statusFilter === status.id}
+              onClick={() => setStatusFilter(statusFilter === status.id ? 'all' : status.id)}
             >
-              <StatusIcon status={status} />
-              {STATUS_META[status].label}
-              <Count value={counts[status]} />
+              <StatusIcon status={status.role} />
+              {status.label}
+              <Count value={counts.get(status.id) ?? 0} />
             </FilterPill>
           ))}
         </div>
@@ -172,7 +248,56 @@ export default function IssuesPage() {
         </div>
       </div>
 
-      {visible.length === 0 ? (
+      {view === 'board' ? (
+        <div id="issue-board-scroll" className="flex gap-3 overflow-x-auto pb-2">
+          {statuses.filter((status) => statusFilter === 'all' || status.id === statusFilter).map((status) => (
+            <Card
+              key={status.id}
+              data-board-column
+              data-sort-id={status.id}
+              className={cn('w-64 shrink-0 p-3', overId === status.id && 'border-accent bg-accent/5')}
+            >
+              <div className="mb-3 flex items-center gap-2">
+                <StatusIcon status={status.role} />
+                <h2 className="flex-1 text-sm font-medium">{status.label}</h2>
+                <Count value={counts.get(status.id) ?? 0} />
+                <IconButton label={`New ${status.label} issue`} onClick={() => addIssue(status.role, status.id === status.role ? undefined : status.id)}>
+                  <Plus className="size-3.5" />
+                </IconButton>
+              </div>
+              <div className="space-y-2">
+                {boardIssues.filter((issue) => statusOf(issue) === status.id).map((issue) => (
+                  <div key={issue.id} className={cn('rounded-control border border-line bg-surface-2 p-2', draggingId === issue.id && 'opacity-55')}>
+                    <div className="mb-2 flex items-start gap-1.5">
+                      <IconButton
+                        label={`Drag ${issue.key}`}
+                        className="size-7 touch-none cursor-grab active:cursor-grabbing"
+                        {...handleProps(issue.id)}
+                      >
+                        <GripVertical className="size-4" />
+                      </IconButton>
+                      <button
+                        type="button"
+                        className="min-w-0 flex-1 rounded-control text-start text-[12px] leading-4 focus-visible:outline-2 focus-visible:outline-accent"
+                        onClick={() => openIssueDialog({ issueId: issue.id })}
+                      >
+                        <span className="block text-[10px] leading-4 text-fg-subtle">{issue.key}</span>
+                        {issue.title}
+                      </button>
+                    </div>
+                    <Select className="h-7 w-full text-[11px]" aria-label={`Move ${issue.key} to status`} value={statusOf(issue)} onChange={(event) => {
+                      const next = statuses.find((option) => option.id === event.target.value)
+                      if (next) moveIssue(issue.id, next)
+                    }}>
+                      {statuses.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+                    </Select>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : visible.length === 0 ? (
         <Card>
           <EmptyState
             icon={<Search className="size-4" />}
@@ -206,6 +331,72 @@ export default function IssuesPage() {
           </p>
         </div>
       )}
+      <DragOverlay pointer={pointer} label={dragged ? `${dragged.key} · ${dragged.title}` : 'Task'} />
+      <Modal open={editingStatus !== null} label="Manage task statuses" onClose={closeStatusManager}>
+        {editingStatus && (
+          <form onSubmit={(event) => {
+            event.preventDefault()
+            const label = editingStatus.label.trim()
+            if (confirmRemove || !label || statuses.some((status) => status.id !== editingStatus.id && status.label.toLowerCase() === label.toLowerCase())) return
+            saveWorkflowStatus({ ...editingStatus, label, id: editingStatus.id || uid() })
+            closeStatusManager()
+          }}>
+            <div className="space-y-3 px-5 pt-5 pb-4">
+              <h2 className="text-[15px] font-semibold text-fg">Manage statuses</h2>
+              <Field label="Custom status">
+                <Select aria-label="Status to edit" value={editingStatus.id} onChange={(event) => {
+                  const definition = state.workflowStatuses?.find((status) => status.id === event.target.value)
+                  setEditingStatus(definition ?? { id: '', label: '', role: 'in_progress' })
+                  setConfirmRemove(false)
+                }}>
+                  <option value="">Add status</option>
+                  {state.workflowStatuses?.map((status) => <option key={status.id} value={status.id}>{status.label}</option>)}
+                </Select>
+              </Field>
+              <Field label="Name">
+                <Input aria-label="Status name" required value={editingStatus.label} onChange={(event) => setEditingStatus({ ...editingStatus, label: event.target.value })} />
+              </Field>
+              <Field label="Workflow role">
+                <Select aria-label="Workflow role" disabled={Boolean(storedStatus)} value={editingStatus.role} onChange={(event) => setEditingStatus({ ...editingStatus, role: event.target.value as Status })}>
+                  {STATUS_ORDER.map((role) => <option key={role} value={role}>{STATUS_META[role].label}</option>)}
+                </Select>
+              </Field>
+              {confirmRemove && storedStatus && (
+                <p role="status" className="rounded-control border border-danger/25 bg-danger/10 p-2.5 text-[12px] text-fg">
+                  Remove {storedStatus.label}? Its tasks will move to {STATUS_META[storedStatus.role].label} and keep their completion state.
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-2/50 px-4 py-3">
+              {storedStatus && (
+                <Button
+                  size="sm"
+                  variant="danger"
+                  className="me-auto"
+                  onClick={() => {
+                    if (!confirmRemove) {
+                      setConfirmRemove(true)
+                      return
+                    }
+                    removeWorkflowStatus(storedStatus.id)
+                    if (statusFilter === storedStatus.id) setStatusFilter('all')
+                    closeStatusManager()
+                  }}
+                >
+                  <Trash2 className="size-3.5" />
+                  {confirmRemove ? 'Confirm removal' : 'Remove status'}
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" onClick={confirmRemove ? () => setConfirmRemove(false) : closeStatusManager}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" variant="primary" disabled={confirmRemove || !editingStatus.label.trim() || statuses.some((status) => status.id !== editingStatus.id && status.label.toLowerCase() === editingStatus.label.trim().toLowerCase())}>
+                Save status
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   )
 }

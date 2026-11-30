@@ -657,12 +657,90 @@ fn timestamp() -> String {
 pub fn backup_database(connection: &Connection, data_dir: &Path) -> Result<String, String> {
     let folder = data_dir.join("backups");
     std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
-    let target = folder.join(format!("axiom-before-rebuild-{}.db", timestamp()));
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|error| error.to_string())?
+        .as_nanos();
+    let target = folder.join(format!("axiom-before-rebuild-{stamp}.db"));
     let escaped = target.to_string_lossy().replace('\'', "''");
     connection
         .execute_batch(&format!("VACUUM INTO '{escaped}'"))
         .map_err(|error| error.to_string())?;
     Ok(target.to_string_lossy().into_owned())
+}
+
+pub fn assign_scan_posters(
+    connection: &Connection,
+    plan: &ScanPlan,
+    data_dir: &Path,
+) -> Result<(), String> {
+    let covers = data_dir.join("covers");
+    let mut update = connection
+        .prepare("UPDATE media_items SET cover_path = ?2 WHERE id = ?1 AND cover_path IS NULL")
+        .map_err(|error| error.to_string())?;
+    let mut missing = connection
+        .prepare("SELECT 1 FROM media_items WHERE id = ?1 AND cover_path IS NULL")
+        .map_err(|error| error.to_string())?;
+    for group in &plan.groups {
+        let id = format!("item-{}", library_scan::stable_id(&group.key));
+        if !missing.exists(params![id]).map_err(|error| error.to_string())? {
+            continue;
+        }
+        let Some(source) = library_scan::poster_candidate(group) else {
+            continue;
+        };
+        let Some(extension) = source.extension().and_then(|value| value.to_str()) else {
+            continue;
+        };
+        std::fs::create_dir_all(&covers).map_err(|error| error.to_string())?;
+        let destination = covers.join(format!("scan-{id}.{extension}"));
+        if std::fs::copy(&source, &destination).is_err() {
+            continue;
+        }
+        if let Err(error) = update.execute(params![id, destination.to_string_lossy().as_ref()]) {
+            let _ = std::fs::remove_file(destination);
+            return Err(error.to_string());
+        }
+    }
+    Ok(())
+}
+
+pub fn clear_catalog(connection: &mut Connection, data_dir: &Path) -> Result<String, String> {
+    let backup_dir = data_dir.join("backups").join(format!(
+        "library-clear-{}-{}",
+        timestamp(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|error| error.to_string())?
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&backup_dir).map_err(|error| error.to_string())?;
+    let backup = backup_dir.join("axiom.db");
+    connection
+        .execute("VACUUM INTO ?1", params![backup.to_string_lossy().as_ref()])
+        .map_err(|error| error.to_string())?;
+
+    let transaction = connection.transaction().map_err(|error| error.to_string())?;
+    transaction
+        .execute_batch("DELETE FROM media_items; DELETE FROM scan_runs; UPDATE scan_roots SET last_scan_at = NULL;")
+        .map_err(|error| error.to_string())?;
+
+    let covers = data_dir.join("covers");
+    let archived_covers = backup_dir.join("covers");
+    let moved_covers = match std::fs::rename(&covers, &archived_covers) {
+        Ok(()) => true,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
+        Err(error) => return Err(error.to_string()),
+    };
+    if let Err(error) = transaction.commit() {
+        if moved_covers {
+            std::fs::rename(&archived_covers, &covers).map_err(|restore_error| {
+                format!("{error}. Restore artwork from {}: {restore_error}", archived_covers.display())
+            })?;
+        }
+        return Err(error.to_string());
+    }
+    Ok(backup_dir.to_string_lossy().into_owned())
 }
 
 pub fn apply_plan(connection: &mut Connection, plan: &ScanPlan) -> Result<ImportSummary, String> {
@@ -723,7 +801,7 @@ fn write_plan(connection: &mut Connection, plan: &ScanPlan) -> SqlResult<ImportS
     let user_fields = {
         let mut statement = transaction.prepare(
             "SELECT id, title, sort_title, year, status, rating, notes, cover_path,
-                    original_title, provider_ids_json, category_id
+                    original_title, provider_ids_json, category_id, genre
              FROM media_items",
         )?;
         let rows = statement
@@ -740,6 +818,7 @@ fn write_plan(connection: &mut Connection, plan: &ScanPlan) -> SqlResult<ImportS
                     row.get::<_, Option<String>>(8)?,
                     row.get::<_, String>(9)?,
                     row.get::<_, Option<String>>(10)?,
+                    row.get::<_, Option<String>>(11)?,
                 ))
             })?
             .collect::<SqlResult<Vec<_>>>()?;
@@ -763,13 +842,14 @@ fn write_plan(connection: &mut Connection, plan: &ScanPlan) -> SqlResult<ImportS
         original_title,
         provider_ids,
         category_id,
+        genre,
     ) in user_fields
     {
         transaction.execute(
             "UPDATE media_items
              SET title = ?2, sort_title = ?3, year = ?4, status = ?5, rating = ?6,
                  notes = ?7, cover_path = ?8, original_title = ?9, provider_ids_json = ?10,
-                 category_id = ?11
+                 category_id = ?11, genre = ?12
              WHERE id = ?1",
             params![
                 id,
@@ -782,7 +862,8 @@ fn write_plan(connection: &mut Connection, plan: &ScanPlan) -> SqlResult<ImportS
                 cover_path,
                 original_title,
                 provider_ids,
-                category_id
+                category_id,
+                genre
             ],
         )?;
     }
@@ -975,7 +1056,26 @@ pub fn overview(connection: &Connection) -> SqlResult<LibraryOverview> {
         })?
         .collect::<SqlResult<Vec<_>>>()?;
 
+    let mut genre_statement = connection.prepare(
+        "SELECT k.key, c.key, MIN(i.genre), COUNT(*)
+         FROM media_items i
+         JOIN media_kinds k ON k.id = i.kind_id
+         JOIN media_categories c ON c.id = i.category_id
+         WHERE i.genre IS NOT NULL
+         GROUP BY k.key, c.key, i.genre COLLATE NOCASE
+         ORDER BY MIN(i.genre) COLLATE NOCASE",
+    )?;
+    let genres = genre_statement.query_map([], |row| {
+        Ok(crate::data::models::LibraryGenreCount {
+            kind: row.get(0)?,
+            category: row.get(1)?,
+            name: row.get(2)?,
+            count: row.get(3)?,
+        })
+    })?.collect::<SqlResult<Vec<_>>>()?;
+
     Ok(LibraryOverview {
+        genres,
         total_items,
         total_copies,
         total_size_bytes,
@@ -992,11 +1092,12 @@ fn card_columns() -> &'static str {
     "i.id, i.kind_id, k.key AS kind_key, i.category_id, c.key AS category_key,
      c.name AS category_name, i.title, i.year, i.status, i.cover_path, i.folder_path,
      i.primary_path, i.copy_count, i.episode_count, i.season_count, i.total_size_bytes,
-     i.updated_at"
+     i.updated_at, i.genre"
 }
 
 fn row_to_card(row: &rusqlite::Row<'_>) -> SqlResult<LibraryCard> {
     Ok(LibraryCard {
+        genre: row.get(17)?,
         id: row.get(0)?,
         kind_id: row.get(1)?,
         kind_key: row.get(2)?,
@@ -1046,6 +1147,10 @@ pub fn query(connection: &Connection, request: &LibraryQuery) -> SqlResult<Libra
     {
         clauses.push("i.category_id = ?".to_string());
         values.push(normalize_id(category, "cat-"));
+    }
+    if let Some(genre) = request.genre.as_deref().map(str::trim).filter(|value| !value.is_empty()) {
+        clauses.push("i.genre = ? COLLATE NOCASE".to_string());
+        values.push(genre.to_string());
     }
     if let Some(status) = request
         .status
@@ -1323,6 +1428,12 @@ pub fn update_item(connection: &Connection, id: &str, patch: &LibraryItemPatch) 
         }
     }
 
+    if let Some(genre) = patch.genre.as_deref() {
+        connection.execute(
+            "UPDATE media_items SET genre = NULLIF(trim(?2), ''), updated_at = ?3 WHERE id = ?1",
+            params![id, genre, timestamp()],
+        )?;
+    }
     if let Some(title) = patch.title.as_deref().map(str::trim) {
         if title.is_empty() {
             return Err(rusqlite::Error::InvalidParameterName(
@@ -1513,6 +1624,33 @@ mod tests {
                 params![id],
             )
             .expect("insert item");
+    }
+
+    #[test]
+    fn clear_catalog_keeps_roots_and_archives_database_and_artwork() {
+        let (mut connection, path) = test_connection("clear-catalog");
+        let directory = path.with_extension("test-data");
+        let covers = directory.join("covers");
+        std::fs::create_dir_all(&covers).expect("create test covers");
+        std::fs::write(covers.join("poster.png"), b"sample").expect("create test poster");
+        insert_item(&connection, "clear-test");
+        connection.execute(
+            "INSERT INTO scan_roots (id, path, kind, depth, created_at)
+             VALUES ('root-clear-test', 'test-media', 'movies', 1, datetime('now'))",
+            [],
+        ).expect("register root");
+
+        let archive = PathBuf::from(clear_catalog(&mut connection, &directory).expect("clear"));
+        assert_eq!(overview(&connection).expect("overview").total_items, 0);
+        assert_eq!(roots(&connection).expect("retained roots").len(), 1);
+        assert!(!covers.exists());
+        assert_eq!(std::fs::read(archive.join("covers/poster.png")).unwrap(), b"sample");
+        let backed_up = Connection::open(archive.join("axiom.db")).expect("open backup");
+        assert_eq!(overview(&backed_up).expect("backup overview").total_items, 1);
+        drop(backed_up);
+        drop(connection);
+        remove_test_database(&path);
+        std::fs::remove_dir_all(directory).expect("remove test data");
     }
 
     #[test]
@@ -1779,6 +1917,7 @@ mod tests {
                 rating: Some(9.0),
                 notes: Some("keep me".to_string()),
                 category_id: Some("arabic".to_string()),
+                genre: Some("Action".to_string()),
                 title: Some("Edited Title".to_string()),
                 original_title: Some("Original Title".to_string()),
                 year: Some(2020),
@@ -1817,6 +1956,14 @@ mod tests {
         assert_eq!(restored.5, "keep me");
         assert_eq!(restored.6.as_deref(), Some("Original Title"));
         assert_eq!(restored.7.as_deref(), Some("cat-arabic"));
+        let page = query(&connection, &LibraryQuery {
+            category: Some("arabic".to_string()),
+            genre: Some("action".to_string()),
+            ..Default::default()
+        }).expect("filter by genre");
+        assert_eq!(page.items.len(), 1);
+        assert_eq!(page.items[0].genre.as_deref(), Some("Action"));
+        assert_eq!(overview(&connection).expect("genre counts").genres[0].count, 1);
 
         remove_test_database(&path);
     }

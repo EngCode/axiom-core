@@ -42,6 +42,7 @@ export interface CategoryInput {
 
 /** Partial edit of one title. An empty `categoryId` clears the category. */
 export interface LibraryItemPatch {
+  genre?: string
   status?: string
   rating?: number
   clearRating?: boolean
@@ -68,6 +69,7 @@ export interface ScanRoot {
 
 /** One row in the Library grid. Only aggregates are loaded, never per-file copies. */
 export interface LibraryCard {
+  genre: string | null
   id: string
   kindId: string
   kindKey: string
@@ -90,6 +92,7 @@ export interface LibraryCard {
 export type LibrarySort = 'title' | 'recent' | 'size' | 'episodes'
 
 export interface LibraryQuery {
+  genre?: string | null
   kind?: string | null
   category?: string | null
   volume?: string | null
@@ -136,6 +139,7 @@ export interface LibraryVolumeCount {
 }
 
 export interface LibraryOverview {
+  genres: { kind: string; category: string; name: string; count: number }[]
   totalItems: number
   totalCopies: number
   totalSizeBytes: number

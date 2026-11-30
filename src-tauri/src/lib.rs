@@ -468,12 +468,26 @@ async fn library_rebuild(app: tauri::AppHandle) -> Result<library_db::ImportSumm
         let backup = library_db::backup_database(&connection, &directory)?;
         let mut summary =
             library_db::apply_plan(&mut connection, &plan).map_err(|error| error.to_string())?;
+        if let Err(error) = library_db::assign_scan_posters(&connection, &plan, &directory) {
+            eprintln!("Could not finish assigning scanned posters: {error}");
+        }
         summary.backup_path = Some(backup);
         Ok(summary)
     })
     .await
     .map_err(|error| error.to_string())?
 }
+#[tauri::command]
+async fn library_clear(app: tauri::AppHandle) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let pool = app.state::<Db>();
+        let mut connection = lock_db(&pool)?;
+        library_db::clear_catalog(&mut connection, &data_dir(&app)?)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 #[tauri::command]
 fn pick_issue_attachment(
     app: tauri::AppHandle,
@@ -574,6 +588,7 @@ pub fn run() {
             library_recent_runs,
             library_rebuild_preview,
             library_rebuild,
+            library_clear,
             pick_issue_attachment,
             pick_media_cover,
             remove_media_cover,
@@ -602,6 +617,7 @@ pub fn run() {
                 .build(),
         )
         .setup(move |app| {
+            let is_qa = app.config().identifier == "com.axiom.core.qa";
             let capture_item =
                 MenuItem::with_id(app, "capture", "Quick capture", true, None::<&str>)?;
             let open_item = MenuItem::with_id(app, "open", "Open Axiom Core", true, None::<&str>)?;
@@ -634,9 +650,10 @@ pub fn run() {
                 })
                 .build(app)?;
 
-            if let Err(error) = app.global_shortcut().register(capture_shortcut) {
-                // Another app may already own Ctrl+Alt+Space; the tray still works.
-                eprintln!("could not register the global shortcut: {error}");
+            if !is_qa && std::env::var("AXIOM_DISABLE_GLOBAL_SHORTCUT").as_deref() != Ok("1") {
+                if let Err(error) = app.global_shortcut().register(capture_shortcut) {
+                    eprintln!("could not register the global shortcut: {error}");
+                }
             }
 
             let data_dir = match env_value("AXIOM_DATA_DIR", "ORBIT_DATA_DIR") {
@@ -667,7 +684,9 @@ pub fn run() {
             let connection = db::open(&database_path)?;
             let api_config = http_api::ensure_config(&connection);
             app.manage(Db(Mutex::new(connection)));
-            http_api::start(app.handle().clone(), api_config);
+            if !is_qa {
+                http_api::start(app.handle().clone(), api_config);
+            }
 
             // The first launch opens the app; AXIOM_START_HIDDEN=1 keeps the shell tray-only.
             if env_value("AXIOM_START_HIDDEN", "ORBIT_START_HIDDEN").unwrap_or_default() != "1" {

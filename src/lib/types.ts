@@ -140,7 +140,10 @@ export interface Attachment {
   createdAt: string
 }
 
+export type WorkflowStatus = { id: string; label: string; role: Status }
+
 export interface IssueExtras {
+  workflowStatusId?: string | null
   checklist: ChecklistItem[]
   attachments: Attachment[]
   /** Present when this issue is a subtask. */
@@ -158,6 +161,7 @@ export interface AppState {
   documents: DocumentRecord[]
   milestones: Milestone[]
   issueExtras: Record<string, IssueExtras>
+  workflowStatuses?: WorkflowStatus[]
   taskLinks: Record<string, string>
   folders: FolderRecord[]
   noteFolders: Record<string, string>

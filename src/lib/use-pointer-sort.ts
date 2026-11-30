@@ -28,11 +28,13 @@ export function usePointerSort({
   itemSelector,
   canDrop,
   threshold = 4,
+  horizontalScrollId,
 }: {
   onReorder: (id: string, targetId: string) => void
   itemSelector: string
   canDrop?: (id: string, targetId: string) => boolean
   threshold?: number
+  horizontalScrollId?: string
 }) {
   //===> Session & Visual State <===//
   const [draggingId, setDraggingId] = useState<string | null>(null)
@@ -91,6 +93,14 @@ export function usePointerSort({
             const edge = 64
             if (point.y < rect.top + edge) scroller.scrollTop -= 14
             else if (point.y > rect.bottom - edge) scroller.scrollTop += 14
+          }
+          const horizontal = horizontalScrollId && document.getElementById(horizontalScrollId)
+          if (horizontal && point) {
+            const rect = horizontal.getBoundingClientRect()
+            if (point.x < rect.left + 44) horizontal.scrollLeft -= 12
+            else if (point.x > rect.right - 44) horizontal.scrollLeft += 12
+            const targetId = itemUnder(point)
+            setOverId(targetId && targetId !== id && (!canDrop || canDrop(id, targetId)) ? targetId : null)
           }
           frame.current = requestAnimationFrame(scrollStep)
         }
@@ -154,7 +164,7 @@ export function usePointerSort({
         event.stopPropagation()
       },
     }),
-    [canDrop, itemUnder, onReorder, threshold],
+    [canDrop, horizontalScrollId, itemUnder, onReorder, threshold],
   )
 
   return { draggingId, overId, pointer, handleProps }

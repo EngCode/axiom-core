@@ -1052,6 +1052,47 @@ fn walk(
     }
 }
 
+pub fn poster_candidate(group: &ScanGroup) -> Option<PathBuf> {
+    let primary = Path::new(&group.primary_path);
+    let parent = if primary.is_dir() { primary } else { primary.parent()? };
+    let root = Path::new(&group.volume_root);
+    let title = slugify(&group.title);
+    let title_directory = parent.ancestors()
+        .take_while(|directory| directory.starts_with(root) && *directory != root)
+        .find(|directory| directory.file_name().is_some_and(|name| {
+            slugify(&clean_title(&name.to_string_lossy()).0) == title
+        }));
+    let directory = title_directory.unwrap_or(parent);
+    let own_stem = primary.file_stem()?.to_string_lossy();
+    let dedicated = title_directory.is_some();
+    fs::read_dir(directory)
+        .ok()?
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            if !entry.file_type().ok()?.is_file() {
+                return None;
+            }
+            let path = entry.path();
+            let extension = path.extension()?.to_str()?.to_ascii_lowercase();
+            if !matches!(extension.as_str(), "png" | "jpg" | "jpeg" | "webp") {
+                return None;
+            }
+            let stem = path.file_stem()?.to_str()?;
+            let rank = if stem.eq_ignore_ascii_case(&own_stem) {
+                0
+            } else if dedicated && matches!(stem.to_ascii_lowercase().as_str(), "poster" | "cover" | "folder") {
+                1
+            } else if dedicated {
+                2
+            } else {
+                return None;
+            };
+            Some((rank, path))
+        })
+        .min()
+        .map(|(_, path)| path)
+}
+
 pub fn scan(config: &ScanConfig) -> Result<Vec<ScanGroup>, String> {
     //===> Guard Clause: Valid Folder <===//
     if !config.path.is_dir() {
@@ -1275,7 +1316,7 @@ pub fn scan(config: &ScanConfig) -> Result<Vec<ScanGroup>, String> {
             let mut files = group.files;
             files.sort_by(|left, right| left.rel_path.cmp(&right.rel_path));
             let primary_path = match files.first() {
-                Some(file) if group.kind != "series" => {
+                Some(file) => {
                     let root = Path::new(&group.volume_root);
                     root.join(file.rel_path.replace('/', std::path::MAIN_SEPARATOR_STR))
                         .to_string_lossy()
@@ -1541,6 +1582,10 @@ mod tests {
             .find(|group| group.title == "Infinite")
             .unwrap();
         assert_eq!(infinite.year, Some(2021));
+        let folder = action.join("Infinite.2021");
+        fs::write(folder.join("other.jpg"), b"other").unwrap();
+        fs::write(folder.join("poster.png"), b"poster").unwrap();
+        assert_eq!(poster_candidate(infinite), Some(folder.join("poster.png")));
 
         fs::remove_dir_all(root).ok();
     }

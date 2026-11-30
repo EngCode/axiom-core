@@ -25,6 +25,7 @@ import {
   pickAttachment,
   revealAttachment,
 } from '@/lib/attachments'
+import { STATUS_META, STATUS_ORDER } from '@/lib/meta'
 import { useApp } from '@/lib/store'
 import type { Issue, Priority, Status } from '@/lib/types'
 import { RichTextEditor } from '@/lib/rich-text'
@@ -51,9 +52,10 @@ export function IssueDialog() {
       className="max-h-[86vh] max-w-xl overflow-y-auto"
     >
       <IssueForm
-        key={issue?.id ?? `new-${issueDialog.status ?? 'todo'}-${issueDialog.projectId ?? 'none'}`}
+        key={issue?.id ?? `new-${issueDialog.workflowStatusId ?? issueDialog.status ?? 'todo'}-${issueDialog.projectId ?? 'none'}`}
         issue={issue}
         defaultStatus={issueDialog.status ?? 'todo'}
+        defaultWorkflowStatusId={issueDialog.workflowStatusId}
         defaultProjectId={issueDialog.projectId ?? null}
         onClose={closeIssueDialog}
       />
@@ -93,6 +95,16 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
   //===> Local Drafts <===//
   const [checkText, setCheckText] = useState('')
   const [subtaskText, setSubtaskText] = useState('')
+  const [attachmentError, setAttachmentError] = useState<string | null>(null)
+
+  async function runAttachmentAction(action: () => Promise<void>) {
+    setAttachmentError(null)
+    try {
+      await action()
+    } catch (error) {
+      setAttachmentError(String(error))
+    }
+  }
 
   const done = extras.checklist.filter((item) => item.done).length
 
@@ -254,6 +266,7 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
           </Button>
         </div>
         <div className="mt-2 space-y-1.5">
+          {attachmentError && <p role="alert" className="text-xs text-danger">{attachmentError}</p>}
           {extras.attachments.length === 0 ? (
             <p className="text-[10.5px] text-fg-subtle">No files attached.</p>
           ) : (
@@ -264,7 +277,7 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
               >
                 <button
                   type="button"
-                  onClick={() => void openAttachment(file.path)}
+                  onClick={() => void runAttachmentAction(() => openAttachment(file.path))}
                   aria-label={`Open ${file.name}`}
                   title={`Open ${file.name}`}
                   className="shrink-0 rounded-control transition-opacity hover:opacity-80"
@@ -273,7 +286,7 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => void openAttachment(file.path)}
+                  onClick={() => void runAttachmentAction(() => openAttachment(file.path))}
                   className="min-w-0 flex-1 truncate text-start text-fg-muted hover:text-fg"
                   title={file.name}
                 >
@@ -285,7 +298,7 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
                     type="button"
                     aria-label={`Open ${file.name} with another app`}
                     title="Open with…"
-                    onClick={() => void openAttachmentWith(file.path)}
+                    onClick={() => void runAttachmentAction(() => openAttachmentWith(file.path))}
                     className="grid size-6 place-items-center rounded text-fg-subtle transition-colors hover:bg-surface-3 hover:text-fg"
                   >
                     <AppWindow className="size-3" />
@@ -294,7 +307,7 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
                     type="button"
                     aria-label={`Show ${file.name} in its folder`}
                     title="Show in folder"
-                    onClick={() => void revealAttachment(file.path)}
+                    onClick={() => void runAttachmentAction(() => revealAttachment(file.path))}
                     className="grid size-6 place-items-center rounded text-fg-subtle transition-colors hover:bg-surface-3 hover:text-fg"
                   >
                     <FolderOpen className="size-3" />
@@ -341,18 +354,31 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
 function IssueForm({
   issue,
   defaultStatus,
+  defaultWorkflowStatusId,
   defaultProjectId,
   onClose,
 }: {
   issue?: Issue
   defaultStatus: Status
+  defaultWorkflowStatusId?: string
   defaultProjectId: string | null
   onClose: () => void
 }) {
   const { state, addIssue, updateIssue, deleteIssue } = useApp()
   const [title, setTitle] = useState(issue?.title ?? '')
   const [description, setDescription] = useState(issue?.description ?? '')
-  const [status, setStatus] = useState<Status>(issue?.status ?? defaultStatus)
+  const workflowStatuses = state.workflowStatuses ?? []
+  const savedWorkflow = issue && workflowStatuses.find((definition) =>
+    definition.id === state.issueExtras[issue.id]?.workflowStatusId && definition.role === issue.status
+  )
+  const initialWorkflow = workflowStatuses.find((definition) =>
+    definition.id === defaultWorkflowStatusId && definition.role === defaultStatus
+  )
+  const [statusId, setStatusId] = useState<string>(
+    issue ? savedWorkflow?.id ?? issue.status : initialWorkflow?.id ?? defaultStatus,
+  )
+  const workflowStatus = workflowStatuses.find((definition) => definition.id === statusId)
+  const status = workflowStatus?.role ?? statusId as Status
   const [priority, setPriority] = useState<Priority>(issue?.priority ?? 'none')
   const [projectId, setProjectId] = useState(issue?.projectId ?? defaultProjectId ?? '')
   const [dueDate, setDueDate] = useState(issue?.dueDate ?? '')
@@ -370,8 +396,8 @@ function IssueForm({
       projectId: projectId || null,
       dueDate: dueDate || null,
     }
-    if (issue) updateIssue(issue.id, payload)
-    else addIssue(payload)
+    if (issue) updateIssue(issue.id, payload, workflowStatus?.id ?? null)
+    else addIssue(payload, workflowStatus?.id)
     onClose()
   }
 
@@ -413,7 +439,12 @@ function IssueForm({
 
       <div className="space-y-3.5 border-t border-line px-5 py-4">
         <Field label="Status">
-          <StatusPicker value={status} onChange={setStatus} />
+          {workflowStatuses.length > 0 ? (
+            <Select aria-label="Status" value={statusId} onChange={(event) => setStatusId(event.target.value)}>
+              {STATUS_ORDER.map((role) => <option key={role} value={role}>{STATUS_META[role].label}</option>)}
+              {workflowStatuses.map((definition) => <option key={definition.id} value={definition.id}>{definition.label}</option>)}
+            </Select>
+          ) : <StatusPicker value={status} onChange={setStatusId} />}
         </Field>
 
         <Field label="Priority">

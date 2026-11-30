@@ -128,4 +128,8 @@ export async function rebuildLibrary(): Promise<ImportSummary> {
   return invoke<ImportSummary>('library_rebuild')
 }
 
+export async function clearLibrary(): Promise<string> {
+  return invoke<string>('library_clear')
+}
+
 export type { LibraryCategoryCount }

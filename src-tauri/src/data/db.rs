@@ -15,7 +15,7 @@ use super::models::{
     MediaProgress, Note, Project, Volume,
 };
 
-pub const SCHEMA_VERSION: i64 = 2;
+pub const SCHEMA_VERSION: i64 = 3;
 
 /// Shape version of the workspace snapshot exchanged with the frontend.
 /// Keep this in sync with `APP_VERSION` in `src/lib/data.ts`; it is not the
@@ -123,6 +123,7 @@ CREATE TABLE IF NOT EXISTS media_items (
     created_at          TEXT NOT NULL,
     updated_at          TEXT NOT NULL,
     category_id         TEXT REFERENCES media_categories(id) ON DELETE SET NULL,
+    genre               TEXT,
     external_key        TEXT,
     folder_path         TEXT,
     primary_path        TEXT,
@@ -259,7 +260,12 @@ fn migrate(connection: &Connection) -> Result<()> {
     }
     if version < 2 {
         migrate_v2(connection)?;
-        connection.pragma_update(None, "user_version", 2)?;
+    }
+    if version < 3 {
+        if !column_exists(connection, "media_items", "genre")? {
+            connection.execute_batch("ALTER TABLE media_items ADD COLUMN genre TEXT")?;
+        }
+        connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
     }
     Ok(())
 }
@@ -620,6 +626,9 @@ pub fn load_state(connection: &Connection) -> Result<Option<AppState>> {
         folders,
         note_folders,
         issue_extras,
+        workflow_statuses: meta_value(connection, "workflowStatuses")?
+            .and_then(|value| serde_json::from_str(&value).ok())
+            .unwrap_or_default(),
         task_links,
         activity,
         counters: Counters {
@@ -736,6 +745,11 @@ pub fn save_state(connection: &mut Connection, state: &AppState) -> Result<()> {
         &transaction,
         "issueExtras",
         &serde_json::to_string(&state.issue_extras).unwrap_or_else(|_| "{}".to_string()),
+    )?;
+    set_meta(
+        &transaction,
+        "workflowStatuses",
+        &serde_json::to_string(&state.workflow_statuses).unwrap_or_else(|_| "[]".to_string()),
     )?;
     set_meta(
         &transaction,
@@ -1045,6 +1059,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn version_two_databases_gain_the_optional_genre_column() {
+        let connection = Connection::open_in_memory().unwrap();
+        migrate(&connection).unwrap();
+        connection.execute_batch(
+            "ALTER TABLE media_items DROP COLUMN genre; PRAGMA user_version = 2;",
+        ).unwrap();
+        migrate(&connection).unwrap();
+        assert!(column_exists(&connection, "media_items", "genre").unwrap());
+    }
+
+    #[test]
     fn loaded_state_uses_the_frontend_version() {
         let connection = Connection::open_in_memory().unwrap();
         migrate(&connection).unwrap();
@@ -1057,7 +1082,7 @@ mod tests {
 
         let state = load_state(&connection).unwrap().expect("initialized state");
 
-        // The SQLite schema is at version 2, but the frontend snapshot stays at 1.
+        // The SQLite schema has its own version and the frontend snapshot stays at 1.
         // Returning SCHEMA_VERSION here made the UI ignore every external write.
         assert_eq!(state.version, STATE_VERSION);
         assert_eq!(state.version, 1);

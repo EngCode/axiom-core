@@ -67,6 +67,7 @@ interface BatchEntry {
 }
 
 interface BatchResult {
+  error?: string
   dataUrl?: string
   palette?: string[]
 }
@@ -717,39 +718,36 @@ export default function ToolWorkspacePage() {
   //===> Load Files Into The Batch <===//
   async function loadFiles(fileList: FileList | null, append: boolean) {
     if (!fileList?.length) return
-    const files = [...fileList].filter((file) => file.type.startsWith('image/'))
-    if (files.length === 0) {
-      setError('Choose PNG, JPEG or WebP images.')
-      return
-    }
+    const files = [...fileList]
+    const outcomes = await Promise.allSettled(files.map(async (file) => {
+      if (!file.type.startsWith('image/')) throw new Error('Unsupported image type')
+      return loadBatchEntry(file)
+    }))
+    const entries: BatchEntry[] = []
+    const errors: string[] = []
+    outcomes.forEach((outcome, index) => {
+      if (outcome.status === 'fulfilled') entries.push(outcome.value)
+      else errors.push(`${files[index].name}: ${String(outcome.reason)}`)
+    })
 
-    setError(null)
-    try {
-      const entries = await Promise.all(files.map(loadBatchEntry))
-
+    if (entries.length > 0) {
       if (append) {
         const merged = [...batchRef.current, ...entries]
         batchRef.current = merged
         setBatch(merged)
-        setSelected((current) => {
-          const next = new Set(current)
-          entries.forEach((entry) => next.add(entry.id))
-          return next
-        })
-        if (!activeId && entries[0]) activate(entries[0])
-        return
+        setSelected((current) => new Set([...current, ...entries.map((entry) => entry.id)]))
+        if (!activeId) activate(entries[0])
+      } else {
+        batchRef.current.forEach((entry) => URL.revokeObjectURL(entry.source))
+        batchRef.current = entries
+        setBatch(entries)
+        setBatchResults({})
+        setSelected(new Set(entries.map((entry) => entry.id)))
+        activate(entries[0])
       }
-
-      //===> Replace The Existing Queue <===//
-      batchRef.current.forEach((entry) => URL.revokeObjectURL(entry.source))
-      batchRef.current = entries
-      setBatch(entries)
-      setBatchResults({})
-      setSelected(new Set(entries.map((entry) => entry.id)))
-      if (entries[0]) activate(entries[0])
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : String(loadError))
     }
+
+    setError(errors.length > 0 ? errors.join('\n') : null)
   }
 
   //===> Remove A Batch Entry <===//
@@ -835,10 +833,14 @@ export default function ToolWorkspacePage() {
     try {
       for (const [index, entry] of targets.entries()) {
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-        produced[entry.id] = processImage(entry.image, mode, settings, {
-          width: entry.image.width * scaleX,
-          height: entry.image.height * scaleY,
-        })
+        try {
+          produced[entry.id] = processImage(entry.image, mode, settings, {
+            width: entry.image.width * scaleX,
+            height: entry.image.height * scaleY,
+          })
+        } catch (error) {
+          produced[entry.id] = { error: error instanceof Error ? error.message : String(error) }
+        }
         setBatchProgress({ done: index + 1, total: targets.length })
       }
 
@@ -938,7 +940,7 @@ export default function ToolWorkspacePage() {
 
       {error ? (
         <Card className="border-danger/30 bg-danger/5 px-4 py-2.5 text-[11.5px] text-danger">
-          {error}
+          <span className="whitespace-pre-line">{error}</span>
         </Card>
       ) : null}
 
@@ -1121,7 +1123,11 @@ export default function ToolWorkspacePage() {
                     {entry.width} × {entry.height}
                   </span>
                   {produced ? (
-                    produced.dataUrl ? (
+                    produced.error ? (
+                      <span role="status" className="max-w-40 text-[10px] text-danger" title={produced.error}>
+                        {produced.error}
+                      </span>
+                    ) : produced.dataUrl ? (
                       <a
                         href={produced.dataUrl}
                         download={`${stripExtension(entry.name)}-axiom.${download.ext}`}

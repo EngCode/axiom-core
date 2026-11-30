@@ -68,15 +68,27 @@ pub struct Attachment {
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct IssueExtras {
+    #[serde(default)]
+    pub workflow_status_id: Option<String>,
     pub checklist: Vec<ChecklistItem>,
     pub attachments: Vec<Attachment>,
     pub parent_id: Option<String>,
 }
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkflowStatus {
+    pub id: String,
+    pub label: String,
+    pub role: String,
+}
+
 /// A snapshot of the workspace exactly as the frontend holds it.
 /// Field names are camelCase so the JSON crosses the Tauri boundary unchanged.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppState {
+    #[serde(default)]
+    pub workflow_statuses: Vec<WorkflowStatus>,
     pub version: u32,
     #[serde(default)]
     pub identity: Identity,
@@ -298,6 +310,7 @@ pub struct LibrarySnapshot {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryCard {
+    pub genre: Option<String>,
     pub id: String,
     pub kind_id: String,
     pub kind_key: String,
@@ -320,6 +333,8 @@ pub struct LibraryCard {
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryQuery {
+    #[serde(default)]
+    pub genre: Option<String>,
     #[serde(default)]
     pub kind: Option<String>,
     #[serde(default)]
@@ -385,6 +400,7 @@ pub struct LibraryVolumeCount {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryOverview {
+    pub genres: Vec<LibraryGenreCount>,
     pub total_items: i64,
     pub total_copies: i64,
     pub total_size_bytes: i64,
@@ -392,6 +408,15 @@ pub struct LibraryOverview {
     pub categories: Vec<LibraryCategoryCount>,
     pub volumes: Vec<LibraryVolumeCount>,
     pub roots: Vec<ScanRoot>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LibraryGenreCount {
+    pub kind: String,
+    pub category: String,
+    pub name: String,
+    pub count: i64,
 }
 
 /// A copy rendered in the item detail drawer. Keeps the volume label beside the
@@ -451,6 +476,8 @@ pub struct CategoryInput {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryItemPatch {
+    #[serde(default)]
+    pub genre: Option<String>,
     #[serde(default)]
     pub status: Option<String>,
     #[serde(default)]

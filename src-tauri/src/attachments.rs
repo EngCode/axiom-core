@@ -90,7 +90,13 @@ fn validated_path(app: &AppHandle, path: &str) -> Result<PathBuf, String> {
     let root = attachments_root(app)?;
     let candidate = Path::new(path)
         .canonicalize()
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| {
+            if error.kind() == std::io::ErrorKind::NotFound {
+                "This attachment file is missing.".to_string()
+            } else {
+                error.to_string()
+            }
+        })?;
     let root = root.canonicalize().map_err(|error| error.to_string())?;
     if !candidate.starts_with(&root) {
         return Err("Attachment is outside the Axiom data folder.".to_string());

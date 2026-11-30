@@ -423,6 +423,7 @@ fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, Strin
                 .or_else(|| request.query.get("page_size"))
                 .and_then(|value| value.parse::<i64>().ok());
             let query = LibraryQuery {
+                genre: request.query.get("genre").cloned(),
                 kind: request.query.get("kind").cloned(),
                 category: request.query.get("category").cloned(),
                 volume: request.query.get("volume").cloned(),

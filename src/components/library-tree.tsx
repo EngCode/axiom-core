@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils'
 export interface LibrarySelection {
   kind: string | null
   category: string | null
+  genre?: string
 }
 
 export const ALL_MEDIA: LibrarySelection = { kind: null, category: null }
@@ -98,6 +99,7 @@ export function LibraryCategories({
             key={kind.key}
             kind={kind}
             categories={categories}
+            genres={overview.genres ?? []}
             selection={selection}
             open={expanded.has(kind.key)}
             onToggle={() => toggle(kind.key)}
@@ -112,6 +114,7 @@ export function LibraryCategories({
 function KindBranch({
   kind,
   categories,
+  genres,
   selection,
   open,
   onToggle,
@@ -119,6 +122,7 @@ function KindBranch({
 }: {
   kind: LibraryCount
   categories: LibraryOverview['categories']
+  genres: LibraryOverview['genres']
   selection: LibrarySelection
   open: boolean
   onToggle: () => void
@@ -162,11 +166,11 @@ function KindBranch({
       {open
         ? children.map((category) => {
             const active =
-              selection.kind === kind.key && selection.category === category.key
+              selection.kind === kind.key && selection.category === category.key && !selection.genre
             const count = category.byKind[kind.key] ?? 0
             return (
+              <div key={category.key}>
               <button
-                key={category.key}
                 type="button"
                 onClick={() => onSelect({ kind: kind.key, category: category.key })}
                 className={cn(
@@ -178,6 +182,19 @@ function KindBranch({
                 <span className="truncate">{category.name}</span>
                 <span className="ms-auto text-[9px] text-fg-subtle tabular-nums">{count}</span>
               </button>
+              {genres.filter((genre) => genre.kind === kind.key && genre.category === category.key).map((genre) => (
+                <button
+                  key={genre.name}
+                  type="button"
+                  aria-pressed={selection.kind === kind.key && selection.category === category.key && selection.genre === genre.name}
+                  onClick={() => onSelect({ kind: kind.key, category: category.key, genre: genre.name })}
+                  className="flex w-full items-center gap-1 rounded py-1 pe-1.5 ps-11 text-start text-[10.5px] text-fg-muted hover:bg-surface-2 aria-pressed:bg-surface-2 aria-pressed:text-fg"
+                >
+                  <span className="truncate">{genre.name}</span>
+                  <span className="ms-auto text-[9px] text-fg-subtle tabular-nums">{genre.count}</span>
+                </button>
+              ))}
+              </div>
             )
           })
         : null}

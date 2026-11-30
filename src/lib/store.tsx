@@ -45,14 +45,17 @@ import type {
   ProjectInput,
   Status,
   Theme,
+  WorkflowStatus,
 } from './types'
 import { localISODate, projectKeyFromName, uid } from './utils'
 
 //=====> Action Model <=====//
 
 type Action =
-  | { type: 'issue/add'; issue: Issue }
-  | { type: 'issue/update'; id: string; patch: Partial<Issue> }
+  | { type: 'issue/add'; issue: Issue; workflowStatusId?: string }
+  | { type: 'issue/update'; id: string; patch: Partial<Issue>; workflowStatusId?: string | null }
+  | { type: 'workflow/save'; definition: WorkflowStatus }
+  | { type: 'workflow/remove'; id: string }
   | { type: 'issue/remove'; id: string }
   | { type: 'note/add'; note: Note }
   | { type: 'note/update'; id: string; patch: Partial<Note> }
@@ -117,15 +120,49 @@ function reducer(state: AppState, action: Action): AppState {
       const project = state.projects.find((candidate) => candidate.id === action.issue.projectId)
       const key = `${project?.key ?? 'TASK'}-${next}`
       const issue: Issue = { ...action.issue, key }
+      const workflow = state.workflowStatuses?.find((definition) =>
+        definition.id === action.workflowStatusId && definition.role === issue.status
+      )
       return withActivity(
         {
           ...state,
           issues: [issue, ...state.issues],
+          issueExtras: workflow ? {
+            ...state.issueExtras,
+            [issue.id]: { checklist: [], attachments: [], parentId: null, workflowStatusId: workflow.id },
+          } : state.issueExtras,
           counters: { ...state.counters, issue: next },
         },
         `Created ${key} · ${issue.title}`,
         'issue',
       )
+    }
+
+    case 'workflow/save': {
+      const definitions = state.workflowStatuses ?? []
+      const exists = definitions.some((definition) => definition.id === action.definition.id)
+      return {
+        ...state,
+        workflowStatuses: exists
+          ? definitions.map((definition) => definition.id === action.definition.id ? action.definition : definition)
+          : [...definitions, action.definition],
+      }
+    }
+
+    case 'workflow/remove': {
+      const definitions = state.workflowStatuses ?? []
+      if (!definitions.some((definition) => definition.id === action.id)) return state
+      const issueExtras = { ...state.issueExtras }
+      for (const [issueId, extras] of Object.entries(issueExtras)) {
+        if (extras.workflowStatusId === action.id) {
+          issueExtras[issueId] = { ...extras, workflowStatusId: null }
+        }
+      }
+      return {
+        ...state,
+        workflowStatuses: definitions.filter((definition) => definition.id !== action.id),
+        issueExtras,
+      }
     }
 
     case 'issue/update': {
@@ -140,6 +177,18 @@ function reducer(state: AppState, action: Action): AppState {
       const nextState: AppState = {
         ...state,
         issues: state.issues.map((issue) => (issue.id === action.id ? nextIssue : issue)),
+      }
+      if (action.workflowStatusId !== undefined || (patch.status && patch.status !== current.status)) {
+        const extras = state.issueExtras[current.id]
+        if (extras || action.workflowStatusId) {
+          nextState.issueExtras = {
+            ...state.issueExtras,
+            [current.id]: {
+              ...(extras ?? { checklist: [], attachments: [], parentId: null }),
+              workflowStatusId: action.workflowStatusId ?? null,
+            },
+          }
+        }
       }
       if (patch.status && patch.status !== current.status) {
         const message =
@@ -466,8 +515,10 @@ function loadState(fresh = false): AppState {
 
 interface AppContextValue {
   state: AppState
-  addIssue: (input: IssueInput) => string
-  updateIssue: (id: string, patch: Partial<Issue>) => void
+  addIssue: (input: IssueInput, workflowStatusId?: string) => string
+  updateIssue: (id: string, patch: Partial<Issue>, workflowStatusId?: string | null) => void
+  saveWorkflowStatus: (definition: WorkflowStatus) => void
+  removeWorkflowStatus: (id: string) => void
   updateIssueExtras: (issueId: string, patch: Partial<IssueExtras>) => void
   addChecklistItem: (issueId: string, text: string) => void
   toggleChecklistItem: (issueId: string, itemId: string) => void
@@ -637,12 +688,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [state.identity])
 
-  const addIssue = useCallback((input: IssueInput) => {
+  const addIssue = useCallback((input: IssueInput, workflowStatusId?: string) => {
     const status = input.status ?? 'todo'
     const now = new Date().toISOString()
     const id = uid()
     dispatch({
       type: 'issue/add',
+      workflowStatusId,
       issue: {
         id,
         key: '',
@@ -745,8 +797,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const linkTask = useCallback((key: string, issueId: string | null) => {
     dispatch({ type: 'taskLink/set', key, issueId })
   }, [])
-  const updateIssue = useCallback((id: string, patch: Partial<Issue>) => {
-    dispatch({ type: 'issue/update', id, patch })
+  const updateIssue = useCallback((id: string, patch: Partial<Issue>, workflowStatusId?: string | null) => {
+    dispatch({ type: 'issue/update', id, patch, workflowStatusId })
+  }, [])
+
+  const saveWorkflowStatus = useCallback((definition: WorkflowStatus) => {
+    dispatch({ type: 'workflow/save', definition })
+  }, [])
+
+  const removeWorkflowStatus = useCallback((id: string) => {
+    dispatch({ type: 'workflow/remove', id })
   }, [])
 
   const deleteIssue = useCallback((id: string) => {
@@ -976,6 +1036,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addSubtask,
       linkTask,
       updateIssue,
+      saveWorkflowStatus,
+      removeWorkflowStatus,
       deleteIssue,
       toggleIssueDone,
       setIssueStatus,
@@ -1019,6 +1081,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addSubtask,
       linkTask,
       updateIssue,
+      saveWorkflowStatus,
+      removeWorkflowStatus,
       deleteIssue,
       toggleIssueDone,
       setIssueStatus,

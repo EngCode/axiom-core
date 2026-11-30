@@ -81,6 +81,10 @@ pnpm build
 cargo build --release --features custom-protocol --manifest-path src-tauri/Cargo.toml
 ```
 
+### Reclaim local build space
+
+With local builds stopped, run `cargo clean --manifest-path src-tauri/Cargo.toml` from the repository root. Save any installers you want to keep from the Cargo target's bundle directories first. A Windows cleanup removed 20.9 GiB of Cargo output and left about 0.65 GiB in the workspace before rebuilding. The next Rust build recompiles dependencies and takes longer than an incremental build.
+
 ## Install
 
 Installers are published on **[GitHub Releases](https://github.com/EngCode/axiom-core/releases)** —
@@ -111,6 +115,7 @@ they are not committed to the repository.
 | Variable | Effect |
 | --- | --- |
 | `AXIOM_START_HIDDEN=1` | Start in the tray without opening a window |
+| `AXIOM_DISABLE_GLOBAL_SHORTCUT=1` | Skip the system-wide quick-capture shortcut for a separate QA instance |
 | `AXIOM_DATA_DIR=<path>` | Put `axiom.db` somewhere other than AppData |
 | `AXIOM_WEBVIEW_DATA_DIR=<path>` | Keep the WebView2 profile outside AppData |
 

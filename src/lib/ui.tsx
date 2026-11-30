@@ -20,6 +20,7 @@ import { isEditableTarget } from './utils'
 export interface IssueDialogConfig {
   issueId?: string | null
   status?: Status
+  workflowStatusId?: string
   projectId?: string | null
 }
 
@@ -27,6 +28,7 @@ interface IssueDialogState {
   open: boolean
   issueId: string | null
   status?: Status
+  workflowStatusId?: string
   projectId?: string | null
 }
 
@@ -59,6 +61,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
       open: true,
       issueId: config?.issueId ?? null,
       status: config?.status,
+      workflowStatusId: config?.workflowStatusId,
       projectId: config?.projectId,
     })
   }, [])

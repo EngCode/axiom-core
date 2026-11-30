@@ -93,6 +93,9 @@ pub fn update_issue(
                     None
                 };
                 issue.status = status.clone();
+                if let Some(extras) = state.issue_extras.get_mut(issue_id) {
+                    extras.workflow_status_id = None;
+                }
             }
         }
         if let Some(priority) = &patch.priority {

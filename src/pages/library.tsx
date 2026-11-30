@@ -57,6 +57,7 @@ import {
   previewLibraryRebuild,
   queryLibrary,
   rebuildLibrary,
+  clearLibrary,
   reorderCategories,
   saveCategory,
   saveScanRoot,
@@ -218,6 +219,7 @@ function ItemDrawer({
   const [draftRating, setDraftRating] = useState('')
   const [draftNotes, setDraftNotes] = useState('')
   const [draftCategory, setDraftCategory] = useState('')
+  const [draftGenre, setDraftGenre] = useState('')
 
   useEffect(() => {
     if (!itemId) {
@@ -248,6 +250,7 @@ function ItemDrawer({
     setDraftRating(detail.rating === null ? '' : String(detail.rating))
     setDraftNotes(detail.notes)
     setDraftCategory(detail.item.categoryId ?? '')
+    setDraftGenre(detail.item.genre ?? '')
   }, [detail])
 
   async function assignCover() {
@@ -295,6 +298,7 @@ function ItemDrawer({
         clearRating: rating === '',
         notes: draftNotes,
         categoryId: draftCategory,
+        genre: draftGenre,
       })
       setDetail(await loadLibraryItem(detail.item.id))
       onChanged()
@@ -311,6 +315,7 @@ function ItemDrawer({
     setDraftRating(detail.rating === null ? '' : String(detail.rating))
     setDraftNotes(detail.notes)
     setDraftCategory(detail.item.categoryId ?? '')
+    setDraftGenre(detail.item.genre ?? '')
     setError(null)
   }
 
@@ -464,6 +469,9 @@ function ItemDrawer({
                     placeholder="0–10"
                     className="h-8 text-[11.5px]"
                   />
+                </Field>
+                <Field label="Genre">
+                  <Input value={draftGenre} onChange={(event) => setDraftGenre(event.target.value)} placeholder="Optional" maxLength={80} />
                 </Field>
                 <Field label="Category">
                   <Select
@@ -1279,6 +1287,10 @@ export default function LibraryPage() {
   const [pageError, setPageError] = useState<string | null>(null)
   const [selectedItem, setSelectedItem] = useState<string | null>(null)
   const [rebuildOpen, setRebuildOpen] = useState(false)
+  const [clearOpen, setClearOpen] = useState(false)
+  const [clearing, setClearing] = useState(false)
+  const [clearError, setClearError] = useState<string | null>(null)
+  const [clearBackup, setClearBackup] = useState<string | null>(null)
   const [rootsOpen, setRootsOpen] = useState(false)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   const requestId = useRef(0)
@@ -1316,6 +1328,7 @@ export default function LibraryPage() {
     queryLibrary({
       kind: selection.kind,
       category: selection.category,
+      genre: selection.genre,
       status: status || null,
       search: debouncedSearch || null,
       sort,
@@ -1344,6 +1357,7 @@ export default function LibraryPage() {
     queryLibrary({
       kind: selection.kind,
       category: selection.category,
+      genre: selection.genre,
       status: status || null,
       search: debouncedSearch || null,
       sort,
@@ -1364,6 +1378,22 @@ export default function LibraryPage() {
   const items = pageData?.items ?? []
   const totalItems = overview?.totalItems ?? 0
   const hasRoots = (overview?.roots.length ?? 0) > 0
+  async function confirmClear() {
+    setClearing(true)
+    setClearError(null)
+    try {
+      setClearBackup(await clearLibrary())
+      setClearOpen(false)
+      setSelectedItem(null)
+      await refreshOverview()
+      refreshGrid()
+    } catch (error) {
+      setClearError(errorMessage(error))
+    } finally {
+      setClearing(false)
+    }
+  }
+
   const emptyLibrary = totalItems === 0
 
   return (
@@ -1383,6 +1413,12 @@ export default function LibraryPage() {
             >
               <RefreshCw className="size-4" />
             </IconButton>
+            <Button variant="secondary" disabled={emptyLibrary || clearing} onClick={() => {
+              setClearError(null)
+              setClearOpen(true)
+            }}>
+              Clear Library
+            </Button>
             <Button variant="secondary" onClick={() => setCategoriesOpen(true)}>
               <Tags className="size-3.5" />
               Categories
@@ -1584,6 +1620,25 @@ export default function LibraryPage() {
           void refreshOverview()
         }}
       />
+
+      {clearBackup && <p role="status" className="text-sm text-fg-muted">Library backup saved to {clearBackup}</p>}
+
+      <Modal open={clearOpen} label="Clear Library" onClose={() => { if (!clearing) setClearOpen(false) }}>
+        <div className="space-y-3 p-5">
+          <h2 className="font-semibold">Clear Library?</h2>
+          <p className="text-sm text-fg-muted">
+            Back up the catalog and artwork, then clear the indexed titles, artwork, and watch progress.
+            Your scan roots and media files stay available for a rebuild.
+          </p>
+          {clearError && <p role="alert" className="text-sm text-danger">{clearError}</p>}
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" disabled={clearing} onClick={() => setClearOpen(false)}>Cancel</Button>
+            <Button variant="primary" disabled={clearing} onClick={() => void confirmClear()}>
+              {clearing ? 'Clearing…' : 'Back up and clear'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       <RebuildDialog
         open={rebuildOpen}
