@@ -88,7 +88,7 @@ pnpm tauri signer generate -w .axiom-data/updater/axiom-core.key
 - Linux ships a `.deb` only. The updater writes the package to a temporary directory and installs
   it with `dpkg`, so the system asks for elevation before the update is applied.
 
-The UI lives in **Settings → Updates**: it shows the installed version, checks the endpoint,
+The UI lives in **User → Updates**: it shows the installed version, checks the endpoint,
 prints the release notes and installs with a progress bar.
 
 Local update build:
@@ -236,7 +236,7 @@ Other workarounds, in order:
 1. Install 0.1.x (or the previous build) on a machine with existing Axiom Core data.
 2. Install 0.2.0 over it. The database, notes, ratings, posters and library index are unchanged and
    the app opens without an uninstall step.
-3. **Settings → Updates** shows the installed version and reports “up to date” when the release
+3. **User → Updates** shows the installed version and reports “up to date” when the release
    matches.
 4. Install 0.2.0, publish a 0.2.1 draft with a signed artifact, mark it published, then use
    **Check for updates → Install**. The download verifies, the app relaunches, and the version
