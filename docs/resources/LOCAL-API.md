@@ -43,6 +43,7 @@ An AI tool can use any HTTP client with a custom header:
 | GET | `/v1/version` | API and app version |
 | GET | `/v1/snapshot` | full workspace snapshot |
 | GET | `/v1/projects` | projects |
+| POST | `/v1/projects` | create a Personal project |
 | GET | `/v1/projects/{id}` | project plus its tasks |
 | GET | `/v1/issues?project=&status=` | filtered tasks |
 | GET | `/v1/issues/{id-or-key}` | one task |
@@ -58,6 +59,10 @@ An AI tool can use any HTTP client with a custom header:
 
 Task fields use camelCase; statuses are `backlog`, `todo`, `in_progress`, `done`; priorities are
 `urgent`, `high`, `medium`, `low`, `none`.
+
+To create a project, send a `name` and optionally `key`, `description`, `color`, `status`,
+and `targetDate` (YYYY-MM-DD). The API generates an available key when omitted. A duplicate
+explicit key returns `409`. The response includes the project ID for task and writing links.
 
 Task writes are pushed to the open app window, which reloads the workspace from SQLite. A task
 created or updated through the API appears in the UI without restarting Axiom Core.

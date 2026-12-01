@@ -43,7 +43,7 @@ pub struct IssueDraft {
 
 //=====> Mutations <=====//
 
-fn now_stamp(connection: &Connection) -> rusqlite::Result<String> {
+pub(super) fn now_stamp(connection: &Connection) -> rusqlite::Result<String> {
     connection.query_row("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')", [], |row| row.get(0))
 }
 

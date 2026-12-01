@@ -20,7 +20,7 @@ use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::data::models::LibraryQuery;
-use crate::data::{api, db};
+use crate::data::{agent_api, api, db};
 use crate::Db;
 use crate::library_db;
 
@@ -313,6 +313,13 @@ fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, Strin
                 .ok_or((404, "workspace is not initialized".to_string()))?;
             Ok((200, json!(state.projects)))
         }
+        ("POST", ["v1", "projects"]) => {
+            let draft = serde_json::from_str(&request.body)
+                .map_err(|error| (400, format!("invalid project: {error}")))?;
+            let project = agent_api::create_project(&mut connection, draft)?;
+            let _ = app.emit("axiom://state-changed", ());
+            Ok((201, json!(project)))
+        }
         ("GET", ["v1", "projects", id]) => {
             let state = db::load_state(&connection)
                 .map_err(|error| (500, error.to_string()))?
@@ -468,7 +475,10 @@ fn openapi() -> Value {
         "paths": {
             "/v1/health": { "get": { "summary": "Unauthenticated health check" } },
             "/v1/snapshot": { "get": { "summary": "Full workspace snapshot" } },
-            "/v1/projects": { "get": { "summary": "List projects" } },
+            "/v1/projects": {
+                "get": { "summary": "List projects" },
+                "post": { "summary": "Create a project" }
+            },
             "/v1/projects/{id}": { "get": { "summary": "Project with its issues" } },
             "/v1/issues": {
                 "get": { "summary": "List issues, filter with ?project=&status=" },
