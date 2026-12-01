@@ -24,12 +24,15 @@ export function inTeamTransaction(database, work) {
   }
 }
 
-export function openTeamDatabase(dataDir) {
+export function openTeamDatabase(dataDir, { pilot = true } = {}) {
   mkdirSync(dataDir, { recursive: true })
   const database = new DatabaseSync(join(dataDir, 'team.db'))
   try {
     migrate(database)
-    provisionPilot(database, dataDir)
+    if (pilot) provisionPilot(database, dataDir)
+    else if (database.prepare("SELECT 1 FROM workspaces WHERE id = 'pilot'").get()) {
+      throw new Error('Use a company database without seeded pilot accounts')
+    }
     return database
   } catch (error) {
     database.close()
@@ -100,6 +103,11 @@ function migrate(database) {
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY, account_id TEXT NOT NULL REFERENCES accounts(id), expires_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS team_invitations (
+      id TEXT PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL, workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+      email TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('admin', 'member', 'viewer')), expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS team_invites_workspace ON team_invitations(workspace_id);
     CREATE TABLE IF NOT EXISTS projects (
       id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id),
       name TEXT NOT NULL, created_by TEXT NOT NULL REFERENCES accounts(id)

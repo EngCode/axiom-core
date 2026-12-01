@@ -1,0 +1,20 @@
+[Unit]
+Description=Axiom Core Team
+After=network.target
+
+[Service]
+User=axiom
+Group=axiom
+WorkingDirectory=/opt/axiom-core
+EnvironmentFile=/etc/axiom-team.env
+ExecStart=/usr/bin/node /opt/axiom-core/team/server.mjs
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/axiom-team
+
+[Install]
+WantedBy=multi-user.target

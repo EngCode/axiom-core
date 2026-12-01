@@ -2,6 +2,8 @@ import { createReadStream, existsSync, realpathSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { teamDeployment } from './deployment.mjs'
+import { createInvitationHandlers } from './invitation-handlers.mjs'
 import { openTeamDatabase } from './db.mjs'
 import { RequestError, json } from './http.mjs'
 import { createSessionHandlers } from './session-handlers.mjs'
@@ -15,22 +17,13 @@ import { createWritingHandler } from './writing-handlers.mjs'
 import { createWorkspaceAccess, createWorkspaceHandler } from './workspace-handlers.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const dataDir = resolve(process.env.AXIOM_TEAM_DATA_DIR ?? join(root, '.axiom-data', 'team-pilot'))
-const port = Number(process.env.AXIOM_TEAM_PORT ?? 47616)
-if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid team pilot port')
-
-const database = openTeamDatabase(dataDir)
-
-const allowedOrigins = new Set([
-  `http://127.0.0.1:${port}`, `http://localhost:${port}`,
-  'http://127.0.0.1:5273', 'http://localhost:5273',
-  'http://tauri.localhost', 'https://tauri.localhost', 'tauri://localhost',
-])
-const allowedHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`])
-
+const config = teamDeployment(root)
+const { port } = config
+const database = openTeamDatabase(config.dataDir, { pilot: !config.production })
 
 const access = createWorkspaceAccess(database)
 const sessions = createSessionHandlers(database)
+const invitations = createInvitationHandlers(database, access, config.publicOrigin)
 const activity = createActivity(database, access)
 const { handleDetails: handleTaskDetails, addAttachment } = createTaskDetailsHandler(database, access, activity)
 const { handleMilestone, createMilestone } = createMilestoneHandler(database, access, activity)
@@ -47,9 +40,12 @@ async function api(request, response, pathname, searchParams) {
     return sessions.signIn(request, response)
   }
 
+  if (request.method === 'POST' && pathname === '/api/team/invitations/accept') return invitations.acceptInvite(request, response)
+
   const identity = sessions.authenticate(request)
   if (sessions.handle(request, response, pathname, identity)) return
   if (activity.handle(request, response, pathname, identity.account)) return
+  if (await invitations.handle(request, response, pathname, identity.account)) return
   if (await handleTaskDetails(request, response, pathname, identity.account)) return
   if (await handleMilestone(request, response, pathname, identity.account)) return
   if (await workflow.handle(request, response, pathname, identity.account)) return
@@ -86,8 +82,9 @@ const server = createServer(async (request, response) => {
   response.setHeader('X-Content-Type-Options', 'nosniff')
   const origin = request.headers.origin
   try {
-    if (!allowedHosts.has(request.headers.host) || (origin && !allowedOrigins.has(origin))) {
-      throw new RequestError(403, 'This pilot only accepts local Axiom clients')
+    if (!config.hosts.has(request.headers.host) || (origin && !config.origins.has(origin)) ||
+        (config.production && request.headers['x-forwarded-proto'] !== 'https')) {
+      throw new RequestError(403, 'This Team deployment rejected the request origin')
     }
     if (origin) {
       response.setHeader('Access-Control-Allow-Origin', origin)

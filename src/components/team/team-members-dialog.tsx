@@ -2,7 +2,7 @@
  * ===> 01 - Team Members Dialog
  */
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button, Card, Modal, Select } from '@/components/ui'
 import type { Member, Role } from '@/lib/team/team-api'
 import { ROLES } from '@/lib/team/team-workflow'
@@ -15,10 +15,11 @@ interface TeamMembersDialogProps {
   pending: boolean
   onRoleChange: (id: string, role: Role) => Promise<boolean>
   onRemove: (id: string) => Promise<boolean>
+  invitations?: ReactNode
   onClose: () => void
 }
 
-export function TeamMembersDialog({ members, accountId, pending, onRoleChange, onRemove, onClose }: TeamMembersDialogProps) {
+export function TeamMembersDialog({ members, accountId, pending, onRoleChange, onRemove, invitations, onClose }: TeamMembersDialogProps) {
   const [remove, setRemove] = useState<Member | null>(null)
   return (
     <Modal open label="Workspace members" onClose={onClose}>
@@ -57,6 +58,7 @@ export function TeamMembersDialog({ members, accountId, pending, onRoleChange, o
             </div>
           </div>
         )}
+        {invitations}
       </Card>
     </Modal>
   )

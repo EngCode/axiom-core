@@ -71,7 +71,7 @@ selected file stops the copy before any data is sent.
 ## Next milestones
 
 - Test the project and task workflows with Admin, Member and Viewer accounts before expanding the Team deployment.
-- Company deployment with HTTPS, a production database, invitations, access administration, and backup/restore.
+- For an internal rollout, use the [self-hosted deployment guide](team-deployment.md).
 - Private hosted workspaces for personal sync and a mobile companion.
 
 Keep device-local preferences and the personal Library local. Sharing or copying personal project data into a team workspace requires an explicit action.

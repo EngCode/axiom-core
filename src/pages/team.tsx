@@ -11,6 +11,7 @@ import { ArrowLeft, LogOut, Plus, Users } from 'lucide-react'
 import { ProjectStats } from '@/components/projects/project-overview-panels'
 import { ProjectSectionNav } from '@/components/projects/project-section-nav'
 import { AppShell } from '@/components/app-shell'
+import { TeamInvitations, TeamInviteClaim } from '@/components/team/team-invitations'
 import { TeamMembersDialog } from '@/components/team/team-members-dialog'
 import { TeamProjectDialog } from '@/components/team/team-project-dialog'
 import { WorkflowStatusDialog } from '@/components/tasks/workflow-status-dialog'
@@ -44,6 +45,7 @@ export default function TeamPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const location = useLocation()
+  const invitation = new URLSearchParams(location.hash.slice(1)).get('invite')
   const projectRoute = useMatch('/team/projects/:projectId')
   const projectId = projectRoute?.params.projectId ?? ''
   const taskView = location.pathname === '/team/tasks'
@@ -284,9 +286,10 @@ export default function TeamPage() {
               }}
               onClose={() => { setManageStatuses(false); clearError() }} />
           )}
-          {data?.role === 'admin' && membersOpen && (
+          {data?.role === 'admin' && membersOpen && workspace && (
             <TeamMembersDialog key={workspace?.id} members={data.members} accountId={session.account.id} pending={pending}
-              onRoleChange={team.changeMemberRole} onRemove={team.removeMember} onClose={() => setMembersOpen(false)} />
+              onRoleChange={team.changeMemberRole} onRemove={team.removeMember}
+              invitations={<TeamInvitations session={session} workspaceId={workspace.id} />} onClose={() => setMembersOpen(false)} />
           )}
           {canWrite && projectDialog && (
             <TeamProjectDialog key={projectDialog} project={projectDialog === 'edit' ? project : undefined}
@@ -303,6 +306,11 @@ export default function TeamPage() {
               onClose={() => { setTaskDraft(null); clearError() }} />
           )}
         </>
+      )}
+      {invitation && !isTauri() && (
+        <TeamInviteClaim token={invitation} origin={window.location.origin}
+          onClaimed={(acceptedEmail, acceptedPassword) => team.signIn(window.location.origin, acceptedEmail, acceptedPassword)}
+          onClose={() => navigate({ pathname: location.pathname, search: location.search, hash: '' }, { replace: true })} />
       )}
     </div>
     </AppShell>
