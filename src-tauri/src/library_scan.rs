@@ -1052,45 +1052,79 @@ fn walk(
     }
 }
 
+//===> Find Local Artwork Without Borrowing From A Neighbouring Title <===//
 pub fn poster_candidate(group: &ScanGroup) -> Option<PathBuf> {
     let primary = Path::new(&group.primary_path);
     let parent = if primary.is_dir() { primary } else { primary.parent()? };
     let root = Path::new(&group.volume_root);
     let title = slugify(&group.title);
-    let title_directory = parent.ancestors()
+    let directory = parent.ancestors()
         .take_while(|directory| directory.starts_with(root) && *directory != root)
         .find(|directory| directory.file_name().is_some_and(|name| {
             slugify(&clean_title(&name.to_string_lossy()).0) == title
         }));
-    let directory = title_directory.unwrap_or(parent);
-    let own_stem = primary.file_stem()?.to_string_lossy();
-    let dedicated = title_directory.is_some();
-    fs::read_dir(directory)
-        .ok()?
-        .filter_map(Result::ok)
-        .filter_map(|entry| {
-            if !entry.file_type().ok()?.is_file() {
-                return None;
+    let stem = primary.file_stem()?.to_str()?;
+    let mut candidates = Vec::new();
+
+    if let Some(directory) = directory {
+        collect_artwork(directory, stem, true, &mut candidates);
+        if directory != parent {
+            collect_artwork(parent, stem, true, &mut candidates);
+        }
+        if let Ok(entries) = fs::read_dir(directory) {
+            for entry in entries.flatten() {
+                let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+                if matches!(name.as_str(), "artwork" | "posters" | "covers" | "images")
+                    && entry.file_type().is_ok_and(|kind| kind.is_dir())
+                {
+                    collect_artwork(&entry.path(), stem, true, &mut candidates);
+                }
+            }
+        }
+    } else {
+        collect_artwork(parent, stem, false, &mut candidates);
+    }
+
+    candidates.sort_unstable();
+    candidates.into_iter().map(|(_, path)| path).find(|path| is_readable_artwork(path))
+}
+
+fn collect_artwork(directory: &Path, own_stem: &str, dedicated: bool, candidates: &mut Vec<(u8, PathBuf)>) {
+    if let Ok(entries) = fs::read_dir(directory) {
+        for entry in entries.flatten() {
+            if !entry.file_type().is_ok_and(|kind| kind.is_file()) {
+                continue;
             }
             let path = entry.path();
-            let extension = path.extension()?.to_str()?.to_ascii_lowercase();
+            let extension = path.extension().and_then(|value| value.to_str()).unwrap_or("").to_ascii_lowercase();
             if !matches!(extension.as_str(), "png" | "jpg" | "jpeg" | "webp") {
-                return None;
+                continue;
             }
-            let stem = path.file_stem()?.to_str()?;
-            let rank = if stem.eq_ignore_ascii_case(&own_stem) {
+            let stem = path.file_stem().and_then(|value| value.to_str()).unwrap_or("");
+            let rank = if stem.eq_ignore_ascii_case(own_stem) {
                 0
             } else if dedicated && matches!(stem.to_ascii_lowercase().as_str(), "poster" | "cover" | "folder") {
                 1
             } else if dedicated {
                 2
             } else {
-                return None;
+                continue;
             };
-            Some((rank, path))
-        })
-        .min()
-        .map(|(_, path)| path)
+            candidates.push((rank, path));
+        }
+    }
+}
+
+fn is_readable_artwork(path: &Path) -> bool {
+    let Ok(mut reader) = image::ImageReader::open(path) else {
+        return false;
+    };
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(8192);
+    limits.max_image_height = Some(8192);
+    limits.max_alloc = Some(64 * 1024 * 1024);
+    reader.limits(limits);
+    reader.decode().is_ok()
 }
 
 pub fn scan(config: &ScanConfig) -> Result<Vec<ScanGroup>, String> {
@@ -1583,9 +1617,16 @@ mod tests {
             .unwrap();
         assert_eq!(infinite.year, Some(2021));
         let folder = action.join("Infinite.2021");
-        fs::write(folder.join("other.jpg"), b"other").unwrap();
-        fs::write(folder.join("poster.png"), b"poster").unwrap();
-        assert_eq!(poster_candidate(infinite), Some(folder.join("poster.png")));
+        let artwork = folder.join("artwork");
+        fs::create_dir_all(&artwork).unwrap();
+        let image = image::RgbImage::new(2, 2);
+        image.save(folder.join("other.png")).unwrap();
+        image.save(artwork.join("cover.png")).unwrap();
+        fs::write(folder.join("poster.png"), b"broken poster").unwrap();
+        fs::write(folder.join("Infinite.2021.WEB-DL.png"), b"broken match").unwrap();
+        assert_eq!(poster_candidate(infinite), Some(artwork.join("cover.png")));
+        fs::remove_file(artwork.join("cover.png")).unwrap();
+        assert_eq!(poster_candidate(infinite), Some(folder.join("other.png")));
 
         fs::remove_dir_all(root).ok();
     }
