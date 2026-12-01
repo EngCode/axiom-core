@@ -82,6 +82,18 @@ pub struct WorkflowStatus {
     pub role: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryEntry {
+    pub id: String,
+    pub at: String,
+    pub project_ids: Vec<String>,
+    pub task_id: Option<String>,
+    pub subject: String,
+    pub changes: Vec<String>,
+    pub source: String,
+}
+
 /// A snapshot of the workspace exactly as the frontend holds it.
 /// Field names are camelCase so the JSON crosses the Tauri boundary unchanged.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -112,6 +124,8 @@ pub struct AppState {
     #[serde(default)]
     pub task_links: HashMap<String, String>,
     pub activity: Vec<ActivityEntry>,
+    #[serde(default)]
+    pub history: Vec<HistoryEntry>,
     #[serde(default)]
     pub counters: Counters,
 }

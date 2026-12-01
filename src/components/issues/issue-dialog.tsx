@@ -27,6 +27,7 @@ import {
 } from '@/lib/attachments'
 import { STATUS_META, STATUS_ORDER } from '@/lib/meta'
 import { TaskTitleInput } from '@/components/tasks/task-row-controls'
+import { ActivityTimeline } from '@/components/activity/activity-timeline'
 import { useApp } from '@/lib/store'
 import type { Issue, Priority, Status } from '@/lib/types'
 import { RichTextEditor } from '@/lib/rich-text'
@@ -471,7 +472,18 @@ function IssueForm({
           </Field>
         </div>
 
-        {issue ? <IssueExtrasPanel issue={issue} /> : null}
+        {issue ? (
+          <>
+            <IssueExtrasPanel issue={issue} />
+            <details className="rounded-card border border-line px-3 py-2.5">
+              <summary className="cursor-pointer text-[12px] font-medium text-fg">Activity</summary>
+              <ActivityTimeline
+                key={issue.id}
+                entries={state.history.filter((entry) => entry.taskId === issue.id)}
+              />
+            </details>
+          </>
+        ) : null}
 
         {issue ? (
           <p className="text-[10.5px] text-fg-subtle">

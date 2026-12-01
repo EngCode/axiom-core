@@ -102,3 +102,9 @@ happens rather than in a separate document. It uses the `AXI` key and the rose p
 ![Axiom Core project](../assets/screens/preview-projects.png)
 
 ![Axiom Core issues](../assets/screens/preview-axiom-issues.png)
+## Activity
+
+Open **Activity** on a Personal project to see project edits and changes to its tasks,
+including tasks moved into or out of the project. Open **Activity** in a task dialog
+to see the same history for that task. The workspace keeps its 500 latest entries,
+including Local API activity. Recording starts with Axiom Core 0.3.1.

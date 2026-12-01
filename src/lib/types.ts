@@ -69,6 +69,16 @@ export interface ActivityEntry {
   at: string
 }
 
+export interface HistoryEntry {
+  id: string
+  at: string
+  projectIds: string[]
+  taskId: string | null
+  subject: string
+  changes: string[]
+  source: 'desktop' | 'local-api'
+}
+
 export type ProjectDeleteMode = 'inbox' | 'move' | 'delete'
 
 export interface ProjectDeleteOptions {
@@ -166,6 +176,7 @@ export interface AppState {
   folders: FolderRecord[]
   noteFolders: Record<string, string>
   activity: ActivityEntry[]
+  history: HistoryEntry[]
   counters: {
     issue: number
   }

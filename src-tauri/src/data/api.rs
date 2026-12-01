@@ -8,8 +8,8 @@
 use rusqlite::Connection;
 use serde::{Deserialize, Deserializer};
 
-use super::db;
 use super::models::{ActivityEntry, AppState, Issue};
+use super::{db, history};
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -115,7 +115,9 @@ pub fn update_issue(
     };
 
     let issue_id = state.issues[index].id.clone();
-    let prior_status = state.issues[index].status.clone();
+    let prior_issue = state.issues[index].clone();
+    let prior_status = &prior_issue.status;
+    let prior_label = history::task_status_label(&state, &prior_issue);
     let status = resolve_status(
         &state,
         patch.status.as_deref(),
@@ -182,7 +184,7 @@ pub fn update_issue(
                 .workflow_status_id = workflow_id.clone();
         }
     } else if let Some(status) = &status {
-        if *status != prior_status {
+        if status != prior_status {
             if let Some(extras) = state.issue_extras.get_mut(&issue_id) {
                 extras.workflow_status_id = None;
             }
@@ -201,6 +203,12 @@ pub fn update_issue(
         );
     }
 
+    history::record_task(
+        connection,
+        &mut state,
+        &updated,
+        Some((&prior_issue, &prior_label)),
+    )?;
     db::save_state(connection, &state)?;
     Ok(Some(updated))
 }
@@ -274,6 +282,7 @@ pub fn create_issue(connection: &mut Connection, draft: &IssueDraft) -> rusqlite
         },
     );
 
+    history::record_task(connection, &mut state, &issue, None)?;
     db::save_state(connection, &state)?;
     Ok(issue)
 }
@@ -339,5 +348,16 @@ mod tests {
         assert_eq!(cleared.completed_at, updated.completed_at);
         let state = db::load_state(&connection).unwrap().unwrap();
         assert_eq!(state.issue_extras[&issue.id].workflow_status_id, None);
+        assert_eq!(state.history.len(), 3);
+        assert_eq!(state.history[0].task_id.as_deref(), Some(issue.id.as_str()));
+        assert_eq!(
+            state.history[0].changes,
+            ["Status changed from Shipped to Done"]
+        );
+        assert_eq!(
+            state.history[1].changes,
+            ["Status changed from Testing QA to Shipped"]
+        );
+        assert_eq!(state.history[2].changes, ["Task created"]);
     }
 }

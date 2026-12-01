@@ -92,6 +92,7 @@ pub fn create_project(connection: &mut Connection, draft: ProjectDraft) -> ApiRe
         target_date: draft.target_date,
     };
     state.projects.push(project.clone());
+    super::history::record_project_created(connection, &mut state, &project).map_err(storage_error)?;
     state.activity.insert(
         0,
         ActivityEntry {

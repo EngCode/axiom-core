@@ -365,13 +365,14 @@ fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, Strin
                 .ok_or((404, "workspace is not initialized".to_string()))?;
             let project = state
                 .projects
-                .into_iter()
+                .iter()
                 .find(|project| project.id == *id)
                 .ok_or((404, "project not found".to_string()))?;
             let issues: Vec<_> = state
                 .issues
-                .into_iter()
+                .iter()
                 .filter(|issue| issue.project_id.as_deref() == Some(*id))
+                .map(|issue| issue_response(issue, &state))
                 .collect();
             Ok((200, json!({ "project": project, "issues": issues })))
         }
