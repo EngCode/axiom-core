@@ -496,6 +496,11 @@ fn pick_issue_attachment(
 }
 
 #[tauri::command]
+fn read_issue_attachment_for_copy(app: tauri::AppHandle, path: String) -> Result<tauri::ipc::Response, String> {
+    attachments::read_copy_attachment(&app, &path).map(tauri::ipc::Response::new)
+}
+
+#[tauri::command]
 fn open_issue_attachment(app: tauri::AppHandle, path: String) -> Result<(), String> {
     attachments::open(&app, &path)
 }
@@ -597,6 +602,7 @@ pub fn run() {
             export_workspace_backup,
             import_workspace_backup,
             restart_app,
+            read_issue_attachment_for_copy,
             open_issue_attachment,
             open_issue_attachment_with,
             reveal_issue_attachment,

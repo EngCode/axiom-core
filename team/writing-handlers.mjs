@@ -157,7 +157,7 @@ export function createWritingHandler(database, { membershipFor, projectFor, requ
 
   //=====> Workspace Writing Routes <=====//
 
-  return async function handleWriting(request, response, pathname, account) {
+  async function handleWriting(request, response, pathname, account) {
     const route = /^\/api\/team\/workspaces\/([\w-]+)\/writing\/(notes|documents)(?:\/(entries|folders)(?:\/([\w-]+))?)?$/.exec(pathname)
     if (!route) return false
     const [, workspace, kind, collection, id] = route
@@ -184,4 +184,6 @@ export function createWritingHandler(database, { membershipFor, projectFor, requ
     json(response, method === 'POST' ? 201 : 200, result)
     return true
   }
+
+  return { handleWriting, createEntry: (workspace, kind, body) => writeEntry(workspace, kind, null, 'POST', body) }
 }

@@ -5,9 +5,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button, Field, Input, Modal, Select } from '@/components/ui'
-import { COPY_TASK_LIMIT, copyProjectToTeam, projectCopyBrief, projectCopyDestinations, projectCopyTasks } from '@/lib/team/project-copy'
+import { COPY_ATTACHMENT_LIMIT, COPY_TASK_LIMIT, buildCopyContent, copyProjectToTeam, projectCopyBrief, projectCopyContent, projectCopyDestinations, projectCopyTasks, type CopyGroup } from '@/lib/team/project-copy'
 import { errorText, savedSession, type Session } from '@/lib/team/team-api'
 import type { AppState, Project } from '@/lib/types'
+import { isTauri } from '@/lib/tauri'
 import { uid } from '@/lib/utils'
 
 //=====> Review and Copy to Team <=====//
@@ -17,6 +18,9 @@ export function ProjectCopyDialog({ project, state, onClose }: { project: Projec
   const [destinations, setDestinations] = useState<Session['workspaces'] | null>(null)
   const [workspace, setWorkspace] = useState('')
   const [selected, setSelected] = useState(() => new Set<string>())
+  const [selectedContent, setSelectedContent] = useState<Record<CopyGroup, Set<string>>>(() => ({
+    notes: new Set(), documents: new Set(), milestones: new Set(), attachments: new Set(),
+  }))
   const [name, setName] = useState(project.name)
   const [brief, setBrief] = useState(() => projectCopyBrief(project))
   const [includeBrief, setIncludeBrief] = useState(false)
@@ -27,6 +31,9 @@ export function ProjectCopyDialog({ project, state, onClose }: { project: Projec
   const [error, setError] = useState('')
   const [copied, setCopied] = useState<{ taskCount: number } | null>(null)
   const tasks = state.issues.filter(({ projectId }) => projectId === project.id)
+  const content = projectCopyContent(state, project.id, selected)
+  const attachmentBytes = content.attachments.reduce((total, file) =>
+    total + (selectedContent.attachments.has(file.id) ? file.size : 0), 0)
   const destination = destinations?.find(({ id }) => id === workspace)
 
   useEffect(() => {
@@ -58,17 +65,28 @@ export function ProjectCopyDialog({ project, state, onClose }: { project: Projec
     }))
   }
 
+  function setContent(group: CopyGroup, id: string) {
+    changePreview(() => setSelectedContent((current) => {
+      const next = new Set(current[group])
+      if (next.has(id)) next.delete(id)
+      else if (next.size < COPY_TASK_LIMIT) next.add(id)
+      return { ...current, [group]: next }
+    }))
+  }
+
   const ready = !!destination && !!name.trim() && name.trim().length <= 100 &&
-    (!includeBrief || brief.trim().length <= 500) && !pending
+    (!includeBrief || brief.trim().length <= 500) && attachmentBytes <= COPY_ATTACHMENT_LIMIT && !pending
 
   async function copy() {
     if (!connection || !ready) return
     setPending(true)
     setError('')
     try {
+      const records = await buildCopyContent(state, content, selectedContent, project.id, selected)
       const result = await copyProjectToTeam(connection, workspace, {
         operationId, project: { name: name.trim(), description: includeBrief ? brief.trim() : '', targetDate: project.targetDate },
         tasks: projectCopyTasks(state, project.id, selected, includeDetails),
+        ...records,
       })
       setCopied(result)
     } catch (error) {
@@ -122,7 +140,7 @@ export function ProjectCopyDialog({ project, state, onClose }: { project: Projec
               </Field>}
               {tasks.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-xs font-medium">{selected.size} tasks selected</p>
+                  <p className="text-xs font-medium">{selected.size} {selected.size === 1 ? 'task' : 'tasks'} selected</p>
                   <div className="max-h-40 space-y-1 overflow-y-auto rounded-control border border-line p-2">
                     {tasks.map((task) => <label key={task.id} className="flex items-center gap-2 text-xs">
                       <input type="checkbox" checked={selected.has(task.id)} onChange={() => toggleTask(task.id)}
@@ -139,6 +157,12 @@ export function ProjectCopyDialog({ project, state, onClose }: { project: Projec
                   </label>}
                 </div>
               )}
+              <CopyRecords selected={selectedContent} onToggle={setContent} group="notes" rows={content.notes} />
+              <CopyRecords selected={selectedContent} onToggle={setContent} group="documents" rows={content.documents} />
+              <CopyRecords selected={selectedContent} onToggle={setContent} group="milestones" rows={content.milestones} />
+              {isTauri() && <CopyRecords selected={selectedContent} onToggle={setContent} group="attachments"
+                rows={content.attachments.map((file) => ({ id: file.id, title: `${file.name} · ${file.taskTitle}` }))} />}
+              {attachmentBytes > COPY_ATTACHMENT_LIMIT && <p role="alert" className="text-xs text-danger">Choose up to 8 MiB of attachments.</p>}
             </fieldset>
             <p className="text-xs text-fg-muted">This creates a separate project that members of the destination workspace can access.</p>
             {error && <p role="alert" className="text-sm text-danger">{error}</p>}
@@ -150,5 +174,30 @@ export function ProjectCopyDialog({ project, state, onClose }: { project: Projec
         )}
       </div>
     </Modal>
+  )
+}
+
+
+function CopyRecords({ group, rows, selected, onToggle }: {
+  group: CopyGroup
+  rows: { id: string; title: string }[]
+  selected: Record<CopyGroup, Set<string>>
+  onToggle: (group: CopyGroup, id: string) => void
+}) {
+  if (!rows.length) return null
+  const ids = selected[group]
+  return (
+    <section className="space-y-1.5">
+      <h3 className="text-xs font-medium capitalize">{group}</h3>
+      <div className="max-h-28 space-y-1 overflow-y-auto rounded-control border border-line p-2">
+        {rows.map(({ id, title }) => (
+          <label key={id} className="flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={ids.has(id)} disabled={!ids.has(id) && ids.size >= COPY_TASK_LIMIT}
+              onChange={() => onToggle(group, id)} />
+            {title}
+          </label>
+        ))}
+      </div>
+    </section>
   )
 }

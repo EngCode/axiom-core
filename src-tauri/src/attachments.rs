@@ -7,6 +7,7 @@
 
 use serde::Serialize;
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -102,6 +103,22 @@ fn validated_path(app: &AppHandle, path: &str) -> Result<PathBuf, String> {
         return Err("Attachment is outside the Axiom data folder.".to_string());
     }
     Ok(candidate)
+}
+
+pub fn read_copy_attachment(app: &AppHandle, path: &str) -> Result<Vec<u8>, String> {
+    const LIMIT: u64 = 8 * 1024 * 1024;
+    let target = validated_path(app, path)?;
+    let file = fs::File::open(&target).map_err(|error| error.to_string())?;
+    let metadata = file.metadata().map_err(|error| error.to_string())?;
+    if !metadata.is_file() || metadata.len() == 0 || metadata.len() > LIMIT {
+        return Err("Choose a nonempty attachment of up to 8 MiB.".to_string());
+    }
+    let mut bytes = Vec::new();
+    file.take(LIMIT + 1).read_to_end(&mut bytes).map_err(|error| error.to_string())?;
+    if bytes.is_empty() || bytes.len() as u64 > LIMIT {
+        return Err("The attachment changed while it was being read.".to_string());
+    }
+    Ok(bytes)
 }
 
 pub fn open(app: &AppHandle, path: &str) -> Result<(), String> {

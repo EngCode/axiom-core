@@ -329,7 +329,14 @@ async function verifyProjectCopy(call, workspace, tokens) {
   const payload = { operationId: 'example-copy', project, tasks: [
     { ...task, title: 'Selected child', status: 'done', ref: 2, parentRef: 1 },
     task,
-  ] }
+  ], notes: [{ ref: 1, parentRef: null, taskRef: 1, title: 'Selected note', content: 'Team note', tags: [], pinned: false }],
+    documents: [
+      { ref: 2, parentRef: 1, taskRef: 2, title: 'Child page', content: '', tags: [], pinned: false },
+      { ref: 1, parentRef: null, taskRef: null, title: 'Parent page', content: '', tags: [], pinned: false },
+    ],
+    milestones: [{ title: 'Shared checkpoint', dueDate: null, status: 'open', taskRefs: [1, 2] }],
+    attachments: [{ taskRef: 2, name: 'copy.txt', data: 'aGk=' }],
+  }
   assert.equal((await send(tokens.viewer, payload)).status, 403)
   const attempts = await Promise.all([send(tokens.member, payload), send(tokens.member, payload)])
   assert.deepEqual(attempts.map(({ status }) => status).sort(), [200, 201])
@@ -342,6 +349,18 @@ async function verifyProjectCopy(call, workspace, tokens) {
   assert.match(parent.key, /^TEAM-\d+$/)
   assert.equal(child.parentId, parent.id)
   assert.equal(child.assigneeId, null)
+  const notes = await call(workspace + '/writing/notes', { token: tokens.viewer })
+  assert.equal(notes.data.entries.find(({ title }) => title === 'Selected note').taskId, parent.id)
+  const documents = await call(workspace + '/writing/documents', { token: tokens.viewer })
+  const childPage = documents.data.entries.find(({ title }) => title === 'Child page')
+  assert.equal(childPage.parentId, documents.data.entries.find(({ title }) => title === 'Parent page').id)
+  assert.equal(childPage.taskId, child.id)
+  const taskDetails = await call(workspace + '/tasks/' + child.id + '/details', { token: tokens.viewer })
+  const attachment = taskDetails.data.attachments[0]
+  assert.equal(attachment.name, 'copy.txt')
+  assert.deepEqual((await call(workspace + '/tasks/' + child.id + '/attachments/' + attachment.id, { token: tokens.viewer })).data, Buffer.from('hi'))
+  const milestones = await call(workspace + '/projects/' + projectId + '/milestones', { token: tokens.viewer })
+  assert.deepEqual(new Set(milestones.data[0].taskIds), new Set([parent.id, child.id]))
   assert.equal(shared.data.projects.find(({ id }) => id === projectId).targetDate, project.targetDate)
   const invalid = { ...payload, operationId: 'bad-copy', project: { ...project, name: 'Rollback check' }, tasks: [
     task,
@@ -351,5 +370,5 @@ async function verifyProjectCopy(call, workspace, tokens) {
   const rest = (await call(workspace, { token: tokens.member })).data
   assert.equal(rest.projects.filter(({ name }) => name === project.name).length, 1)
   assert.equal(rest.projects.some(({ name }) => name === 'Rollback check'), false)
-  assert.equal((await send(tokens.member, { ...invalid, tasks: [task] })).status, 201)
+  assert.equal((await send(tokens.member, { ...invalid, tasks: [task], documents: [], milestones: [], attachments: [] })).status, 201)
 }

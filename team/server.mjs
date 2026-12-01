@@ -32,12 +32,14 @@ const allowedHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`])
 const access = createWorkspaceAccess(database)
 const sessions = createSessionHandlers(database)
 const activity = createActivity(database, access)
-const handleTaskDetails = createTaskDetailsHandler(database, access, activity)
-const handleMilestone = createMilestoneHandler(database, access, activity)
+const { handleDetails: handleTaskDetails, addAttachment } = createTaskDetailsHandler(database, access, activity)
+const { handleMilestone, createMilestone } = createMilestoneHandler(database, access, activity)
 const workflow = createWorkflow(database, access, activity)
 const tasks = createTaskHandlers(database, access, { activity, workflow })
-const handleProjectCopy = createProjectCopyHandler(database, access, tasks, activity)
-const handleWriting = createWritingHandler(database, access)
+const { handleWriting, createEntry } = createWritingHandler(database, access)
+const handleProjectCopy = createProjectCopyHandler(database, access, {
+  createTask: tasks.createTask, createMilestone, createEntry, addAttachment,
+}, activity)
 const handleWorkspace = createWorkspaceHandler(database, access, tasks, { activity, workflow })
 
 async function api(request, response, pathname, searchParams) {

@@ -62,10 +62,11 @@ select the tasks and optional content you want to share. When both a parent
 and child are selected, Team keeps their relationship and assigns new keys.
 
 Copy creates an independent project in one server transaction. Retrying the
-same request returns the original result. The first version covers the project,
-optional brief, and selected tasks with optional descriptions and checklists.
-Keep notes, documents, milestones, and local attachments in Personal until
-their sharing options are defined.
+same request returns the original result. Each task, note, document, milestone and desktop attachment is opt-in. Selecting
+a task also enables its attachments in the review form. Up to 8 MiB of selected
+files can be sent in a copy. Team keeps task and document parent relationships and
+writing and milestone links when the related records are also selected. A missing
+selected file stops the copy before any data is sent.
 
 ## Next milestones
 

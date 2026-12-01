@@ -136,6 +136,15 @@ export async function downloadTeamFile(session: Session, path: string, name: str
   }
 }
 
+export function teamFileData(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('Could not read this file'))
+    reader.onload = () => resolve(String(reader.result).split(',', 2)[1])
+    reader.readAsDataURL(file)
+  })
+}
+
 export function errorText(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong'
 }

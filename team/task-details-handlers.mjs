@@ -53,7 +53,7 @@ export function createTaskDetailsHandler(database, { membershipFor, requireWrite
       .run(randomUUID(), id, name, contents, new Date().toISOString())
   }
 
-  return async function handleDetails(request, response, pathname, account) {
+  async function handleDetails(request, response, pathname, account) {
     const route = /^\/api\/team\/workspaces\/([\w-]+)\/tasks\/([\w-]+)\/(details|comments|attachments)(?:\/([\w-]+))?$/.exec(pathname)
     if (!route) return false
     const [, workspace, id, collection, target] = route
@@ -96,4 +96,6 @@ export function createTaskDetailsHandler(database, { membershipFor, requireWrite
     json(response, adding ? 201 : 200, { changed: true })
     return true
   }
+
+  return { handleDetails, addAttachment }
 }
