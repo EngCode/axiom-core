@@ -8,9 +8,8 @@ browser tab. Your work lives in SQLite on your machine.
 
 ![Axiom Core dashboard](docs/assets/screens/preview-dashboard.png)
 
-> **Status:** personal beta. Projects, tasks, documents, notes, milestones, themes, settings and a
-> paginated media library (one entry per series, English/Arabic/Anime categories) are working.
-> Metadata providers and the remaining utility tools are next.
+> **Status:** Personal beta with an opt-in Team pilot. Axiom Core v0.3.0 adds Local API support for
+> creating projects, managing notes and documents, and running the five mini tools.
 
 ## Why it exists
 
@@ -36,7 +35,7 @@ deeply:
 | **Notes** | Folder tree, rich-text notes, tags, pinning, project and task links |
 | **Library** | One entry per series, Movies/Series → English/Arabic/Anime categories, poster grid, search and filters, rebuild with backup |
 | **User / themes** | Profile, Classic/Paper/Terminal, local or per-page backgrounds, help, data reset |
-| **Tools** | Local image resize, convert, tint and palette extraction |
+| **Tools** | Local image resize, conversion, tint, palette extraction and WCAG contrast |
 | **Command palette** | `⌘K` / `Ctrl+K` to navigate, search or create |
 
 ## Desktop experience
@@ -99,7 +98,7 @@ they are not committed to the repository.
 - **Signed when the release secrets are set** — the publisher name appears in the SmartScreen
   prompt. Unsigned local builds may ask for *More info → Run anyway*; macOS Gatekeeper may require
   right-click → **Open**.
-- **Updates install in place** from **Settings → Updates**; no uninstall is needed and the
+- **Updates install in place** from **User → Updates**. The update preserves the
   database, notes, posters and library index are preserved. Linux ships a `.deb` only, and its
   update asks for elevation before installing the package.
 - First launch copies the bundled workspace seed, so the Axiom Core project and docs are already
@@ -128,20 +127,44 @@ they are not committed to the repository.
   resets everything.
 - No sync, no export yet — planned.
 
-## Connect an AI client
+## Connect AI agents
 
-Axiom Core exposes a loopback HTTP API for external AI tools:
+The Personal Local API lets agents find projects and tasks, create projects, update tasks, manage
+notes and documents, run the five mini tools, and read the media Library. Use Axiom Core **v0.3.0
+or later** for the full set of routes. Run the agent on the same computer as the desktop app.
 
-1. Open **User → Local API**.
-2. Copy the token and note the port (`47615` by default).
-3. Connect any HTTP-capable client to `http://127.0.0.1:47615` with
-   `Authorization: Bearer <token>`.
-4. Read `/v1/snapshot` before writing; update tasks with `PATCH /v1/issues/{id}`.
+### Install the Codex skill
 
-If the port is busy, change it in the same card and restart Axiom Core. The API only binds
-`127.0.0.1`; no data leaves the machine.
+1. Install Axiom Core and Node.js 24. Open Axiom Core and enable **User → Local API → Enabled**.
+2. In a terminal with the Codex CLI, run these commands. If you already have a checkout, start in
+   its root and run the two `codex plugin` commands.
 
-Full route list, curl examples and an agent prompt: [Local API guide](docs/resources/LOCAL-API.md).
+   ```bash
+   git clone https://github.com/EngCode/axiom-core.git
+   cd axiom-core
+   codex plugin marketplace add .
+   codex plugin add axiom-core@axiom-core-tools
+   ```
+
+3. Run `codex plugin list --marketplace axiom-core-tools` to check that **Axiom Core** is installed
+   and enabled. Keep the checkout as the source for this local marketplace.
+4. Start a local Codex chat and try this prompt.
+
+   > Use `$axiom-core:axiom-core-local` to summarize the open tasks in my Axiom Core project.
+
+On a standard Windows installation, the skill's client can read the API port and token from
+Axiom's desktop settings with your authorization. For other setups, supply `AXIOM_LOCAL_API_TOKEN`
+and, if needed, `AXIOM_LOCAL_API_PORT` to the local executor. Keep the token out of prompts,
+command arguments, and committed files.
+
+### Connect another agent or HTTP client
+
+Give the agent the [complete skill folder](plugins/axiom-core/skills/axiom-core-local), including
+its script and reference files, or configure its HTTP client directly. Use the port shown in
+**User → Local API** (`47615` by default) and send the token in the `Authorization: Bearer <token>`
+header. You can check the connection with `GET http://127.0.0.1:47615/v1/health`, which requires
+no token. The [Local API guide](docs/resources/LOCAL-API.md) lists the routes and payloads.
+
 ## Documentation
 
 The app ships its own offline documentation (`/docs`), and the source lives in `docs/`:
