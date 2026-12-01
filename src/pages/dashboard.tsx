@@ -4,6 +4,7 @@
  * ===> 03 - Dashboard Page
  */
 
+import { projectIssuesPath } from '@/lib/personal/issues-route'
 import { useState, type FormEvent } from 'react'
 import {
   ArrowRight,
@@ -237,7 +238,7 @@ export default function DashboardPage() {
                   return (
                     <Link
                       key={project.id}
-                      to={`/issues?project=${project.id}`}
+                      to={projectIssuesPath(project.id)}
                       className="-mx-1 block rounded-lg px-1 py-0.5 transition-colors hover:bg-surface-2/60"
                     >
                       <div className="flex items-center gap-2">

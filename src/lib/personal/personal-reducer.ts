@@ -3,6 +3,7 @@
  * ===> 02 - Reducer
  */
 
+import { personalWorkflowStatuses } from './workflow-order'
 import { normalizeAppearance, normalizeBackground } from '@/lib/appearance'
 import { normalizeIdentity } from '@/lib/identity'
 import { recordWorkspaceHistory } from './workspace-history'
@@ -30,6 +31,7 @@ import { uid } from '@/lib/utils'
 export type PersonalAction =
   | { type: 'issue/add'; issue: Issue; workflowStatusId?: string }
   | { type: 'issue/update'; id: string; patch: Partial<Issue>; workflowStatusId?: string | null }
+  | { type: 'workflow/reorder'; id: string; targetId: string }
   | { type: 'workflow/save'; definition: WorkflowStatus }
   | { type: 'workflow/remove'; id: string }
   | { type: 'issue/remove'; id: string }
@@ -118,6 +120,16 @@ function reducePersonalState(state: AppState, action: PersonalAction): AppState 
       )
     }
 
+    case 'workflow/reorder': {
+      const order = personalWorkflowStatuses(state).map(({ id }) => id)
+      const from = order.indexOf(action.id)
+      const to = order.indexOf(action.targetId)
+      if (from < 0 || to < 0 || from === to) return state
+      order.splice(from, 1)
+      order.splice(to, 0, action.id)
+      return { ...state, workflowStatusOrder: order }
+    }
+
     case 'workflow/save': {
       const definitions = state.workflowStatuses ?? []
       const exists = definitions.some((definition) => definition.id === action.definition.id)
@@ -141,6 +153,7 @@ function reducePersonalState(state: AppState, action: PersonalAction): AppState 
       return {
         ...state,
         workflowStatuses: definitions.filter((definition) => definition.id !== action.id),
+        workflowStatusOrder: state.workflowStatusOrder?.filter((id) => id !== action.id),
         issueExtras,
       }
     }

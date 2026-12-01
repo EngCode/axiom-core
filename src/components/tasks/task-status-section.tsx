@@ -16,23 +16,28 @@ import { cn } from '@/lib/utils'
 
 //=====> Task Status Section <=====//
 
-export function TaskStatusSection({ status, count, subtasks = 0, onAdd, children }: {
+export function TaskStatusSection({ status, count, subtasks = 0, onAdd, children, orderGrip, orderTarget, orderDragging }: {
   status: WorkflowStatus
   count: number
   subtasks?: number
   onAdd?: () => void
   children: ReactNode
+  orderGrip?: ReactNode
+  orderTarget?: boolean
+  orderDragging?: boolean
 }) {
   const [collapsed, setCollapsed] = useState(false)
-  if (!count) return null
+  if (!count && !orderGrip) return null
 
   return (
-    <Card>
+    <Card data-status-section data-sort-id={status.id}
+      className={cn(orderTarget && 'border-accent bg-accent/5', orderDragging && 'opacity-55')}>
       <div className="flex items-center gap-2 px-3 py-2">
-        <IconButton label={`${collapsed ? 'Expand' : 'Collapse'} ${status.label}`} className="size-7"
+        {orderGrip}
+        {count > 0 && <IconButton label={`${collapsed ? 'Expand' : 'Collapse'} ${status.label}`} className="size-7"
           aria-expanded={!collapsed} onClick={() => setCollapsed((value) => !value)}>
           <ChevronRight className={cn('size-3.5', !collapsed && 'rotate-90')} />
-        </IconButton>
+        </IconButton>}
         <StatusIcon status={status.role} />
         <h2 className="text-[12.5px] font-medium text-fg">{status.label}</h2>
         <span className="text-[10.5px] text-fg-subtle tabular-nums">{count}</span>
@@ -42,7 +47,7 @@ export function TaskStatusSection({ status, count, subtasks = 0, onAdd, children
           <Plus className="size-3.5" />
         </IconButton>}
       </div>
-      {!collapsed && <div className="border-t border-line/60">{children}</div>}
+      {count > 0 && !collapsed && <div className="border-t border-line/60">{children}</div>}
     </Card>
   )
 }

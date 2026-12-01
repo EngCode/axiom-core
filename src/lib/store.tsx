@@ -49,6 +49,7 @@ interface AppContextValue {
   state: AppState
   addIssue: (input: IssueInput, workflowStatusId?: string) => string
   updateIssue: (id: string, patch: Partial<Issue>, workflowStatusId?: string | null) => void
+  reorderWorkflowStatus: (id: string, targetId: string) => void
   saveWorkflowStatus: (definition: WorkflowStatus) => void
   removeWorkflowStatus: (id: string) => void
   updateIssueExtras: (issueId: string, patch: Partial<IssueExtras>) => void
@@ -234,6 +235,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
   const updateIssue = useCallback((id: string, patch: Partial<Issue>, workflowStatusId?: string | null) => {
     dispatch({ type: 'issue/update', id, patch, workflowStatusId })
+  }, [])
+
+  const reorderWorkflowStatus = useCallback((id: string, targetId: string) => {
+    dispatch({ type: 'workflow/reorder', id, targetId })
   }, [])
 
   const saveWorkflowStatus = useCallback((definition: WorkflowStatus) => {
@@ -471,6 +476,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addSubtask,
       linkTask,
       updateIssue,
+      reorderWorkflowStatus,
       saveWorkflowStatus,
       removeWorkflowStatus,
       deleteIssue,
@@ -516,6 +522,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addSubtask,
       linkTask,
       updateIssue,
+      reorderWorkflowStatus,
       saveWorkflowStatus,
       removeWorkflowStatus,
       deleteIssue,

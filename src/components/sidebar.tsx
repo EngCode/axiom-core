@@ -7,6 +7,7 @@
 
 //=====> Imports & Type Definitions <=====//
 
+import { projectIssuesPath } from '@/lib/personal/issues-route'
 import {
   ChevronDown,
   ChevronRight,
@@ -234,7 +235,7 @@ export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; on
   //===> Compute Navigation Counts <===//
   const openIssues = state.issues.filter((issue) => issue.status !== 'done').length
   const activeProjects = state.projects.filter((project) => project.status === 'active').length
-  const currentProject = new URLSearchParams(location.search).get('project')
+  const currentTab = new URLSearchParams(location.search).get('tab')
 
   const navCounts: Record<string, number> = {
     '/issues': openIssues,
@@ -352,12 +353,13 @@ export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; on
               const projectOpenCount = state.issues.filter(
                 (issue) => issue.projectId === project.id && issue.status !== 'done',
               ).length
-              const isActive = location.pathname === '/issues' && currentProject === project.id
+              const isActive = location.pathname === `/projects/${encodeURIComponent(project.id)}` && currentTab === 'issues'
 
               return (
                 <Link
                   key={project.id}
-                  to={`/issues?project=${project.id}`}
+                  to={projectIssuesPath(project.id)}
+                  aria-current={isActive ? 'page' : undefined}
                   className={cn(
                     'flex items-center gap-2.5 rounded-control py-1.5 pe-2 ps-7 text-[12.5px] transition-colors',
                     isActive

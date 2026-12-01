@@ -17,7 +17,8 @@ import { ProjectSectionNav } from '@/components/projects/project-section-nav'
 import { ProjectMilestones } from '@/components/projects/project-milestones'
 import { ProjectStats } from '@/components/projects/project-overview-panels'
 import { ProjectOverview } from '@/components/projects/project-overview'
-import { ProjectDocuments, ProjectIssues } from '@/components/projects/project-records'
+import { PersonalIssuesView } from '@/components/issues/personal-issues-view'
+import { ProjectDocuments } from '@/components/projects/project-records'
 
 //=====> Project Detail Page <=====//
 
@@ -103,10 +104,10 @@ export default function ProjectDetailPage() {
               <Copy className="size-3.5" />
               Copy to Team
             </Button>
-            <Button variant="primary" onClick={() => openIssueDialog({ projectId: project.id })}>
+            {tab !== 'issues' && <Button variant="primary" onClick={() => openIssueDialog({ projectId: project.id })}>
               <Plus className="size-3.5" />
               New issue
-            </Button>
+            </Button>}
           </>
         }
       />
@@ -123,7 +124,7 @@ export default function ProjectDetailPage() {
       <ProjectSectionNav sections={TABS} current={tab} href={(id) => `/projects/${project.id}?tab=${id}`} />
 
       {tab === 'overview' ? <ProjectOverview projectId={project.id} /> : null}
-      {tab === 'issues' ? <ProjectIssues projectId={project.id} /> : null}
+      {tab === 'issues' ? <PersonalIssuesView key={project.id} projectId={project.id} /> : null}
       {tab === 'milestones' ? <ProjectMilestones projectId={project.id} /> : null}
       {tab === 'documents' ? <ProjectDocuments projectId={project.id} /> : null}
 

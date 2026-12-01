@@ -173,6 +173,7 @@ export interface AppState {
   milestones: Milestone[]
   issueExtras: Record<string, IssueExtras>
   workflowStatuses?: WorkflowStatus[]
+  workflowStatusOrder?: string[]
   taskLinks: Record<string, string>
   folders: FolderRecord[]
   noteFolders: Record<string, string>

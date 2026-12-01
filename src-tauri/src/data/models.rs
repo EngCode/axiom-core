@@ -101,6 +101,8 @@ pub struct HistoryEntry {
 pub struct AppState {
     #[serde(default)]
     pub workflow_statuses: Vec<WorkflowStatus>,
+    #[serde(default)]
+    pub workflow_status_order: Vec<String>,
     pub version: u32,
     #[serde(default)]
     pub identity: Identity,
