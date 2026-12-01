@@ -111,6 +111,7 @@ test('team access follows current workspace membership for all existing sessions
 
     await verifyWriting(call, workspace, tokens, created.data.id, task.data.id, folder, member.id)
     await verifyTaskParity(call, workspace, tokens, created.data.id, task.data.id)
+    await verifyProjectCopy(call, workspace, tokens)
     const overview = await call(workspace, { token: tokens.member })
     assert.equal(overview.data.projects.find(project => project.id === created.data.id).doneCount, 1)
 
@@ -318,3 +319,37 @@ test('older pilot tasks and their writing links gain stable keys and keep their 
     }
   }
 })
+
+
+async function verifyProjectCopy(call, workspace, tokens) {
+  const path = workspace + '/project-copies'
+  const send = (token, body) => call(path, { method: 'POST', token, body })
+  const project = { name: 'Selected project copy', description: 'Shared brief', targetDate: '2027-05-12' }
+  const task = { title: 'Selected parent', status: 'todo', priority: 'high', ref: 1, parentRef: null }
+  const payload = { operationId: 'example-copy', project, tasks: [
+    { ...task, title: 'Selected child', status: 'done', ref: 2, parentRef: 1 },
+    task,
+  ] }
+  assert.equal((await send(tokens.viewer, payload)).status, 403)
+  const attempts = await Promise.all([send(tokens.member, payload), send(tokens.member, payload)])
+  assert.deepEqual(attempts.map(({ status }) => status).sort(), [200, 201])
+  assert.deepEqual(attempts[0].data, attempts[1].data)
+  const { projectId, taskCount } = attempts[0].data
+  assert.equal(taskCount, 2)
+  const shared = await call(workspace + '?project=' + projectId, { token: tokens.viewer })
+  const parent = shared.data.tasks.find(({ title }) => title === 'Selected parent')
+  const child = shared.data.tasks.find(({ title }) => title === 'Selected child')
+  assert.match(parent.key, /^TEAM-\d+$/)
+  assert.equal(child.parentId, parent.id)
+  assert.equal(child.assigneeId, null)
+  assert.equal(shared.data.projects.find(({ id }) => id === projectId).targetDate, project.targetDate)
+  const invalid = { ...payload, operationId: 'bad-copy', project: { ...project, name: 'Rollback check' }, tasks: [
+    task,
+    { ...task, ref: 2, title: '' },
+  ] }
+  assert.equal((await send(tokens.member, invalid)).status, 400)
+  const rest = (await call(workspace, { token: tokens.member })).data
+  assert.equal(rest.projects.filter(({ name }) => name === project.name).length, 1)
+  assert.equal(rest.projects.some(({ name }) => name === 'Rollback check'), false)
+  assert.equal((await send(tokens.member, { ...invalid, tasks: [task] })).status, 201)
+}

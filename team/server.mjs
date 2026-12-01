@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { openTeamDatabase } from './db.mjs'
 import { RequestError, json } from './http.mjs'
 import { createSessionHandlers } from './session-handlers.mjs'
+import { createProjectCopyHandler } from './project-copy-handler.mjs'
 import { createTaskDetailsHandler } from './task-details-handlers.mjs'
 import { createMilestoneHandler } from './milestone-handlers.mjs'
 import { createActivity } from './activity.mjs'
@@ -35,6 +36,7 @@ const handleTaskDetails = createTaskDetailsHandler(database, access, activity)
 const handleMilestone = createMilestoneHandler(database, access, activity)
 const workflow = createWorkflow(database, access, activity)
 const tasks = createTaskHandlers(database, access, { activity, workflow })
+const handleProjectCopy = createProjectCopyHandler(database, access, tasks, activity)
 const handleWriting = createWritingHandler(database, access)
 const handleWorkspace = createWorkspaceHandler(database, access, tasks, { activity, workflow })
 
@@ -49,6 +51,7 @@ async function api(request, response, pathname, searchParams) {
   if (await handleTaskDetails(request, response, pathname, identity.account)) return
   if (await handleMilestone(request, response, pathname, identity.account)) return
   if (await workflow.handle(request, response, pathname, identity.account)) return
+  if (await handleProjectCopy(request, response, pathname, identity.account)) return
   if (await tasks.handle(request, response, pathname, identity.account)) return
   if (await handleWriting(request, response, pathname, identity.account)) return
   return handleWorkspace(request, response, pathname, searchParams, identity.account)

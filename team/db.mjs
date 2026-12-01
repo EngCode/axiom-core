@@ -141,6 +141,14 @@ function migrate(database) {
   `))
 
   database.exec(`
+    CREATE TABLE IF NOT EXISTS team_project_copies (
+      workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+      account_id TEXT NOT NULL REFERENCES accounts(id),
+      operation_id TEXT NOT NULL,
+      project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      task_count INTEGER NOT NULL,
+      PRIMARY KEY (workspace_id, account_id, operation_id)
+    );
     CREATE TABLE IF NOT EXISTS team_workflow_statuses (
       id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id),
       label TEXT NOT NULL COLLATE NOCASE, role TEXT NOT NULL CHECK (role IN ('backlog', 'todo', 'in_progress', 'done')),

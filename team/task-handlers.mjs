@@ -121,16 +121,14 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
   function createTask(workspace, project, account, body) {
     const fields = taskFields(body, workspace, project)
     const id = randomUUID()
-    return inTeamTransaction(database, () => {
-      database.prepare(`
-        INSERT INTO tasks (id, project_id, updated_by, updated_at, task_number,
-          title, status, assignee_id, description, priority, due_date, workflow_status_id, checklist, parent_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(id, project, account.id, new Date().toISOString(), nextNumber.get().value, ...fields)
-      const task = taskFor.get(project, id)
-      recordTask(workspace, account, task, ['Task created'])
-      return present(task)
-    })
+    database.prepare(`
+      INSERT INTO tasks (id, project_id, updated_by, updated_at, task_number,
+        title, status, assignee_id, description, priority, due_date, workflow_status_id, checklist, parent_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(id, project, account.id, new Date().toISOString(), nextNumber.get().value, ...fields)
+    const task = taskFor.get(project, id)
+    recordTask(workspace, account, task, ['Task created'])
+    return present(task)
   }
 
   function updateTask(workspace, project, task, account, body) {
@@ -204,7 +202,7 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
     const body = await readBody(request, method === 'DELETE' ? 4096 : 260_000)
     requireWriter(workspace, account.id)
     if (!projectFor.get(workspace, project)) throw new RequestError(404, 'Project not found')
-    if (method === 'POST') json(response, 201, createTask(workspace, project, account, body))
+    if (method === 'POST') json(response, 201, inTeamTransaction(database, () => createTask(workspace, project, account, body)))
     if (method === 'PATCH') json(response, 200, updateTask(workspace, project, task, account, body))
     if (method === 'DELETE') {
       deleteTask(workspace, project, task, body.revision, account)
@@ -214,6 +212,7 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
   }
 
   return {
+    createTask,
     tasksFor: (project) => tasksFor.all(project).map(present),
     tasksForWorkspace: (workspace) => tasksForWorkspace.all(workspace).map(present),
     handle,
