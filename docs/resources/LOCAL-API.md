@@ -95,6 +95,11 @@ file breakdown is needed; it returns the per-file copies for that title.
 
 ## Agent prompt
 
+Codex users can install the [Axiom Core plugin](../../plugins/axiom-core/plugin.json)
+from the Axiom Core Tools local marketplace and invoke its `axiom-core-local` skill.
+The [skill](../../plugins/axiom-core/skills/axiom-core-local/SKILL.md) and its bundled
+Node client also work as standalone instructions for agents running on the Axiom host.
+
 A useful instruction for an external agent:
 
 > You are connected to Axiom Core at `http://127.0.0.1:47615`. Send the bearer token on every

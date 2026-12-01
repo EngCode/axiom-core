@@ -1,0 +1,20 @@
+{
+  "name": "axiom-core-tools",
+  "interface": {
+    "displayName": "Axiom Core Tools"
+  },
+  "plugins": [
+    {
+      "name": "axiom-core",
+      "source": {
+        "source": "local",
+        "path": "./plugins/axiom-core"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

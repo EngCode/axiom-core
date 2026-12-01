@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "axiom-core",
+  "version": "1.0.0",
+  "description": "Read projects and manage tasks in the Axiom Core desktop workspace.",
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Axiom Core",
+        "shortDescription": "Work with projects and tasks in Axiom Core",
+        "category": "Productivity"
+      }
+    }
+  }
+}
