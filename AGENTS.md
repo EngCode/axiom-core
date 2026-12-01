@@ -33,7 +33,7 @@ Axiom Core is Abdullah Ramadan’s local-first project and task manager. Persona
 
 ## Verification and tracking
 
-Commit each completed task separately and push its branch to GitHub after verification.
+Commit each completed task separately. Push verified work to `staging` and promote it to `main` through a pull request. Keep `main` and `staging` as the permanent branches.
 
 Choose the checks that exercise the changed behavior. Run `pnpm typecheck` and `pnpm build` for frontend changes, `pnpm test:team` for Team service changes, and `cargo test --manifest-path src-tauri/Cargo.toml --lib` for relevant native changes. The Team pilot and its tests use Node 24 for `node:sqlite`.
 
