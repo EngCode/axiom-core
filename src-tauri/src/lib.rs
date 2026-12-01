@@ -683,8 +683,15 @@ pub fn run() {
             }
             let connection = db::open(&database_path)?;
             let api_config = http_api::ensure_config(&connection);
+            //===> Allow API Smoke Tests Only With An Isolated Debug Profile <===//
+            let test_api = cfg!(debug_assertions)
+                && is_qa
+                && std::env::var("AXIOM_QA_LOCAL_API").as_deref() == Ok("1")
+                && std::env::var_os("AXIOM_DATA_DIR").is_some_and(|path| !path.is_empty())
+                && std::env::var_os("AXIOM_WEBVIEW_DATA_DIR").is_some_and(|path| !path.is_empty())
+                && api_config.port != http_api::DEFAULT_PORT;
             app.manage(Db(Mutex::new(connection)));
-            if !is_qa {
+            if !is_qa || test_api {
                 http_api::start(app.handle().clone(), api_config);
             }
 

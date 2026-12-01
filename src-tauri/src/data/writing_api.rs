@@ -348,3 +348,86 @@ fn validate(state: &AppState, kind: Kind, id: &str, patch: &EntryPatch) -> ApiRe
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::data::agent_api::create_project;
+    use std::path::Path;
+
+    fn patch(value: Value) -> EntryPatch {
+        serde_json::from_value(value).unwrap()
+    }
+
+    #[test]
+    fn project_and_writing_round_trip_through_workspace_storage() {
+        let mut connection = db::open(Path::new(":memory:")).unwrap();
+        let state = serde_json::from_value(json!({
+            "version": 1, "theme": "paper", "sidebarCollapsed": false,
+            "projects": [], "issues": [], "notes": [], "activity": []
+        }))
+        .unwrap();
+        db::save_state(&mut connection, &state).unwrap();
+
+        let draft = || serde_json::from_value(json!({"name":"Release Planning"})).unwrap();
+        let project = create_project(&mut connection, draft()).unwrap();
+        assert_eq!(project.key, "RP");
+        assert_eq!(create_project(&mut connection, draft()).unwrap().key, "RP2");
+        let duplicate = serde_json::from_value(json!({"name":"Duplicate","key":"rp"})).unwrap();
+        assert_eq!(
+            create_project(&mut connection, duplicate).unwrap_err().0,
+            409
+        );
+
+        let note = save(&mut connection, Kind::Note, None, patch(json!({
+            "title":"Review notes","content":"Check the plan","projectId":project.id,"tags":["release"]
+        }))).unwrap();
+        let note_id = note["id"].as_str().unwrap();
+        let listed = read(&connection, Kind::Note, None, Some(&project.id)).unwrap();
+        assert_eq!(listed.as_array().unwrap().len(), 1);
+        let updated = save(
+            &mut connection,
+            Kind::Note,
+            Some(note_id),
+            patch(json!({"projectId":null,"pinned":true})),
+        )
+        .unwrap();
+        assert!(updated["projectId"].is_null());
+        assert_eq!(updated["content"], "Check the plan");
+        assert_eq!(updated["pinned"], true);
+        assert!(delete(&mut connection, Kind::Note, note_id).is_ok());
+        assert_eq!(
+            read(&connection, Kind::Note, Some(note_id), None)
+                .unwrap_err()
+                .0,
+            404
+        );
+
+        let parent = save(
+            &mut connection,
+            Kind::Document,
+            None,
+            patch(json!({"title":"Brief"})),
+        )
+        .unwrap();
+        let parent_id = parent["id"].as_str().unwrap();
+        let child = save(
+            &mut connection,
+            Kind::Document,
+            None,
+            patch(json!({"parentId":parent_id})),
+        )
+        .unwrap();
+        let child_id = child["id"].as_str().unwrap();
+        let cycle = save(
+            &mut connection,
+            Kind::Document,
+            Some(parent_id),
+            patch(json!({"parentId":child_id})),
+        );
+        assert_eq!(cycle.unwrap_err().0, 400);
+        delete(&mut connection, Kind::Document, parent_id).unwrap();
+        let orphan = read(&connection, Kind::Document, Some(child_id), None).unwrap();
+        assert!(orphan["parentId"].is_null());
+    }
+}

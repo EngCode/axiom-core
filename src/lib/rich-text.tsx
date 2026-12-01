@@ -28,25 +28,35 @@ export function isHtml(value: string): boolean {
 }
 
 export function sanitizeHtml(value: string): string {
-  //===> Guard Clause: Non-Browser Context <===//
-  if (typeof DOMParser === 'undefined') return value
+  if (typeof document === 'undefined') return value
 
-  const parsed = new DOMParser().parseFromString(value, 'text/html')
-  parsed
-    .querySelectorAll('script, style, iframe, object, embed, link, meta, form, input')
+  const template = document.createElement('template')
+  template.innerHTML = value
+  template.content
+    .querySelectorAll('script, style, iframe, object, embed, link, meta, base, form, input, svg, math, template')
     .forEach((node) => node.remove())
 
-  parsed.body.querySelectorAll('*').forEach((element) => {
+  template.content.querySelectorAll('*').forEach((element) => {
     for (const attribute of [...element.attributes]) {
       const name = attribute.name.toLowerCase()
-      if (name.startsWith('on')) element.removeAttribute(attribute.name)
-      if ((name === 'href' || name === 'src') && /^\s*javascript:/i.test(attribute.value)) {
+      if (name.startsWith('on') || name === 'srcdoc' || name === 'srcset'
+        || ((name === 'href' || name === 'src') && !safeRichUrl(attribute.value, name === 'src'))) {
         element.removeAttribute(attribute.name)
       }
     }
   })
 
-  return parsed.body.innerHTML
+  return template.innerHTML
+}
+
+function safeRichUrl(url: string, image = false) {
+  try {
+    const { protocol } = new URL(url, 'https://axiom.local/')
+    if (image && protocol === 'data:') return /^data:image\/(?:png|jpeg|gif|webp|avif);/i.test(url.trim())
+    return ['http:', 'https:', 'mailto:', 'tel:', 'asset:', 'tauri:'].includes(protocol)
+  } catch {
+    return false
+  }
 }
 
 const SHARED_FORMATTING_TAGS = new Set([
@@ -84,9 +94,9 @@ export function plainText(value: string): string {
   if (!isHtml(value)) return value
   if (typeof document === 'undefined') return value.replace(/<[^>]+>/g, ' ')
 
-  const container = document.createElement('div')
+  const container = document.createElement('template')
   container.innerHTML = value
-  return (container.textContent ?? '').replace(/\s+/g, ' ').trim()
+  return (container.content.textContent ?? '').replace(/\s+/g, ' ').trim()
 }
 
 //=====> Markdown Bridge <=====//
@@ -104,7 +114,8 @@ function inlineMarkdown(value: string): string {
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label: string, href: string) =>
+      safeRichUrl(href) ? `<a href="${href}">${label}</a>` : label)
 }
 
 /** Minimal Markdown → HTML for existing notes/documents before the first rich edit. */
@@ -251,7 +262,7 @@ export function RichTextEditor({
 
   function addLink() {
     const url = window.prompt('Link URL')
-    if (!url || (shared && !sharedLink(url))) return
+    if (!url || !(shared ? sharedLink(url) : safeRichUrl(url))) return
     run('createLink', url)
   }
 
