@@ -12,12 +12,15 @@ import { parseArgs } from 'node:util'
 
 const DEFAULT_PORT = 47615
 const RECORD_ID = '[A-Za-z0-9_~.-]+'
+const WRITING_RECORD = new RegExp('^/v1/(?:notes|documents)/' + RECORD_ID + '$')
+const TOOL_ROUTE = /^\/v1\/tools\/(?:resize|convert|tint|palette|contrast)$/
 const READ_ROUTE = new RegExp(
-  '^/v1/(?:health|version|snapshot|openapi\\.json|projects(?:/' + RECORD_ID +
-    ')?|issues(?:/' + RECORD_ID + ')?|library/(?:overview|categories|roots|runs|items(?:/' + RECORD_ID + ')?))$',
+  '^/v1/(?:health|version|snapshot|openapi\\.json|tools|(?:projects|issues|notes|documents)(?:/' +
+    RECORD_ID + ')?|library/(?:overview|categories|roots|runs|items(?:/' + RECORD_ID + ')?))$',
 )
-const PATCH_ROUTE = new RegExp('^/v1/issues/' + RECORD_ID + '$')
-const USAGE = 'Usage: node axiom.mjs [--desktop-settings] GET|POST|PATCH /v1/path [json-file|-]'
+const ISSUE_RECORD = new RegExp('^/v1/issues/' + RECORD_ID + '$')
+const CREATE_ROUTE = /^\/v1\/(?:projects|issues|notes|documents)$/
+const USAGE = 'Usage: node axiom.mjs [--desktop-settings] GET|POST|PATCH|DELETE /v1/path [json-file|-]'
 
 function parseRequest() {
   const { values, positionals } = parseArgs({
@@ -32,8 +35,9 @@ function parseRequest() {
   const hasRelativeSegment = pathname.split('/').some((segment) => segment === '.' || segment === '..')
   const valid = (
     method === 'GET' && READ_ROUTE.test(pathname) && input === undefined ||
-    method === 'POST' && path === '/v1/issues' && input !== undefined ||
-    method === 'PATCH' && path === pathname && PATCH_ROUTE.test(pathname) && input !== undefined
+    method === 'POST' && (CREATE_ROUTE.test(path) || TOOL_ROUTE.test(path)) && input !== undefined ||
+    method === 'PATCH' && path === pathname && (ISSUE_RECORD.test(path) || WRITING_RECORD.test(path)) && input !== undefined ||
+    method === 'DELETE' && WRITING_RECORD.test(path) && input === undefined
   )
   if (!valid || hasRelativeSegment) throw new Error('Use a supported Axiom Local API route. ' + USAGE)
   return { desktopSettings: values['desktop-settings'], method, path, pathname, input }
@@ -75,7 +79,8 @@ async function settingsFromDesktop() {
 async function request(base, path, { method = 'GET', headers, body } = {}) {
   let response
   try {
-    response = await fetch(base + path, { method, headers, body, redirect: 'error', signal: AbortSignal.timeout(8000) })
+    const timeout = path.startsWith('/v1/tools/') ? 30000 : 8000
+    response = await fetch(base + path, { method, headers, body, redirect: 'error', signal: AbortSignal.timeout(timeout) })
   } catch {
     const hint = method === 'GET' ? 'Check that the app is running and Local API is enabled.'
       : 'Check the saved task before retrying a write.'

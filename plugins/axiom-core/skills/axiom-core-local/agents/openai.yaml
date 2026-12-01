@@ -1,4 +1,4 @@
 interface:
   display_name: "Axiom Core Local"
-  short_description: "Read and update tasks in local Axiom Core"
+  short_description: "Manage workspace records and run Axiom tools"
   default_prompt: "Use $axiom-core-local to summarize the open tasks in my Axiom Core project."

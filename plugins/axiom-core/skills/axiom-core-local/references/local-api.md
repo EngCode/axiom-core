@@ -21,10 +21,14 @@ node $client --desktop-settings GET '/v1/issues?project=PROJECT_ID&status=in_pro
 | --- | --- |
 | Check API version and advertised routes | `GET /v1/version`, `GET /v1/openapi.json` |
 | Read project with its tasks | `GET /v1/projects/{id}` |
+| Create a project | `POST /v1/projects` |
 | Read wider Personal workspace | `GET /v1/snapshot` |
 | Read tasks or one task | `GET /v1/issues?project={id}&status={status}`, `GET /v1/issues/{id-or-key}` |
 | Create task | `POST /v1/issues` |
 | Update task | `PATCH /v1/issues/{id}` |
+| List or create writing entries | `GET` or `POST /v1/notes`, `/v1/documents` |
+| Read, update or delete one entry | `GET`, `PATCH` or `DELETE /v1/notes/{id}`, `/v1/documents/{id}` |
+| Discover or run a mini tool | `GET /v1/tools`, `POST /v1/tools/{id}` |
 | Inspect the Library | `GET /v1/library/overview`, `/categories`, `/roots`, `/runs`, `/items`, `/items/{id}` under `/v1/library` |
 
 The project filter takes the actual project ID. Omit unused filters and URL-encode query values. The Library item list supports `kind`, `category`, `status`, `search`, `sort`, `page` and `pageSize`. Read the individual item for seasons or file copies.
@@ -48,3 +52,26 @@ Supply JSON through standard input with `-`, or use a local JSON file as the las
 ```
 
 If shell output would include records beyond the user's request, select the relevant fields before displaying output. Use the documented HTTP routes from any host client that can safely supply a bearer header and reach the local process.
+
+## Projects and writing
+
+Projects require `name` and accept `key`, `description`, `targetDate` (YYYY-MM-DD), `color` and `status`. An omitted key is generated. Supported colors are violet, blue, emerald, amber, rose and cyan. Status values are active, paused and done.
+
+Notes and documents accept `title`, `content`, `pinned`, `projectId`, `folderId` and `taskId`. Notes also accept `tags` and documents accept `parentId`. Use existing IDs. Omit fields to preserve existing values and send `null` to clear an association. List entries with `?project=PROJECT_ID` when scoped to a project. Deleting a document rehomes its immediate children.
+
+## Mini tools
+
+Run contrast with `foreground` and `background` hex colors. Image tools take `imageBase64` (PNG, JPEG or WebP). Use `width` or `height` for resize, `format` and optional JPEG `quality` for conversion, or hex `color` and `intensity` (0–100) for tint. Palette returns hex colors. WebP output is lossless.
+
+For an image result, decode the Base64 locally. This example keeps image bytes out of shell output:
+
+```powershell
+$payload = @{
+  imageBase64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($inputPath))
+  format = 'webp'
+} | ConvertTo-Json -Compress
+$result = $payload | node $client --desktop-settings POST /v1/tools/convert - | ConvertFrom-Json
+if ($LASTEXITCODE -eq 0 -and $result.imageBase64) {
+  [IO.File]::WriteAllBytes($outputPath, [Convert]::FromBase64String($result.imageBase64))
+}
+```
