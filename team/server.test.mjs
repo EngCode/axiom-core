@@ -8,6 +8,7 @@ import { basename, dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
+import { openTeamDatabase } from './db.mjs'
 
 test('team access follows current workspace membership for all existing sessions', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'axiom-team-test-'))
@@ -27,7 +28,9 @@ test('team access follows current workspace membership for all existing sessions
     if (body) headers['Content-Type'] = 'application/json'
     if (origin) headers.Origin = origin
     const response = await fetch(endpoint + path, { method, headers, body: body && JSON.stringify(body) })
-    return { status: response.status, data: await response.json() }
+    const data = response.headers.get('Content-Type') === 'application/octet-stream'
+      ? Buffer.from(await response.arrayBuffer()) : await response.json()
+    return { status: response.status, data }
   }
 
   try {
@@ -107,6 +110,7 @@ test('team access follows current workspace membership for all existing sessions
     assert.equal(movedByLegacyClient.data.dueDate, draft.dueDate)
 
     await verifyWriting(call, workspace, tokens, created.data.id, task.data.id, folder, member.id)
+    await verifyTaskParity(call, workspace, tokens, created.data.id, task.data.id)
     const overview = await call(workspace, { token: tokens.member })
     assert.equal(overview.data.projects.find(project => project.id === created.data.id).doneCount, 1)
 
@@ -193,3 +197,124 @@ async function verifyWriting(call, workspace, tokens, projectId, taskId, folder,
   assert.equal(children[0].parentId, null)
   assert.equal(children[0].revision, 2)
 }
+
+
+async function verifyTaskParity(call, workspace, tokens, projectId, existingTaskId) {
+  const writer = (path, method, body) => call(path, { token: tokens.member, method, body })
+  const admin = (path, method, body) => call(path, { token: tokens.admin, method, body })
+  const viewer = (path, method = 'GET', body) => call(path, { token: tokens.viewer, method, body })
+  const workflow = workspace + '/workflow'
+  assert.equal((await writer(workflow, 'POST', { label: 'Blocked', role: 'backlog' })).status, 403)
+  const qa = await admin(workflow, 'POST', { label: 'Ready for QA', role: 'done' })
+  assert.equal(qa.status, 201)
+  const renamed = await admin(workflow + '/' + qa.data.id, 'PATCH', { label: 'Testing QA' })
+  assert.equal(renamed.data.role, 'done')
+  const base = workspace + '/projects/' + projectId
+  const destination = (await writer(workspace + '/projects', 'POST', { name: 'Destination' })).data
+  const draft = { title: 'Lifecycle', status: 'done', assigneeId: null, workflowStatusId: qa.data.id,
+    checklist: [{ id: 'test', text: 'Verify output', done: true }], parentId: existingTaskId }
+  assert.equal((await writer(base + '/tasks', 'POST', { ...draft, status: 'todo' })).status, 400)
+  const created = await writer(base + '/tasks', 'POST', draft)
+  assert.equal(created.status, 201)
+  const task = created.data
+  assert.match(task.key, /^TEAM-\d+$/)
+  assert.equal(task.parentId, existingTaskId)
+  assert.deepEqual(task.checklist, draft.checklist)
+  const stable = workspace + '/tasks/' + task.id
+  const oldPath = base + '/tasks/' + task.id
+  assert.equal((await writer(oldPath, 'PATCH', { ...draft, parentId: task.id, revision: 1 })).status, 400)
+  assert.equal((await viewer(oldPath, 'DELETE', { revision: 1 })).status, 403)
+  assert.equal((await viewer(stable + '/comments', 'POST', { text: 'Viewer edit' })).status, 403)
+  assert.equal((await writer(stable + '/comments', 'POST', { text: 'Checked locally' })).status, 201)
+  assert.equal((await writer(stable + '/attachments', 'POST', { name: '../invalid', data: 'aGk=' })).status, 400)
+  assert.equal((await writer(stable + '/attachments', 'POST', { name: 'check.txt', data: 'aGk=' })).status, 201)
+  const details = (await viewer(stable + '/details')).data
+  assert.equal(details.comments[0].author, 'Pilot Member')
+  assert.equal(details.comments[0].body, 'Checked locally')
+  assert.equal(details.attachments[0].size, 2)
+  const filePath = stable + '/attachments/' + details.attachments[0].id
+  assert.deepEqual((await viewer(filePath)).data, Buffer.from('hi'))
+  assert.equal((await viewer(filePath, 'DELETE')).status, 403)
+  assert.equal((await writer(filePath, 'DELETE')).status, 200)
+  assert.equal((await viewer(filePath)).status, 404)
+
+  const milestonePath = base + '/milestones'
+  const milestone = await writer(milestonePath, 'POST', { title: 'QA checkpoint', dueDate: '2027-04-10', taskIds: [task.id] })
+  assert.equal(milestone.status, 201)
+  assert.equal((await viewer(milestonePath)).data[0].taskIds[0], task.id)
+  const editMilestone = milestonePath + '/' + milestone.data.id
+  assert.equal((await viewer(editMilestone, 'PATCH', { ...milestone.data, status: 'done' })).status, 403)
+  assert.equal((await writer(editMilestone, 'PATCH', { ...milestone.data, status: 'done' })).status, 200)
+  const moving = { ...draft, parentId: null, projectId: destination.id, revision: task.revision }
+  assert.equal((await writer(oldPath, 'PATCH', { ...moving, projectId: 'foreign' })).status, 404)
+  const moved = await writer(oldPath, 'PATCH', moving)
+  assert.equal(moved.status, 200)
+  assert.equal(moved.data.key, task.key)
+  assert.equal((await writer(oldPath, 'PATCH', moving)).status, 409)
+  assert.equal((await viewer(stable)).data.projectId, destination.id)
+  assert.deepEqual((await viewer(milestonePath)).data[0].taskIds, [])
+  assert.equal((await writer(editMilestone, 'DELETE', { revision: 2 })).status, 409)
+  assert.equal((await writer(editMilestone, 'DELETE', { revision: 3 })).status, 200)
+
+  //===> Removing a Custom Column Preserves Its Completion Role <===//
+  assert.equal((await admin(workflow + '/' + qa.data.id, 'DELETE')).status, 200)
+  const reset = (await viewer(stable)).data
+  assert.equal(reset.status, 'done')
+  assert.equal(reset.workflowStatusId, null)
+  const moveEvent = (await viewer(stable + '/activity')).data.find((event) => event.changes.includes('Task moved between projects'))
+  assert.deepEqual(moveEvent.projectIds, [destination.id, projectId])
+  assert.equal(moveEvent.actor, 'Pilot Member')
+  const destPath = workspace + '/projects/' + destination.id
+  const notes = workspace + '/writing/notes/entries'
+  const note = await writer(notes, 'POST', { title: 'Keep after delete', content: '', tags: [], pinned: false,
+    projectId: destination.id, taskId: task.id, parentId: null, folderId: null })
+  assert.equal(note.status, 201)
+  assert.equal((await writer(destPath + '/tasks/' + task.id, 'DELETE', { revision: moved.data.revision })).status, 409)
+  assert.equal((await writer(destPath + '/tasks/' + task.id, 'DELETE', { revision: reset.revision })).status, 200)
+  assert.equal((await viewer(stable)).status, 404)
+  assert.equal((await viewer(workspace + '/writing/notes')).data.entries.find(({ id }) => id === note.data.id).taskId, null)
+  assert.ok((await viewer(destPath + '/activity')).data.some((event) => event.changes.includes('Task deleted')))
+  const next = await writer(destPath + '/tasks', 'POST', { title: 'Backlog task', status: 'backlog', assigneeId: null })
+  assert.equal(next.status, 201)
+  assert.notEqual(next.data.key, task.key)
+}
+
+test('older pilot tasks and their writing links gain stable keys and keep their revisions', async (t) => {
+  const folder = await mkdtemp(join(tmpdir(), 'axiom-team-migration-'))
+  t.after(async () => {
+    const canonical = await realpath(folder)
+    if (dirname(canonical) === await realpath(tmpdir()) && basename(canonical).startsWith('axiom-team-migration-')) {
+      await rm(canonical, { recursive: true, force: true })
+    }
+  })
+  const old = new DatabaseSync(join(folder, 'team.db'))
+  old.exec(`
+    CREATE TABLE accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT NOT NULL, salt TEXT NOT NULL, password_hash TEXT NOT NULL);
+    INSERT INTO accounts VALUES ('a', 'a@local.test', 'Legacy User', '', '');
+    CREATE TABLE workspaces (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+    INSERT INTO workspaces VALUES ('w', 'Legacy Workspace');
+    CREATE TABLE projects (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), name TEXT NOT NULL, created_by TEXT NOT NULL REFERENCES accounts(id));
+    INSERT INTO projects VALUES ('p', 'w', 'Legacy Project', 'a');
+    CREATE TABLE tasks (
+      id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), title TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('todo', 'in_progress', 'done')),
+      assignee_id TEXT REFERENCES accounts(id), updated_by TEXT NOT NULL REFERENCES accounts(id),
+      updated_at TEXT NOT NULL, revision INTEGER NOT NULL
+    );
+    INSERT INTO tasks VALUES ('task-a', 'p', 'Existing', 'in_progress', 'a', 'a', '2025-12-01', 7);
+    CREATE TABLE task_refs (id TEXT, task_id TEXT REFERENCES tasks(id));
+    INSERT INTO task_refs VALUES ('doc', 'task-a');
+  `)
+  old.close()
+  for (let run = 0; run < 2; run++) {
+    const migrated = openTeamDatabase(folder)
+    try {
+      const task = migrated.prepare('SELECT task_number, priority, revision FROM tasks WHERE id = ?').get('task-a')
+      assert.deepEqual({ ...task }, { task_number: 1, priority: 'none', revision: 7 })
+      assert.equal(migrated.prepare('SELECT task_id FROM task_refs').get().task_id, 'task-a')
+      assert.deepEqual(migrated.prepare('PRAGMA foreign_key_check').all(), [])
+    } finally {
+      migrated.close()
+    }
+  }
+})

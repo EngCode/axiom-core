@@ -35,6 +35,7 @@ export function ActivityTimeline({ entries, showSubject = false }: {
                 dateStyle: 'medium',
                 timeStyle: 'short',
               })}</time>
+              {entry.actor ? <span>{entry.actor}</span> : null}
               {entry.source === 'local-api' ? <span>Local API</span> : null}
             </div>
             {showSubject ? <p className="text-[12px] font-medium text-fg">{entry.subject}</p> : null}

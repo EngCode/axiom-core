@@ -42,14 +42,21 @@ Admin and Member can create, edit and delete entries and organize folders. Viewe
 
 | Area | Team coverage | Remaining work |
 | --- | --- | --- |
-| Project details | Create and edit name, brief and target date. See task progress and project notes and documents. | Overview and milestones, richer project metadata, project ordering and safe archive/delete. |
-| Task details | Title, description, priority, due date, assignee and status. Viewers can open task details. | Stable task keys, task deletion and project moves. |
-| Workflow | Shared Board and List, drag between statuses, text/status/project filters and board sorting by priority or due date. | Custom statuses and Backlog, priority filters, saved views and milestone rollups. |
-| Task structure | Team assignees and links from shared notes and documents. | Subtasks, checklists, task-side links, shared attachments, comments and history. |
+| Project details | Create and edit the brief and target date. The project has Overview, Tasks, Milestones, and Activity sections with links to its notes and documents. | Project ordering, archive and delete. |
+| Task details | Stable TEAM keys, project moves, confirmed deletion, and revision checks. | Saved views and additional filters. |
+| Workflow | Team admins can add, rename, and remove custom columns. Built-in roles include Backlog. Completion and rollups follow the workflow role. | Teams can define their own labels within the built-in roles. |
+| Task structure | Checklists, parent tasks, task-side links to shared writing, attachments, comments, and actor-attributed activity. | Attachments support download. |
+
+Members and admins can edit tasks, milestones, comments, and files. Viewers can open the
+same task and project records, read activity, and download attachments. Task deletion
+keeps linked writing and removes its task association. Moving a task keeps its key and
+clears links to the original project's milestones. Unlink subtasks before moving their
+parent. Attachments allow up to 20 files per task and 8 MiB per file. Activity records
+new changes and shows the most recent 100 entries for the selected task or project.
 
 ## Next milestones
 
-- Start with stable task keys and the rest of the task lifecycle, then shared workflows and project milestones. Add task structure and shared attachments on top of those contracts.
+- Test the project and task workflows with Admin, Member and Viewer accounts before expanding the Team deployment.
 - Company deployment with HTTPS, a production database, invitations, access administration, and backup/restore.
 - Private hosted workspaces for personal sync and a mobile companion.
 

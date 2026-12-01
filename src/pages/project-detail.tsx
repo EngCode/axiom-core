@@ -12,9 +12,10 @@ import { PROJECT_STATUS_META } from '@/lib/meta'
 import { RichContent, isHtml } from '@/lib/rich-text'
 import { useApp } from '@/lib/store'
 import { useUI } from '@/lib/ui'
-import { cn } from '@/lib/utils'
+import { ProjectSectionNav } from '@/components/projects/project-section-nav'
 import { ProjectMilestones } from '@/components/projects/project-milestones'
-import { ProjectOverview, ProjectStats } from '@/components/projects/project-overview'
+import { ProjectStats } from '@/components/projects/project-overview-panels'
+import { ProjectOverview } from '@/components/projects/project-overview'
 import { ProjectDocuments, ProjectIssues } from '@/components/projects/project-records'
 
 //=====> Project Detail Page <=====//
@@ -28,29 +29,6 @@ const TABS = [
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
-
-function ProjectTabs({ projectId, tab }: { projectId: string; tab: TabId }) {
-  //===> Render Tabs <===//
-  return (
-    <nav aria-label="Project sections" className="flex items-center gap-1 border-b border-line pb-px">
-      {TABS.map((entry) => (
-        <Link
-          key={entry.id}
-          to={`/projects/${projectId}?tab=${entry.id}`}
-          aria-current={tab === entry.id ? 'page' : undefined}
-          className={cn(
-            'relative -mb-px rounded-t-control px-2.5 py-2 text-[12px] transition-colors',
-            tab === entry.id
-              ? 'border-b-2 border-accent text-fg'
-              : 'border-b-2 border-transparent text-fg-subtle hover:text-fg',
-          )}
-        >
-          {entry.label}
-        </Link>
-      ))}
-    </nav>
-  )
-}
 
 export default function ProjectDetailPage() {
   //===> Read Route State <===//
@@ -135,8 +113,8 @@ export default function ProjectDetailPage() {
           />
         </div>
       ) : null}
-      <ProjectStats projectId={project.id} />
-      <ProjectTabs projectId={project.id} tab={tab} />
+      <ProjectStats tasks={state.issues.filter(({ projectId }) => projectId === project.id)} />
+      <ProjectSectionNav sections={TABS} current={tab} href={(id) => `/projects/${project.id}?tab=${id}`} />
 
       {tab === 'overview' ? <ProjectOverview projectId={project.id} /> : null}
       {tab === 'issues' ? <ProjectIssues projectId={project.id} /> : null}

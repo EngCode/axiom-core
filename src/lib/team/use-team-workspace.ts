@@ -11,11 +11,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { callTeam, errorText, rememberSession, savedSession, serverOrigin, TeamError,
   type Role, type Session, type Task, type TeamProject, type TeamData } from './team-api'
 
+import type { WorkflowStatus } from '@/lib/types'
+
 type TeamIdentity = Pick<Session, 'account' | 'workspaces'>
 type Credentials = Pick<Session, 'origin' | 'token'>
 type WorkspaceView = { projectId: string; taskIndex: boolean }
 export type TeamProjectDraft = Pick<TeamProject, 'name' | 'description' | 'targetDate'> & Partial<Pick<TeamProject, 'id' | 'revision'>>
-export type TeamTaskDraft = Pick<Task, 'title' | 'status' | 'assigneeId' | 'projectId' | 'description' | 'priority' | 'dueDate'> & Partial<Pick<Task, 'id' | 'revision'>>
+export type TeamTaskDraft = Pick<Task, 'title' | 'status' | 'assigneeId' | 'projectId' | 'description' | 'priority' | 'dueDate' | 'workflowStatusId' | 'checklist' | 'parentId'> & Partial<Pick<Task, 'id' | 'revision' | 'key'>> & { sourceProjectId?: string }
 
 const WORKSPACE_REFRESH_MS = 2500
 
@@ -177,15 +179,42 @@ export function useTeamWorkspace({ projectId, taskIndex }: WorkspaceView) {
     }
   }
 
-  function saveTask({ id, projectId, ...task }: TeamTaskDraft) {
-    const path = `/projects/${encodeURIComponent(projectId)}/tasks`
-    return id ? write('PATCH', `${path}/${encodeURIComponent(id)}`, task) : write('POST', path, task)
+  function taskProjectPath(projectId: string) {
+    return `/projects/${encodeURIComponent(projectId)}/tasks`
+  }
+
+  function saveTask({ id, key: _key, projectId, sourceProjectId, ...task }: TeamTaskDraft) {
+    const path = taskProjectPath(sourceProjectId ?? projectId)
+    return id ? write('PATCH', `${path}/${encodeURIComponent(id)}`, { ...task, projectId }) : write('POST', path, task)
+  }
+
+  function deleteTask({ id, projectId, sourceProjectId, revision }: TeamTaskDraft) {
+    if (!id) return Promise.resolve(false)
+    return write('DELETE', `${taskProjectPath(sourceProjectId ?? projectId)}/${encodeURIComponent(id)}`, { revision })
+  }
+
+  async function loadTask(id: string) {
+    if (!session || !workspaceId) return null
+    setPending(true)
+    setError('')
+    try {
+      return await callTeam<Task>(session.origin, `${workspacePath}/tasks/${encodeURIComponent(id)}`, { token: session.token })
+    } catch (error) {
+      setError(errorText(error))
+      return null
+    } finally {
+      setPending(false)
+    }
   }
 
   return {
     session, restoring, workspace, data, pending, error, refreshError, accessLost,
     selectWorkspace, signIn, signOut, saveTask,
-    clearError,
+    deleteTask, loadTask, clearError,
+    saveWorkflow: ({ id, ...fields }: WorkflowStatus) => id
+      ? write('PATCH', '/workflow/' + encodeURIComponent(id), fields)
+      : write('POST', '/workflow', fields),
+    removeWorkflow: (id: string) => write('DELETE', '/workflow/' + encodeURIComponent(id)),
     saveProject: ({ id, ...fields }: TeamProjectDraft) => id
       ? write('PATCH', '/projects/' + encodeURIComponent(id), fields)
       : write('POST', '/projects', fields),

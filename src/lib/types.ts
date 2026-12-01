@@ -76,7 +76,8 @@ export interface HistoryEntry {
   taskId: string | null
   subject: string
   changes: string[]
-  source: 'desktop' | 'local-api'
+  source: 'desktop' | 'local-api' | 'team'
+  actor?: string
 }
 
 export type ProjectDeleteMode = 'inbox' | 'move' | 'delete'

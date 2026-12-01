@@ -12,30 +12,30 @@ import { TaskStatusSection } from '@/components/tasks/task-status-section'
 import { Card, Input, Select } from '@/components/ui'
 import { sortTaskBoard, type TaskBoardSort } from '@/lib/derive'
 import type { Task, TaskStatus, TeamData } from '@/lib/team/team-api'
-import { TEAM_COLUMNS } from '@/lib/team/team-workflow'
-
-type TaskFilter = TaskStatus | 'all'
+import { teamColumnId, teamColumns } from '@/lib/team/team-workflow'
+import type { WorkflowStatus } from '@/lib/types'
 
 //=====> Team Task Filters <=====//
 
 interface TeamTaskFiltersProps {
   projects: TeamData['projects']
+  columns: WorkflowStatus[]
   boardReady: boolean
   boardView: boolean
   workspaceTasksReady: boolean
   taskQuery: string
-  taskFilter: TaskFilter
+  taskFilter: string
   projectFilter: string
   boardSort: TaskBoardSort
   setTaskQuery: (value: string) => void
-  setTaskFilter: (value: TaskFilter) => void
+  setTaskFilter: (value: string) => void
   setProjectFilter: (value: string) => void
   setBoardSort: (value: TaskBoardSort) => void
   onViewChange: (isBoard: boolean) => void
 }
 
 export function TeamTaskFilters({
-  projects, boardReady, boardView, workspaceTasksReady, taskQuery, taskFilter, projectFilter, boardSort,
+  projects, columns, boardReady, boardView, workspaceTasksReady, taskQuery, taskFilter, projectFilter, boardSort,
   setTaskQuery, setTaskFilter, setProjectFilter, setBoardSort, onViewChange,
 }: TeamTaskFiltersProps) {
   return (
@@ -46,9 +46,9 @@ export function TeamTaskFilters({
           value={taskQuery} onChange={(event) => setTaskQuery(event.target.value)} />
       </div>
       <Select className="h-8 w-32" aria-label="Filter team task status" value={taskFilter}
-        onChange={(event) => setTaskFilter(event.target.value as TaskStatus | 'all')}>
+        onChange={(event) => setTaskFilter(event.target.value)}>
         <option value="all">Any status</option>
-        {TEAM_COLUMNS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+        {columns.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
       </Select>
       {workspaceTasksReady && <Select className="h-8 w-40" aria-label="Filter team projects" value={projectFilter}
         onChange={(event) => setProjectFilter(event.target.value)}>
@@ -72,29 +72,30 @@ interface TeamTaskViewProps {
   boardView: boolean
   workspaceTasksReady: boolean
   taskList: Task[]
-  taskFilter: TaskFilter
+  taskFilter: string
   boardSort: TaskBoardSort
   canWrite: boolean
   openTask: (task: Task) => void
-  moveTask: (task: Task, status: TaskStatus) => void
-  addTaskInStatus: (status: TaskStatus) => void
+  moveTask: (task: Task, status: TaskStatus, workflowStatusId?: string | null) => void
+  addTaskInStatus: (status: TaskStatus, workflowStatusId?: string | null) => void
 }
 
 export function TeamTaskView({
   data, boardView, workspaceTasksReady, taskList, taskFilter, boardSort, canWrite, openTask, moveTask, addTaskInStatus,
 }: TeamTaskViewProps) {
+  const columns = teamColumns(data)
   return (
     <>
       {boardView && (
         <TaskBoard
           label="Shared task board"
           tasks={sortTaskBoard(taskList, boardSort)}
-          statuses={TEAM_COLUMNS}
-          statusOf={(task) => task.status}
+          statuses={columns}
+          statusOf={teamColumnId}
           visibleStatus={taskFilter}
           onOpen={openTask}
-          onAdd={canWrite ? (status) => { if (status.role !== 'backlog') addTaskInStatus(status.role) } : undefined}
-          onMove={canWrite ? (task, status) => { if (status.role !== 'backlog') moveTask(task, status.role) } : undefined}
+          onAdd={canWrite ? (status) => addTaskInStatus(status.role, status.id === status.role ? null : status.id) : undefined}
+          onMove={canWrite ? (task, status) => moveTask(task, status.role, status.id === status.role ? null : status.id) : undefined}
           metadata={(task) => (
             <div className="space-y-0.5 text-[11px] text-fg-muted">
               <div className="flex items-center gap-1.5">
@@ -110,17 +111,18 @@ export function TeamTaskView({
       {!boardView && (
         <section aria-label="Shared task list" className="space-y-3">
           {!taskList.length && <Card className="px-4 py-5 text-sm text-fg-muted">No tasks match this view.</Card>}
-          {TEAM_COLUMNS.map((status) => {
-            const group = taskList.filter((task) => task.status === status.id)
+          {columns.map((status) => {
+            const group = taskList.filter((task) => teamColumnId(task) === status.id)
             return (
               <TaskStatusSection key={status.id} status={status} count={group.length}
-                onAdd={canWrite ? () => addTaskInStatus(status.role) : undefined}>
+                onAdd={canWrite ? () => addTaskInStatus(status.role, status.id === status.role ? null : status.id) : undefined}>
                 {group.map((task) => {
                   const assignee = data.people.find((person) => person.id === task.assigneeId)?.name
                   const taskProject = data.projects.find((entry) => entry.id === task.projectId)
                   return (
                     <TaskRow key={task.id}>
-                      <TaskCompletion status={task.status} onToggle={canWrite ? () => moveTask(task, task.status === 'done' ? 'todo' : 'done') : undefined} />
+                      <TaskCompletion status={task.status} onToggle={canWrite ? () => moveTask(task, task.status === 'done' ? 'todo' : 'done', null) : undefined} />
+                      <span className="shrink-0 text-[11px] text-fg-subtle">{task.key}</span>
                       <TaskTitle title={task.title} done={task.status === 'done'} onOpen={() => openTask(task)} />
                       {workspaceTasksReady && taskProject && <Link className="max-w-36 truncate text-[11px] text-fg-muted hover:text-accent" to={`/team/projects/${encodeURIComponent(task.projectId)}`}>{taskProject.name}</Link>}
                       <PriorityIcon priority={task.priority ?? 'none'} />

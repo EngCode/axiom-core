@@ -4,6 +4,7 @@
  */
 
 import { randomUUID } from 'node:crypto'
+import { inTeamTransaction } from './db.mjs'
 import { RequestError, dateField, json, readBody } from './http.mjs'
 
 //=====> Workspace Access <=====//
@@ -22,7 +23,7 @@ export function createWorkspaceAccess(database) {
 
 //=====> Workspace Requests <=====//
 
-export function createWorkspaceHandler(database, { membershipFor, projectFor, requireWriter }, { tasksFor, tasksForWorkspace }) {
+export function createWorkspaceHandler(database, { membershipFor, projectFor, requireWriter }, { tasksFor, tasksForWorkspace }, { activity, workflow }) {
   const projectsFor = database.prepare(`
     SELECT p.id, p.name, p.description, p.target_date AS targetDate, p.revision, a.name AS createdBy,
       COUNT(t.id) AS taskCount, COUNT(CASE WHEN t.status = 'done' THEN 1 END) AS doneCount
@@ -48,10 +49,11 @@ export function createWorkspaceHandler(database, { membershipFor, projectFor, re
       const members = membersFor.all(workspace)
       return json(response, 200, {
         role: access.role,
+        workflowStatuses: workflow.list.all(workspace),
         projects: projectsFor.all(workspace),
         taskProjectId: project,
         taskScope: project ? 'project' : searchParams.get('view') === 'tasks' ? 'workspace' : null,
-        tasks: project ? tasksFor.all(project) : searchParams.get('view') === 'tasks' ? tasksForWorkspace.all(workspace) : [],
+        tasks: project ? tasksFor(project) : searchParams.get('view') === 'tasks' ? tasksForWorkspace(workspace) : [],
         people: members.map(({ id, name }) => ({ id, name })),
         members: access.role === 'admin' ? members : [],
       })
@@ -69,17 +71,29 @@ export function createWorkspaceHandler(database, { membershipFor, projectFor, re
       const fields = [name.trim(), description.trim(), dateField(targetDate, 'Target date')]
       if (method === 'POST') {
         const id = randomUUID()
-        database.prepare('INSERT INTO projects (id, workspace_id, created_by, name, description, target_date) VALUES (?, ?, ?, ?, ?, ?)')
-          .run(id, workspace, account.id, ...fields)
+        inTeamTransaction(database, () => {
+          database.prepare('INSERT INTO projects (id, workspace_id, created_by, name, description, target_date) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(id, workspace, account.id, ...fields)
+          activity.record(workspace, { projectId: id, subject: fields[0], changes: ['Project created'] }, account)
+        })
         return json(response, 201, projectsFor.all(workspace).find(project => project.id === id))
       }
       if (!projectFor.get(workspace, target)) throw new RequestError(404, 'Project not found')
       if (!Number.isSafeInteger(revision) || revision < 1) throw new RequestError(400, 'A project revision is required')
-      const { changes } = database.prepare(`
-        UPDATE projects SET name = ?, description = ?, target_date = ?, revision = revision + 1
-        WHERE workspace_id = ? AND id = ? AND revision = ?
-      `).run(...fields, workspace, target, revision)
-      if (!changes) throw new RequestError(409, 'This project changed. Reload it before saving.')
+      inTeamTransaction(database, () => {
+        const previous = projectsFor.all(workspace).find(project => project.id === target)
+        const { changes } = database.prepare(`
+          UPDATE projects SET name = ?, description = ?, target_date = ?, revision = revision + 1
+          WHERE workspace_id = ? AND id = ? AND revision = ?
+        `).run(...fields, workspace, target, revision)
+        if (!changes) throw new RequestError(409, 'This project changed. Reload it before saving.')
+        const updates = [
+          previous.name !== fields[0] && `Renamed from “${previous.name}”`,
+          previous.description !== fields[1] && 'Project brief updated',
+          previous.targetDate !== fields[2] && (fields[2] ? `Target date set to ${fields[2]}` : 'Target date cleared'),
+        ].filter(Boolean)
+        activity.record(workspace, { projectId: target, subject: fields[0], changes: updates }, account)
+      })
       return json(response, 200, projectsFor.all(workspace).find(project => project.id === target))
     }
     if (collection === 'members' && target && (method === 'PATCH' || method === 'DELETE')) {

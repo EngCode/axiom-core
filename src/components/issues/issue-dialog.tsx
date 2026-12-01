@@ -4,16 +4,15 @@
  * ===> 03 - Issue Form
  */
 
-import { useState, type FormEvent } from 'react'
+import { ActivitySection } from '@/components/activity/activity-section'
+import { useState } from 'react'
 import {
   AppWindow,
-  CheckSquare,
   ExternalLink,
   FolderOpen,
   ListTree,
   Paperclip,
   Plus,
-  Trash2,
   X,
 } from 'lucide-react'
 
@@ -26,16 +25,15 @@ import {
   revealAttachment,
 } from '@/lib/attachments'
 import { STATUS_META, STATUS_ORDER } from '@/lib/meta'
-import { TaskTitleInput } from '@/components/tasks/task-row-controls'
+import { TaskEditor, type TaskEditorFields } from '@/components/tasks/task-editor'
+import { TaskChecklist } from '@/components/tasks/task-checklist'
 import { ActivityTimeline } from '@/components/activity/activity-timeline'
 import { useApp } from '@/lib/store'
-import type { Issue, Priority, Status } from '@/lib/types'
-import { RichTextEditor } from '@/lib/rich-text'
+import type { Issue, Status } from '@/lib/types'
 import { uid } from '@/lib/utils'
 import { useUI } from '@/lib/ui'
 
-import { PriorityPicker, StatusPicker } from './issue-bits'
-import { Button, Field, Input, Modal, Select } from '@/components/ui'
+import { Button, Input, Modal } from '@/components/ui'
 
 export function IssueDialog() {
   const { state } = useApp()
@@ -95,7 +93,6 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
   )
 
   //===> Local Drafts <===//
-  const [checkText, setCheckText] = useState('')
   const [subtaskText, setSubtaskText] = useState('')
   const [attachmentError, setAttachmentError] = useState<string | null>(null)
 
@@ -107,8 +104,6 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
       setAttachmentError(String(error))
     }
   }
-
-  const done = extras.checklist.filter((item) => item.done).length
 
   //===> Attach A File <===//
   async function attachFile() {
@@ -133,63 +128,10 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
   //===> Render Panel <===//
   return (
     <div className="space-y-4 border-t border-line pt-4">
-      {/*====> Checklist <====*/}
-      <section>
-        <div className="flex items-center gap-1.5 text-[10px] font-medium tracking-[0.12em] text-fg-subtle uppercase">
-          <CheckSquare className="size-3" />
-          Checklist
-          <span className="ms-auto text-fg-subtle/70 normal-case tracking-normal">
-            {done}/{extras.checklist.length}
-          </span>
-        </div>
-        <div className="mt-2 space-y-1">
-          {extras.checklist.map((item) => (
-            <label key={item.id} className="group flex items-center gap-2 text-[12px] text-fg-muted">
-              <input
-                type="checkbox"
-                checked={item.done}
-                onChange={() => toggleChecklistItem(issue.id, item.id)}
-                className="size-3.5 accent-[var(--accent)]"
-              />
-              <span className={item.done ? 'line-through opacity-60' : ''}>{item.text}</span>
-              <button
-                type="button"
-                aria-label={`Remove ${item.text}`}
-                onClick={() => removeChecklistItem(issue.id, item.id)}
-                className="ms-auto text-fg-subtle opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
-              >
-                <X className="size-3" />
-              </button>
-            </label>
-          ))}
-        </div>
-        <div className="mt-2 flex items-center gap-1.5">
-          <Input
-            value={checkText}
-            onChange={(event) => setCheckText(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key !== 'Enter') return
-              event.preventDefault()
-              addChecklistItem(issue.id, checkText)
-              setCheckText('')
-            }}
-            placeholder="Add a checklist item…"
-            className="h-7 text-[11.5px]"
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={!checkText.trim()}
-            onClick={() => {
-              addChecklistItem(issue.id, checkText)
-              setCheckText('')
-            }}
-          >
-            <Plus className="size-3" />
-          </Button>
-        </div>
-      </section>
+      <TaskChecklist items={extras.checklist}
+        onAdd={(text) => addChecklistItem(issue.id, text)}
+        onToggle={(id) => toggleChecklistItem(issue.id, id)}
+        onRemove={(id) => removeChecklistItem(issue.id, id)} />
 
       {/*====> Subtasks <====*/}
       <section>
@@ -367,8 +309,6 @@ function IssueForm({
   onClose: () => void
 }) {
   const { state, addIssue, updateIssue, deleteIssue } = useApp()
-  const [title, setTitle] = useState(issue?.title ?? '')
-  const [description, setDescription] = useState(issue?.description ?? '')
   const workflowStatuses = state.workflowStatuses ?? []
   const savedWorkflow = issue && workflowStatuses.find((definition) =>
     definition.id === state.issueExtras[issue.id]?.workflowStatusId && definition.role === issue.status
@@ -376,27 +316,24 @@ function IssueForm({
   const initialWorkflow = workflowStatuses.find((definition) =>
     definition.id === defaultWorkflowStatusId && definition.role === defaultStatus
   )
-  const [statusId, setStatusId] = useState<string>(
-    issue ? savedWorkflow?.id ?? issue.status : initialWorkflow?.id ?? defaultStatus,
-  )
-  const workflowStatus = workflowStatuses.find((definition) => definition.id === statusId)
-  const status = workflowStatus?.role ?? statusId as Status
-  const [priority, setPriority] = useState<Priority>(issue?.priority ?? 'none')
-  const [projectId, setProjectId] = useState(issue?.projectId ?? defaultProjectId ?? '')
-  const [dueDate, setDueDate] = useState(issue?.dueDate ?? '')
+  const [fields, setFields] = useState<TaskEditorFields>({
+    title: issue?.title ?? '',
+    description: issue?.description ?? '',
+    statusId: issue ? savedWorkflow?.id ?? issue.status : initialWorkflow?.id ?? defaultStatus,
+    priority: issue?.priority ?? 'none',
+    projectId: issue?.projectId ?? defaultProjectId ?? '',
+    dueDate: issue?.dueDate ?? null,
+  })
 
-  const canSubmit = title.trim().length > 0
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!canSubmit) return
+  function handleSubmit() {
+    const workflowStatus = workflowStatuses.find(({ id }) => id === fields.statusId)
     const payload = {
-      title: title.trim(),
-      description: description.trim(),
-      status,
-      priority,
-      projectId: projectId || null,
-      dueDate: dueDate || null,
+      title: fields.title.trim(),
+      description: fields.description.trim(),
+      status: workflowStatus?.role ?? fields.statusId as Status,
+      priority: fields.priority,
+      projectId: fields.projectId || null,
+      dueDate: fields.dueDate,
     }
     if (issue) updateIssue(issue.id, payload, workflowStatus?.id ?? null)
     else addIssue(payload, workflowStatus?.id)
@@ -412,76 +349,30 @@ function IssueForm({
   }
 
   return (
-    <form
+    <TaskEditor
+      fields={fields}
+      onChange={(patch) => setFields((current) => ({ ...current, ...patch }))}
+      statuses={[
+        ...STATUS_ORDER.map((role) => ({ id: role, role, label: STATUS_META[role].label })),
+        ...workflowStatuses,
+      ]}
+      projects={state.projects}
+      allowUnassignedProject
+      titleLabel="Issue title"
+      submitLabel={issue ? 'Save changes' : 'Create issue'}
       onSubmit={handleSubmit}
-      onKeyDown={(event) => {
-        if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
-          event.preventDefault()
-          event.currentTarget.requestSubmit()
-        }
-      }}
+      onDelete={issue ? handleDelete : undefined}
+      onCancel={onClose}
     >
-      <div className="px-5 pt-5 pb-4">
-        <TaskTitleInput
-          autoFocus
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="Issue title"
-          aria-label="Issue title"
-        />
-        <RichTextEditor
-          value={description}
-          onChange={setDescription}
-          placeholder="Add a description…"
-          className="mt-2.5"
-          minHeight={80}
-        />
-      </div>
-
-      <div className="space-y-3.5 border-t border-line px-5 py-4">
-        <Field label="Status">
-          {workflowStatuses.length > 0 ? (
-            <Select aria-label="Status" value={statusId} onChange={(event) => setStatusId(event.target.value)}>
-              {STATUS_ORDER.map((role) => <option key={role} value={role}>{STATUS_META[role].label}</option>)}
-              {workflowStatuses.map((definition) => <option key={definition.id} value={definition.id}>{definition.label}</option>)}
-            </Select>
-          ) : <StatusPicker value={status} onChange={setStatusId} />}
-        </Field>
-
-        <Field label="Priority">
-          <PriorityPicker value={priority} onChange={setPriority} />
-        </Field>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Project">
-            <Select value={projectId} onChange={(event) => setProjectId(event.target.value)}>
-              <option value="">No project</option>
-              {state.projects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Due date">
-            <Input
-              type="date"
-              value={dueDate}
-              onChange={(event) => setDueDate(event.target.value)}
-            />
-          </Field>
-        </div>
-
         {issue ? (
           <>
             <IssueExtrasPanel issue={issue} />
-            <details className="rounded-card border border-line px-3 py-2.5">
-              <summary className="cursor-pointer text-[12px] font-medium text-fg">Activity</summary>
+            <ActivitySection>
               <ActivityTimeline
                 key={issue.id}
                 entries={state.history.filter((entry) => entry.taskId === issue.id)}
               />
-            </details>
+            </ActivitySection>
           </>
         ) : null}
 
@@ -491,31 +382,6 @@ function IssueForm({
             {new Date(issue.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </p>
         ) : null}
-      </div>
-
-      <div className="flex items-center justify-between gap-2 border-t border-line bg-surface-2/50 px-4 py-3">
-        <div>
-          {issue ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleDelete}
-              className="text-danger hover:bg-danger/10 hover:text-danger"
-            >
-              <Trash2 className="size-3.5" />
-              Delete
-            </Button>
-          ) : null}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="primary" size="sm" disabled={!canSubmit}>
-            {issue ? 'Save changes' : 'Create issue'}
-          </Button>
-        </div>
-      </div>
-    </form>
+    </TaskEditor>
   )
 }
