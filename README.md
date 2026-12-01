@@ -1,202 +1,167 @@
 # Axiom Core
 
-**A private, local-first workspace for independent work.**
+**A local-first desktop workspace for people who own their work from brief to delivery.**
 
-Axiom Core is a desktop app for freelancers and individuals who need one place for projects,
-tasks, notes, documents and a personal media library — without an account, a subscription or a
-browser tab. Your work lives in SQLite on your machine.
+Use Axiom Core to turn a project brief into tasks, keep notes and documents with the work, and see
+what is due next. Personal runs offline without an account and keeps its workspace in SQLite on
+your computer. Team is an opt-in collaboration pilot with separate accounts and shared records.
 
-![Axiom Core dashboard](docs/assets/screens/preview-dashboard.png)
+[Download Axiom Core](https://github.com/EngCode/axiom-core/releases/latest) ·
+[Connect AI agents](#connect-ai-agents) ·
+[Try the Team pilot](#try-the-team-pilot) ·
+[Develop from source](#develop-from-source)
 
-> **Status:** Personal beta with an opt-in Team pilot. Axiom Core v0.3.0 adds Local API support for
-> creating projects, managing notes and documents, and running the five mini tools.
+![Axiom Core dashboard showing open tasks, project progress and recent activity](docs/assets/screens/preview-dashboard.png)
 
-## Why it exists
+## Install and update
 
-Most tools are built for teams and rented by the seat. A freelancer needs fewer features, used
-deeply:
+Choose the installer for your platform from the [latest GitHub release](https://github.com/EngCode/axiom-core/releases/latest).
 
-- **One workspace, not five tabs.** Client projects, task lists, notes, briefs and the media you
-  already own sit beside each other.
-- **Local first.** No account, no sync service, no telemetry. Close the app and nothing leaves.
-- **Made for a desktop.** Tray-first, global quick capture, real windows and a keyboard-first
-  command palette.
-- **Yours to change.** Themes, identity, backgrounds and data live in the repo and on disk.
-
-## What is inside
-
-| Area | What it does |
+| Platform | Installer |
 | --- | --- |
-| **Dashboard** | Greeting, open/overdue stats, focus list, quick add, project progress, weekly chart, activity |
-| **Projects** | Colour-coded cards, target dates, progress, detail workspace, archive/restore, delete with item choices |
-| **Tasks** | Nested subtasks, checklists, attachments, rich descriptions, hierarchy-aware drag sorting, context menus |
-| **Milestones** | Due dates, status, linked tasks and completion rollup inside a project |
-| **Documents** | Folder tree, child pages, rich-text editor, project/task links, search, deep links |
-| **Notes** | Folder tree, rich-text notes, tags, pinning, project and task links |
-| **Library** | One entry per series, Movies/Series → English/Arabic/Anime categories, poster grid, search and filters, rebuild with backup |
-| **User / themes** | Profile, Classic/Paper/Terminal, local or per-page backgrounds, help, data reset |
-| **Tools** | Local image resize, conversion, tint, palette extraction and WCAG contrast |
-| **Command palette** | `⌘K` / `Ctrl+K` to navigate, search or create |
+| Windows x64 | NSIS `.exe` for a per-user installation, or `.msi` for a machine-wide installation |
+| Linux x64 | `.deb` package |
+| macOS | `.dmg` for Apple Silicon or Intel |
 
-## Desktop experience
+The first launch opens a sample workspace you can explore. For an existing installation, open
+**User → Updates → Check for updates**. Updates install in place and preserve your workspace.
+Linux may ask for elevation to install the package. See the [installer guide](docs/features/installer.md)
+for signing, troubleshooting and platform details.
 
-- **Tray first** — *Quick capture*, *Open Axiom Core*, *Quit*. Closing the window destroys it; the
-  app stays in the tray.
-- **Global quick capture** — `Ctrl+Alt+Space` opens a 560×152 frameless capture window with an
-  Inbox/project picker.
-- **Single instance** — a second launch focuses the running app.
-- **Offline** — the release binary serves embedded assets; no dev server needed.
+## What you can do in Personal
 
-## Stack
-
-React 19 · TypeScript · Vite 8 · Tailwind CSS 4 (CSS-first tokens) · React Router 7 ·
-lucide-react · Tauri 2 · Rust · SQLite (WAL, bundled).
-
-No UI kit, no state library, no icon package beyond lucide. State is a typed reducer; persistence
-is a snapshot into SQLite with a localStorage cache.
-
-## Getting started
-
-Requires Node **20.19+** (or 22.12+), pnpm, Rust and the Tauri prerequisites.
-
-```bash
-pnpm install
-pnpm dev          # http://localhost:5273
-pnpm typecheck
-pnpm build
-```
-
-Desktop shell:
-
-```bash
-pnpm dev                                         # terminal 1 — Vite on 5273
-cargo run --manifest-path src-tauri/Cargo.toml   # terminal 2
-```
-
-Release:
-
-```bash
-pnpm build
-cargo build --release --features custom-protocol --manifest-path src-tauri/Cargo.toml
-```
-
-### Reclaim local build space
-
-With local builds stopped, run `cargo clean --manifest-path src-tauri/Cargo.toml` from the repository root. Save any installers you want to keep from the Cargo target's bundle directories first. A Windows cleanup removed 20.9 GiB of Cargo output and left about 0.65 GiB in the workspace before rebuilding. The next Rust build recompiles dependencies and takes longer than an incremental build.
-
-## Install
-
-Installers are published on **[GitHub Releases](https://github.com/EngCode/axiom-core/releases)** —
-they are not committed to the repository.
-
-| Platform | Download |
+| Area | Available now |
 | --- | --- |
-| Windows x64 | NSIS `.exe` — per-user, no admin prompt; MSI for a machine-wide/admin install |
-| Linux x64 | `.deb` |
-| macOS (Apple Silicon / Intel) | `.dmg` |
+| Projects | Write a brief, set a target date, track milestones and progress, and archive completed projects. |
+| Tasks | Switch between a board and list, set custom statuses, filter and sort, and use subtasks, checklists and attachments. |
+| Notes and documents | Write with rich text, organize content in folders, link it to projects or tasks, and nest document pages. |
+| Dashboard | Review open and overdue tasks, project progress, and recent activity. |
+| Library | Index local media across volumes, browse categories and genres, and track watch progress. |
+| Mini tools | Resize, convert and tint images, extract palettes, and check WCAG contrast. Image tools support batch workflows and presets where applicable. |
 
-- **Signed when the release secrets are set** — the publisher name appears in the SmartScreen
-  prompt. Unsigned local builds may ask for *More info → Run anyway*; macOS Gatekeeper may require
-  right-click → **Open**.
-- **Updates install in place** from **User → Updates**. The update preserves the
-  database, notes, posters and library index are preserved. Linux ships a `.deb` only, and its
-  update asks for elevation before installing the package.
-- First launch copies the bundled workspace seed, so the Axiom Core project and docs are already
-  there.
-- Data stays in the platform app-data folder (`%APPDATA%\com.axiom.core\axiom.db` on Windows);
-  uninstalling does not delete it.
-- Tagged releases are built by CI for all three platforms. See
-  [installer.md](docs/features/installer.md) for signing, the update channel, local build commands
-  and the test checklist.
+Press **Ctrl+K** or **⌘K** for the command palette. Use **Ctrl+Alt+Space** in the desktop app for
+quick capture. Closing the main window leaves Axiom running in the tray. See the
+[keyboard guide](docs/features/keyboard.md) for more shortcuts.
 
-### Environment overrides
+### Back up and move your workspace
 
-| Variable | Effect |
-| --- | --- |
-| `AXIOM_START_HIDDEN=1` | Start in the tray without opening a window |
-| `AXIOM_DISABLE_GLOBAL_SHORTCUT=1` | Skip the system-wide quick-capture shortcut for a separate QA instance |
-| `AXIOM_DATA_DIR=<path>` | Put `axiom.db` somewhere other than AppData |
-| `AXIOM_WEBVIEW_DATA_DIR=<path>` | Keep the WebView2 profile outside AppData |
-
-## Your data
-
-- **SQLite** at `%APPDATA%\com.axiom.core\axiom.db`; WAL mode, versioned schema.
-- **localStorage** cache (`axiom.state.v1`) for instant start and cross-window sync.
-- Library copies store a path **relative to the volume**, never a drive letter.
-- **Reset demo data** restores the seed workspace. Deleting `axiom.db` while the app is closed
-  resets everything.
-- No sync, no export yet — planned.
+Use **User → Backup & restore** to export a folder containing the SQLite database, Library
+covers, and task attachments. Importing a backup prepares it for the next restart and keeps a
+pre-import copy of the current workspace. The backup contains the Library catalog. Keep copies of
+your media files separately. On Windows, the default database is
+`%APPDATA%\com.axiom.core\axiom.db`. See the [backup guide](docs/features/backup.md) for migration
+between computers.
 
 ## Connect AI agents
 
-The Personal Local API lets agents find projects and tasks, create projects, update tasks, manage
-notes and documents, run the five mini tools, and read the media Library. Use Axiom Core **v0.3.0
-or later** for the full set of routes. Run the agent on the same computer as the desktop app.
+Use Axiom Core **v0.3.0 or later** for the expanded Personal Local API. Agents can read projects
+and tasks, create projects, create or update tasks, manage notes and documents, run the mini tools,
+and read the Library. Keep Axiom running on the same computer as the agent and enable the API in
+**User → Local API**.
 
 ### Install the Codex skill
 
-1. Install Axiom Core and Node.js 24. Open Axiom Core and enable **User → Local API → Enabled**.
-2. In a terminal with the Codex CLI, run these commands. If you already have a checkout, start in
-   its root and run the two `codex plugin` commands.
+You need Node.js 24 and the Codex CLI. Run the following commands, or run only the two
+`codex plugin` commands from an existing checkout.
 
-   ```bash
-   git clone https://github.com/EngCode/axiom-core.git
-   cd axiom-core
-   codex plugin marketplace add .
-   codex plugin add axiom-core@axiom-core-tools
-   ```
+```bash
+git clone https://github.com/EngCode/axiom-core.git
+cd axiom-core
+codex plugin marketplace add .
+codex plugin add axiom-core@axiom-core-tools
+```
 
-3. Run `codex plugin list --marketplace axiom-core-tools` to check that **Axiom Core** is installed
-   and enabled. Keep the checkout as the source for this local marketplace.
-4. Start a local Codex chat and try this prompt.
+Run `codex plugin list --marketplace axiom-core-tools` to verify that the plugin is installed and
+enabled. Keep the checkout as the source of the local marketplace. Try this prompt in a local Codex chat.
 
-   > Use `$axiom-core:axiom-core-local` to summarize the open tasks in my Axiom Core project.
+> Use `$axiom-core:axiom-core-local` to summarize the open tasks in my Axiom Core project.
 
-On a standard Windows installation, the skill's client can read the API port and token from
-Axiom's desktop settings with your authorization. For other setups, supply `AXIOM_LOCAL_API_TOKEN`
-and, if needed, `AXIOM_LOCAL_API_PORT` to the local executor. Keep the token out of prompts,
-command arguments, and committed files.
+On a standard Windows installation, the bundled client can read the port and token from the
+desktop settings with your authorization. For other setups, supply `AXIOM_LOCAL_API_TOKEN` and,
+if needed, `AXIOM_LOCAL_API_PORT` to the local executor. Keep the token out of prompts, command
+arguments, and committed files.
 
 ### Connect another agent or HTTP client
 
-Give the agent the [complete skill folder](plugins/axiom-core/skills/axiom-core-local), including
-its script and reference files, or configure its HTTP client directly. Use the port shown in
-**User → Local API** (`47615` by default) and send the token in the `Authorization: Bearer <token>`
-header. You can check the connection with `GET http://127.0.0.1:47615/v1/health`, which requires
-no token. The [Local API guide](docs/resources/LOCAL-API.md) lists the routes and payloads.
+Give another agent the [complete skill folder](plugins/axiom-core/skills/axiom-core-local) with
+its scripts and references. You can also use an HTTP client directly. Check the port in
+**User → Local API** and send the token in the `Authorization: Bearer <token>` header for data
+requests. The health check on the default port needs no token.
 
-## Documentation
-
-The app ships its own offline documentation (`/docs`), and the source lives in `docs/`:
-
-- [Documentation index](docs/README.md)
-- [Project structure](docs/project-structure.md)
-- [Architecture](docs/architecture.md)
-- [Core API](docs/resources/CORE-API.md)
-- [Design system](docs/resources/DESIGN.md)
-- [Product spec](docs/resources/SPEC.md)
-
-![Documentation inside the app](docs/assets/screens/preview-docs.png)
-
-## Structure
-
+```bash
+curl http://127.0.0.1:47615/v1/health
 ```
-src/
-├── components/   shell, sidebar, topbar, primitives, issues, documents, context menus
-├── lib/          types, store, derive, actions, core API, appearance, themes
-├── pages/        dashboard, issues, projects, project detail, notes, documents, library, tools, settings
-├── App.tsx       providers, routes, overlays
-└── index.css     design tokens and base styles
-src-tauri/        Rust shell, SQLite, tray, scanner, commands
-docs/             in-app documentation and assets
+
+The [Local API guide](docs/resources/LOCAL-API.md) covers routes, payloads, and image limits.
+
+## Try the Team pilot
+
+Team supports shared projects, assigned tasks, boards, notes, and documents. Admins manage
+membership, Members can edit, and Viewers have read access. Team stores its own data on the local
+pilot service. Your Personal workspace remains separate.
+
+With Node.js 24 and pnpm installed, run these commands from the repository root.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build
+pnpm team:pilot
 ```
+
+Open [Team sign-in](http://127.0.0.1:47616/team) in a browser or select **Team** in the desktop app
+and enter `http://127.0.0.1:47616`. The first launch writes test credentials to
+`.axiom-data/team-pilot/credentials.json`. Use separate browser profiles to test multiple roles.
+The pilot listens on loopback. See the [Team pilot guide](docs/features/team-pilot.md) for
+role checks, coverage, and remaining work.
+
+## Develop from source
+
+Use Node.js 24 for the frontend, Team service, and agent tools. Install pnpm, stable Rust, and the
+platform prerequisites listed in the [installer guide](docs/features/installer.md).
+
+```bash
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Vite serves the frontend at `http://localhost:5273`. To run the desktop shell with hot reload,
+stop the standalone Vite server and run `pnpm tauri dev`. Use a separate QA identifier ending in
+`.qa`, data directory, and WebView profile when testing alongside your installed app. Follow
+[AGENTS.md](AGENTS.md) for the isolation and verification conventions.
+
+```bash
+pnpm typecheck
+pnpm build
+pnpm test:team
+cargo test --manifest-path src-tauri/Cargo.toml --lib
+```
+
+Run `pnpm build:win`, `pnpm build:linux`, or `pnpm build:mac` on the corresponding platform to
+package an installer. To reclaim native build space, stop local builds, save any installers you
+want to keep from the Cargo bundle directories, and run
+`cargo clean --manifest-path src-tauri/Cargo.toml`. The next native build recompiles dependencies.
+
+### Repository map
+
+| Path | Responsibility |
+| --- | --- |
+| `src/pages/` | React route state and screen composition |
+| `src/components/` | Shared controls and components grouped by feature |
+| `src/lib/` | Personal and Team state, API clients, media utilities, and tool processing |
+| `src-tauri/` | Tauri shell, Personal SQLite, backups, updater, and Local API |
+| `team/` | Local Team HTTP service, SQLite schema, and role-checked handlers |
+| `plugins/axiom-core/` | Codex plugin and portable agent skill |
+| `docs/` | In-app documentation, feature guides, and product specifications |
+
+Start with the [documentation index](docs/README.md), [project structure](docs/project-structure.md),
+and [architecture](docs/architecture.md).
 
 ## Roadmap
 
-1. **Personal workflow.** Improve Today and Upcoming, saved views, and search across tasks, notes, and documents.
-2. **Team access pilot.** Add distinct accounts, workspace membership, Admin/Member/Viewer roles, and a three-client localhost acceptance test.
-3. **Shared work.** Connect a project and task board to the team server. Add assignees, comments, activity by person, and record revisions before expanding to shared notes and files.
-4. **Company deployment.** Enable explicit project sharing, choose project visibility rules, and package a server with HTTPS, invitations, backups, and recovery.
-5. **Personal continuity.** Add private hosted workspaces and a mobile companion for quick capture, due tasks, and updates. Evaluate offline team editing after the pilot.
+- **Personal** · Improve Today and Upcoming, saved views, and search across the workspace.
+- **Team** · Add stable task keys, more task workflows, milestones, and shared attachments.
+  Company deployment needs HTTPS, invitations, and a backup and recovery workflow.
+- **Across devices** · Explore optional personal sync and a mobile companion for capture and
+  reviewing work on the go.
 
-The local workspace remains available without an account. The Library and tools backlog remains lower priority. See the [Team pilot](docs/features/team-pilot.md) and [product spec](docs/resources/SPEC.md).
+See the [product spec](docs/resources/SPEC.md) for broader direction.
