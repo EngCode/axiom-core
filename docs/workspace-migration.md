@@ -1,6 +1,6 @@
 # Axiom architecture migration
 
-**Status:** implementation and isolated QA complete, manual review pending
+**Status:** accepted for the v0.3.0 rollout
 
 **Tracker:** Axiom Core (`AXI`)
 
@@ -20,7 +20,7 @@ This is a source-code migration. Each stage should leave the app usable with the
 
 ## Verification and review
 
-AXI-160 through AXI-163 are complete. AXI-164 holds manual acceptance.
+AXI-160 through AXI-164 are complete. The project owner accepted the current structure on 2026-12-01 and noted that code organization and readability can be revisited later.
 
 - Personal browser QA loaded a legacy cache and populated the current cache key. Desktop QA opened a disposable copy of the installed SQLite workspace, edited a project brief and target date, created a task with the keyboard, and moved it with a WebView2 pointer drag. The project and task changes survived a restart.
 - Team QA used Chrome, Edge and desktop WebView2 as Admin, Member and Viewer. It covered shared project and task writes, Board and List filters, the task index, session restoration, conflict recovery, workspace switching, role changes and membership revocation. The Team regression test also confirmed one winner across concurrent writes using the same revision.
@@ -37,7 +37,7 @@ On 2026-12-01, the installed app reported v0.3.0 and returned the existing Axiom
 - **Hosted Team QA.** Admin and Member sessions in Chrome and Edge shared a task. Board and List rendered the saved state. A stale edit surfaced the conflict and could reload the saved task. The project and list view reopened after a refresh.
 - **Desktop Team QA.** A Viewer could open the shared task in read-only mode and return to the same view after switching to Personal and back.
 
-The remaining AXI-164 acceptance is the owner's review of the source structure. Review [the project map](project-structure.md), [the shared task board](../src/components/tasks/task-board.tsx), [Personal persistence](../src/lib/personal/use-personal-persistence.ts), and [Team request routing](../team/server.mjs).
+For a later source review, start with [the project map](project-structure.md), [the shared task board](../src/components/tasks/task-board.tsx), [Personal persistence](../src/lib/personal/use-personal-persistence.ts), and [Team request routing](../team/server.mjs).
 
 ## How to migrate
 
