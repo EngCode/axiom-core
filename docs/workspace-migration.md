@@ -29,6 +29,16 @@ AXI-160 through AXI-163 are complete. AXI-164 holds manual acceptance.
 
 Open `release/Axiom Migration QA.exe` to review the isolated desktop build. The local Team review service is at `http://127.0.0.1:47617/team`. Enter `http://127.0.0.1:47617` in desktop Team sign-in and use the test accounts in `.axiom-data/team-migration-qa/credentials.json`.
 
+### v0.3.0 rollout check
+
+On 2026-12-01, the installed app reported v0.3.0 and returned the existing Axiom Core project over Local API v1. The public updater manifest advertised v0.3.0 with a signed Windows installer. Frontend typechecking, the production build, and the Team server regression tests passed from staging commit `64c02ae`.
+
+- **Personal desktop QA.** The v0.3.0 QA executable loaded a disposable copy of the installed SQLite workspace. A project brief and target date, a task created with the keyboard, and a task moved with a real WebView2 drag all survived a restart.
+- **Hosted Team QA.** Admin and Member sessions in Chrome and Edge shared a task. Board and List rendered the saved state. A stale edit surfaced the conflict and could reload the saved task. The project and list view reopened after a refresh.
+- **Desktop Team QA.** A Viewer could open the shared task in read-only mode and return to the same view after switching to Personal and back.
+
+The remaining AXI-164 acceptance is the owner's review of the source structure. Review [the project map](project-structure.md), [the shared task board](../src/components/tasks/task-board.tsx), [Personal persistence](../src/lib/personal/use-personal-persistence.ts), and [Team request routing](../team/server.mjs).
+
 ## How to migrate
 
 - Follow the root `AGENTS.md` and the `axiom-core` skill. Copy the closest established pattern and use the repo’s numbered comment sections where they help navigate a file.
