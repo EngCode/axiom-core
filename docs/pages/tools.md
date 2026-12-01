@@ -24,6 +24,7 @@ built to grow: every tool has an id, category, description and its own route.
 | **Convert** | Image | PNG, JPEG and WebP output with quality for lossy formats |
 | **Tint** | Colour | colour wash with adjustable strength |
 | **Palette** | Colour | extracts dominant colours and copies hex values |
+| **Contrast** | Colour | checks text contrast and saves colour pairs |
 
 Processing runs in a canvas in the WebView. Files never leave the machine.
 
@@ -37,6 +38,19 @@ Processing runs in a canvas in the WebView. Files never leave the machine.
 
 ## Next
 
-- Batch processing and saved presets.
-- Contrast checker, SVG optimiser, pattern generator.
+- Additional image formats and bulk export.
+- SVG optimiser and pattern generator.
 - Tool-specific recent files (paths only, no uploads).
+
+
+## Batch processing and presets
+
+Choose multiple images, then use **Apply to selected** to process them with the same
+settings. In Resize, each selected image uses the scale set on the active image.
+Each result keeps its own file extension and each failure appears on its own row.
+Inputs and outputs stay local. Image tools accept files up to 32 MiB and encode outputs
+up to 8,192 pixels per side and 32 megapixels.
+
+Save named presets for Resize, Convert, Tint, or Contrast. The contrast checker
+compares the unrounded result to WCAG thresholds and shows the foreground and
+background together. See [W3C contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html).

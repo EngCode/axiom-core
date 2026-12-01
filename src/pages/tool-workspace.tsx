@@ -3,7 +3,7 @@
  */
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { ArrowLeft, Download, Image as ImageIcon, Loader2, Upload, X } from 'lucide-react'
+import { ArrowLeft, Download, Image as ImageIcon, Upload } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { Button, Card, CardHeader, PageHeader } from '@/components/ui'
 import {
@@ -14,29 +14,30 @@ import {
   type ToolPresetValues,
 } from '@/lib/tools/tool-presets'
 import { categoryLabel, toolById, toolRequiresImage, type ToolId } from '@/lib/tools/tools'
-import { cn } from '@/lib/utils'
+import { ToolBatchPanel } from '@/components/tools/tool-batch-panel'
 import { ContrastTool } from '@/components/tools/contrast-tool'
 import { PresetPanel } from '@/components/tools/preset-panel'
 import { ToolControls } from '@/components/tools/tool-controls'
 import {
-  formatMime, loadBatchEntry, processImage, stripExtension, triggerDownload,
+  loadBatchEntry, processImage, stripExtension, triggerDownload,
   type BatchEntry, type BatchResult, type OutputFormat, type ProcessSettings,
 } from '@/lib/tools/image-processing'
 
 //=====> Tool Workspace Page <=====//
 
 export default function ToolWorkspacePage() {
-  //===> Tool State <===//
   const { toolId } = useParams()
+  return <ToolWorkspace key={toolId} toolId={toolId} />
+}
+
+function ToolWorkspace({ toolId }: { toolId?: string }) {
+  //===> Tool State <===//
   const tool = toolById(toolId)
   const mode: ToolId = tool?.id ?? 'resize'
   const needsImage = toolRequiresImage(mode)
   const presetsEnabled = mode === 'resize' || mode === 'convert' || mode === 'tint'
 
-  const [image, setImage] = useState<HTMLImageElement | null>(null)
-  const [source, setSource] = useState<string | null>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [fileName, setFileName] = useState('image')
   const [width, setWidth] = useState(0)
   const [height, setHeight] = useState(0)
   const [lockAspect, setLockAspect] = useState(true)
@@ -44,8 +45,6 @@ export default function ToolWorkspacePage() {
   const [quality, setQuality] = useState(0.9)
   const [tint, setTint] = useState('#f5253f')
   const [intensity, setIntensity] = useState(45)
-  const [result, setResult] = useState<string | null>(null)
-  const [palette, setPalette] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [presets, setPresets] = useState<ToolPreset[]>(() => listPresets(mode))
 
@@ -54,8 +53,18 @@ export default function ToolWorkspacePage() {
   const [batchResults, setBatchResults] = useState<Record<string, BatchResult>>({})
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
   const [batchBusy, setBatchBusy] = useState(false)
+  const [loadingFiles, setLoadingFiles] = useState(false)
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null)
   const batchRef = useRef<BatchEntry[]>([])
+  const busyRef = useRef(false)
+  const alive = useRef(true)
+  const busy = batchBusy || loadingFiles
+  const active = batch.find(({ id }) => id === activeId)
+  const image = active?.image
+  const fileName = stripExtension(active?.name ?? 'image')
+  const activeResult = activeId ? batchResults[activeId] : undefined
+  const result = activeResult?.dataUrl
+  const palette = activeResult?.palette ?? []
 
   //===> Remember The Last Opened Tools <===//
   useEffect(() => {
@@ -71,42 +80,31 @@ export default function ToolWorkspacePage() {
     }
   }, [tool])
 
-  //===> Reload Presets For This Tool <===//
+  //===> Release Loaded Files When Leaving A Tool <===//
   useEffect(() => {
-    setPresets(listPresets(mode))
-  }, [mode])
-
-  //===> Keep Batch Ref In Sync & Revoke On Unmount <===//
-  useEffect(() => {
-    batchRef.current = batch
-  }, [batch])
-
-  useEffect(
-    () => () => {
+    alive.current = true
+    return () => {
+      alive.current = false
       batchRef.current.forEach((entry) => URL.revokeObjectURL(entry.source))
-    },
-    [],
-  )
+    }
+  }, [])
 
   //===> Activate A Batch Entry <===//
-  function activate(entry: BatchEntry, existing?: BatchResult) {
+  function activate(entry: BatchEntry) {
     setActiveId(entry.id)
-    setImage(entry.image)
-    setSource(entry.source)
     setWidth(entry.width)
     setHeight(entry.height)
-    setFileName(stripExtension(entry.name))
-    setResult(existing?.dataUrl ?? null)
-    setPalette(existing?.palette ?? [])
     setError(null)
   }
 
   //===> Load Files Into The Batch <===//
   async function loadFiles(fileList: FileList | null, append: boolean) {
-    if (!fileList?.length) return
+    if (!fileList?.length || busyRef.current) return
+    busyRef.current = true
+    setLoadingFiles(true)
     const files = [...fileList]
     const outcomes = await Promise.allSettled(files.map(async (file) => {
-      if (!file.type.startsWith('image/')) throw new Error('Unsupported image type')
+      if (file.type && !file.type.startsWith('image/')) throw new Error('Unsupported image type')
       return loadBatchEntry(file)
     }))
     const entries: BatchEntry[] = []
@@ -115,6 +113,13 @@ export default function ToolWorkspacePage() {
       if (outcome.status === 'fulfilled') entries.push(outcome.value)
       else errors.push(`${files[index].name}: ${String(outcome.reason)}`)
     })
+
+    if (!alive.current) {
+      entries.forEach(({ source }) => URL.revokeObjectURL(source))
+      return
+    }
+    busyRef.current = false
+    setLoadingFiles(false)
 
     if (entries.length > 0) {
       if (append) {
@@ -138,6 +143,7 @@ export default function ToolWorkspacePage() {
 
   //===> Remove A Batch Entry <===//
   function removeEntry(id: string) {
+    if (busyRef.current) return
     const entry = batch.find((candidate) => candidate.id === id)
     if (entry) URL.revokeObjectURL(entry.source)
 
@@ -157,28 +163,23 @@ export default function ToolWorkspacePage() {
 
     if (activeId === id) {
       if (next[0]) {
-        activate(next[0], batchResults[next[0].id])
+        activate(next[0])
       } else {
         setActiveId(null)
-        setImage(null)
-        setSource(null)
         setWidth(0)
         setHeight(0)
-        setFileName('image')
-        setResult(null)
-        setPalette([])
       }
     }
   }
 
   //===> Switch Active Entry From The Queue <===//
   function selectEntry(entry: BatchEntry) {
-    activate(entry, batchResults[entry.id])
+    if (!busyRef.current) activate(entry)
   }
 
   //===> Apply The Current Tool To One Image <===//
   function applyTool() {
-    if (!image) return
+    if (!image || !activeId || busyRef.current) return
     setError(null)
     try {
       const next = processImage(
@@ -187,19 +188,16 @@ export default function ToolWorkspacePage() {
         { width, height, format, quality, tint, intensity },
         { width, height },
       )
-      setResult(next.dataUrl ?? null)
-      setPalette(next.palette ?? [])
-      if (activeId) {
-        setBatchResults((current) => ({ ...current, [activeId]: next }))
-      }
+      setBatchResults((current) => ({ ...current, [activeId]: next }))
     } catch (toolError) {
-      setError(toolError instanceof Error ? toolError.message : String(toolError))
+      const message = toolError instanceof Error ? toolError.message : String(toolError)
+      setBatchResults((current) => ({ ...current, [activeId]: { error: message } }))
     }
   }
 
   //===> Apply The Current Tool To Every Selected Image <===//
   async function applyBatch() {
-    if (!image) return
+    if (!image || busyRef.current) return
     const targets = batch.filter((entry) => selected.has(entry.id))
     if (targets.length === 0) {
       setError('Select at least one image in the batch.')
@@ -207,6 +205,7 @@ export default function ToolWorkspacePage() {
     }
 
     setError(null)
+    busyRef.current = true
     setBatchBusy(true)
     setBatchProgress({ done: 0, total: targets.length })
 
@@ -218,7 +217,8 @@ export default function ToolWorkspacePage() {
 
     try {
       for (const [index, entry] of targets.entries()) {
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 0))
+        if (!alive.current) return
         try {
           produced[entry.id] = processImage(entry.image, mode, settings, {
             width: entry.image.width * scaleX,
@@ -231,25 +231,28 @@ export default function ToolWorkspacePage() {
       }
 
       setBatchResults((current) => ({ ...current, ...produced }))
-      if (activeId && produced[activeId]) {
-        setResult(produced[activeId].dataUrl ?? null)
-        setPalette(produced[activeId].palette ?? [])
-      }
     } catch (batchError) {
       setError(batchError instanceof Error ? batchError.message : String(batchError))
     } finally {
-      setBatchBusy(false)
-      setBatchProgress(null)
+      busyRef.current = false
+      if (alive.current) {
+        setBatchBusy(false)
+        setBatchProgress(null)
+      }
     }
   }
 
   //===> Download Every Processed Image <===//
   function downloadAll() {
-    const extension = formatMime(mode === 'convert' ? format : 'png').ext
+    const names = new Set<string>()
     for (const entry of batch) {
-      const dataUrl = batchResults[entry.id]?.dataUrl
-      if (!dataUrl) continue
-      triggerDownload(`${stripExtension(entry.name)}-axiom.${extension}`, dataUrl)
+      const output = batchResults[entry.id]
+      if (!output?.dataUrl || !output.extension) continue
+      const base = `${stripExtension(entry.name)}-axiom`
+      let name = `${base}.${output.extension}`
+      for (let index = 2; names.has(name.toLowerCase()); index++) name = `${base}-${index}.${output.extension}`
+      names.add(name.toLowerCase())
+      triggerDownload(name, output.dataUrl)
     }
   }
 
@@ -305,8 +308,6 @@ export default function ToolWorkspacePage() {
     void navigator.clipboard?.writeText(hex)
   }
 
-  const download = formatMime(mode === 'convert' ? format : 'png')
-
   //===> Render Page <===//
   return (
     <div className="animate-fade-in space-y-4">
@@ -324,13 +325,13 @@ export default function ToolWorkspacePage() {
         description={tool?.description ?? 'This tool does not exist.'}
       />
 
-      {error ? (
+      {error || activeResult?.error ? (
         <Card className="border-danger/30 bg-danger/5 px-4 py-2.5 text-[11.5px] text-danger">
-          <span className="whitespace-pre-line">{error}</span>
+          <span role="alert" className="whitespace-pre-line">{error ?? activeResult?.error}</span>
         </Card>
       ) : null}
 
-      {!needsImage ? (
+      {!tool ? null : !needsImage ? (
         <ContrastTool />
       ) : !image ? (
         <Card>
@@ -349,6 +350,7 @@ export default function ToolWorkspacePage() {
               <input
                 type="file"
                 accept="image/*"
+                disabled={busy}
                 multiple
                 className="sr-only"
                 onChange={(event: ChangeEvent<HTMLInputElement>) => {
@@ -371,6 +373,7 @@ export default function ToolWorkspacePage() {
                   <input
                     type="file"
                     accept="image/*"
+                  disabled={busy}
                     multiple
                     className="sr-only"
                     onChange={(event: ChangeEvent<HTMLInputElement>) => {
@@ -413,13 +416,13 @@ export default function ToolWorkspacePage() {
             ) : null}
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Button variant="primary" size="sm" onClick={applyTool}>
+              <Button variant="primary" size="sm" onClick={applyTool} disabled={busy}>
                 {mode === 'palette' ? 'Extract colours' : 'Apply'}
               </Button>
               {result ? (
                 <a
                   href={result}
-                  download={`${fileName}-axiom.${download.ext}`}
+                  download={`${fileName}-axiom.${activeResult?.extension}`}
                   className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-surface-2 px-2.5 text-[11.5px] text-fg transition-colors hover:border-line-strong hover:bg-surface-3"
                 >
                   <Download className="size-3.5" />
@@ -433,7 +436,7 @@ export default function ToolWorkspacePage() {
             <CardHeader title="Preview" hint={result ? 'result' : 'source'} />
             <div className="grid min-h-[320px] place-items-center bg-[repeating-conic-gradient(var(--surface-2)_0%_25%,var(--surface)_0%_50%)] bg-[length:18px_18px] p-4">
               <img
-                src={result ?? source ?? ''}
+                src={result ?? active?.source}
                 alt={result ? 'Processed preview' : 'Source preview'}
                 className="max-h-[520px] max-w-full object-contain"
               />
@@ -443,130 +446,10 @@ export default function ToolWorkspacePage() {
       )}
 
       {needsImage && batch.length > 0 ? (
-        <Card>
-          <CardHeader
-            title="Batch"
-            hint={
-              batchProgress
-                ? `processing ${batchProgress.done}/${batchProgress.total}`
-                : `${batch.length} image${batch.length === 1 ? '' : 's'}`
-            }
-            action={
-              <label className="cursor-pointer text-[10.5px] text-accent underline decoration-accent/30 underline-offset-2">
-                Add images
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="sr-only"
-                  onChange={(event: ChangeEvent<HTMLInputElement>) => {
-                    void loadFiles(event.target.files, true)
-                    event.target.value = ''
-                  }}
-                />
-              </label>
-            }
-          />
-
-          <div className="space-y-1.5 px-3 pb-3">
-            {batch.map((entry) => {
-              const produced = batchResults[entry.id]
-              const included = selected.has(entry.id)
-              return (
-                <div
-                  key={entry.id}
-                  className={cn(
-                    'flex items-center gap-2 rounded-control border px-2 py-1.5 text-[11px] transition-colors',
-                    entry.id === activeId
-                      ? 'border-accent/40 bg-accent/5'
-                      : 'border-line/70 bg-surface-2/40',
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    checked={included}
-                    onChange={() => toggleSelected(entry.id)}
-                    aria-label={`Include ${entry.name}`}
-                    className="size-3.5 shrink-0 accent-[var(--accent)]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => selectEntry(entry)}
-                    aria-label={`Edit ${entry.name}`}
-                    className="size-9 shrink-0 overflow-hidden rounded-control border border-line bg-surface-2"
-                  >
-                    <img src={entry.source} alt="" className="size-full object-cover" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => selectEntry(entry)}
-                    className="min-w-0 flex-1 truncate text-start text-fg-muted transition-colors hover:text-fg"
-                    title={entry.name}
-                  >
-                    {entry.name}
-                  </button>
-                  <span className="shrink-0 text-[10px] text-fg-subtle tabular-nums">
-                    {entry.width} × {entry.height}
-                  </span>
-                  {produced ? (
-                    produced.error ? (
-                      <span role="status" className="max-w-40 text-[10px] text-danger" title={produced.error}>
-                        {produced.error}
-                      </span>
-                    ) : produced.dataUrl ? (
-                      <a
-                        href={produced.dataUrl}
-                        download={`${stripExtension(entry.name)}-axiom.${download.ext}`}
-                        aria-label={`Download ${entry.name}`}
-                        title="Download result"
-                        className="grid size-6 shrink-0 place-items-center rounded text-fg-subtle transition-colors hover:bg-surface-3 hover:text-fg"
-                      >
-                        <Download className="size-3" />
-                      </a>
-                    ) : (
-                      <span className="shrink-0 text-[10px] text-ok">
-                        {produced.palette?.length ?? 0} colours
-                      </span>
-                    )
-                  ) : null}
-                  <button
-                    type="button"
-                    aria-label={`Remove ${entry.name}`}
-                    title="Remove from batch"
-                    onClick={() => removeEntry(entry.id)}
-                    className="grid size-6 shrink-0 place-items-center rounded text-fg-subtle transition-colors hover:bg-danger/10 hover:text-danger"
-                  >
-                    <X className="size-3" />
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 border-t border-line px-3 py-2.5">
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => void applyBatch()}
-              disabled={batchBusy}
-            >
-              {batchBusy ? <Loader2 className="size-3.5 animate-spin" /> : null}
-              {mode === 'palette' ? 'Extract from selected' : 'Apply to selected'}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={downloadAll}
-              disabled={!Object.values(batchResults).some((entry) => entry.dataUrl)}
-            >
-              <Download className="size-3.5" />
-              Download all
-            </Button>
-            <span className="ms-auto text-[10.5px] text-fg-subtle">
-              {selected.size} of {batch.length} selected
-            </span>
-          </div>
-        </Card>
+        <ToolBatchPanel batch={batch} batchResults={batchResults} selected={selected} activeId={activeId}
+          batchProgress={batchProgress} busy={busy} batchBusy={batchBusy} paletteMode={mode === 'palette'}
+          onAdd={(files) => void loadFiles(files, true)} onUse={selectEntry} onRemove={removeEntry}
+          onToggle={toggleSelected} onApply={() => void applyBatch()} onDownloadAll={downloadAll} />
       ) : null}
 
       {needsImage && palette.length > 0 ? (

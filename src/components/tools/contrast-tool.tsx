@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react'
 import { ArrowLeftRight, Copy } from 'lucide-react'
 import { Button, Card, CardHeader, Input } from '@/components/ui'
 import { contrastRatio, contrastRating, normalizeHex, readableOn } from '@/lib/tools/contrast'
+import { PresetPanel } from './preset-panel'
+import { listPresets, removePreset, savePreset } from '@/lib/tools/tool-presets'
 import { cn } from '@/lib/utils'
 
 //=====> Contrast Tool <=====//
@@ -37,12 +39,21 @@ function ColorField({
         <Input
           value={draft}
           spellCheck={false}
+          aria-label={`${label} hex`}
           onChange={(event) => {
             setDraft(event.target.value)
-            const next = normalizeHex(event.target.value)
-            if (next) onChange(next)
+            const input = event.target.value
+            if (/^#?[0-9a-f]{6}$/i.test(input.trim())) {
+              const next = normalizeHex(input)
+              if (next) onChange(next)
+            }
           }}
-          onBlur={() => setDraft(value)}
+          onBlur={() => {
+            const next = normalizeHex(draft)
+            if (next) onChange(next)
+            setDraft(next ?? value)
+          }}
+          onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
           className="h-9 font-mono"
         />
       </div>
@@ -55,6 +66,7 @@ export function ContrastTool() {
   const [foreground, setForeground] = useState('#111827')
   const [background, setBackground] = useState('#f9fafb')
   const [copied, setCopied] = useState(false)
+  const [presets, setPresets] = useState(() => listPresets('contrast'))
 
   //===> Derive Ratio & Ratings <===//
   const ratio = contrastRatio(foreground, background)
@@ -73,11 +85,12 @@ export function ContrastTool() {
 
   async function copyCss() {
     try {
-      await navigator.clipboard?.writeText(
+      if (!navigator.clipboard) return
+      await navigator.clipboard.writeText(
         `color: ${foreground}; background-color: ${background};`,
       )
     } catch {
-      /* clipboard may be unavailable */
+      return
     }
     setCopied(true)
   }
@@ -85,7 +98,7 @@ export function ContrastTool() {
   return (
     <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
       <Card className="p-3.5">
-        <CardHeader title="Colours" hint="WCAG 2.1" />
+        <CardHeader title="Colours" hint="WCAG 2.2" />
         <div className="mt-3 space-y-3">
           <ColorField
             label="Text"
@@ -116,9 +129,17 @@ export function ContrastTool() {
             </Button>
           </div>
           <p className="text-[10.5px] leading-5 text-fg-subtle">
-            Contrast is measured for normal text at 4.5:1 (AA) and 7:1 (AAA). Large text and UI
-            components only need 3:1.
+            Normal text needs 4.5:1 for AA and 7:1 for AAA. Large text needs 3:1 for AA.
           </p>
+          <PresetPanel mode="contrast" presets={presets}
+            onSave={(name) => setPresets(savePreset('contrast', name, { foreground, background }))}
+            onRemove={({ id }) => setPresets(removePreset('contrast', id))}
+            onApply={({ values }) => {
+              const text = values.foreground && normalizeHex(values.foreground)
+              const fill = values.background && normalizeHex(values.background)
+              if (text) update(setForeground, text)
+              if (fill) update(setBackground, fill)
+            }} />
         </div>
       </Card>
 
@@ -133,7 +154,7 @@ export function ContrastTool() {
             <p className="mt-3 text-[13px] leading-6">
               The quick brown fox jumps over the lazy dog.
             </p>
-            <p className="mt-1 text-[11px] leading-5 opacity-80">
+            <p className="mt-1 text-[11px] leading-5">
               Small print matters too — labels, captions and helper text all need to stay legible.
             </p>
             <span
@@ -148,7 +169,7 @@ export function ContrastTool() {
         <Card className="p-3.5">
           <div className="flex items-baseline gap-2">
             <p className="text-[28px] leading-none font-semibold text-fg tabular-nums">
-              {ratio.toFixed(2)}
+              {(Math.floor(ratio * 100) / 100).toFixed(2)}
               <span className="text-[13px] font-normal text-fg-subtle">:1</span>
             </p>
             <span

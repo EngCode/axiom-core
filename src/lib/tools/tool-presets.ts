@@ -22,6 +22,8 @@ export interface ToolPresetValues {
   quality?: number
   tint?: string
   intensity?: number
+  foreground?: string
+  background?: string
 }
 
 export interface ToolPreset {
@@ -46,7 +48,8 @@ function readAll(): ToolPreset[] {
         typeof entry.id === 'string' &&
         typeof entry.name === 'string' &&
         typeof entry.tool === 'string' &&
-        typeof entry.values === 'object',
+        typeof entry.createdAt === 'string' &&
+        Boolean(entry.values) && typeof entry.values === 'object' && !Array.isArray(entry.values),
     )
   } catch {
     return []
