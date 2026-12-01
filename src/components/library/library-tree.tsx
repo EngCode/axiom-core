@@ -79,6 +79,7 @@ export function LibraryCategories({
       <div className="max-h-[560px] overflow-y-auto p-1.5">
         <button
           type="button"
+          aria-pressed={selection.kind === null}
           onClick={() => onSelect(ALL_MEDIA)}
           className={cn(
             'flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-[11px] transition-colors',
@@ -144,6 +145,7 @@ function KindBranch({
           <button
             type="button"
             onClick={onToggle}
+            aria-expanded={open}
             aria-label={open ? `Collapse ${kind.name}` : `Expand ${kind.name}`}
             className="grid size-4 shrink-0 place-items-center text-fg-subtle"
           >
@@ -154,6 +156,7 @@ function KindBranch({
         )}
         <button
           type="button"
+          aria-pressed={kindActive}
           onClick={() => onSelect({ kind: kind.key, category: null })}
           className="flex min-w-0 flex-1 items-center gap-1.5 text-start"
         >
@@ -172,6 +175,7 @@ function KindBranch({
               <div key={category.key}>
               <button
                 type="button"
+                aria-pressed={active}
                 onClick={() => onSelect({ kind: kind.key, category: category.key })}
                 className={cn(
                   'flex w-full items-center gap-1.5 rounded py-1 pe-1.5 ps-8 text-[10.5px] transition-colors',

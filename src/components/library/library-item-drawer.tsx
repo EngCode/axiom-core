@@ -2,12 +2,12 @@
  * ===> 01 - Item Drawer
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { ImagePlus, LoaderCircle, Save, X } from 'lucide-react'
 import { Button, Field, Input, Modal, Select } from '@/components/ui'
 import { pickMediaCover, removeMediaCover } from '@/lib/library/covers'
 import { loadLibraryItem, setLibraryCover, updateLibraryItem } from '@/lib/library/library-api'
-import type { LibraryCategoryCount, LibraryItemDetail } from '@/lib/library/library-types'
+import type { LibraryCategoryCount, LibraryItemDetail, LibraryOverview } from '@/lib/library/library-types'
 import { cn } from '@/lib/utils'
 import { PosterArt } from './library-tile'
 import { STATUS_OPTIONS, errorMessage, formatBytes } from '@/lib/library/library-display'
@@ -17,11 +17,13 @@ import { STATUS_OPTIONS, errorMessage, formatBytes } from '@/lib/library/library
 export function ItemDrawer({
   itemId,
   categories,
+  genres,
   onClose,
   onChanged,
 }: {
   itemId: string | null
   categories: LibraryCategoryCount[]
+  genres: LibraryOverview['genres']
   onClose: () => void
   onChanged: () => void
 }) {
@@ -34,6 +36,9 @@ export function ItemDrawer({
   const [draftNotes, setDraftNotes] = useState('')
   const [draftCategory, setDraftCategory] = useState('')
   const [draftGenre, setDraftGenre] = useState('')
+  const genreList = useId()
+  const categoryKey = categories.find(({ id }) => id === draftCategory)?.key
+  const genreSuggestions = genres.filter(({ kind, category }) => kind === detail?.item.kindKey && category === categoryKey)
 
   useEffect(() => {
     if (!itemId) {
@@ -285,7 +290,11 @@ export function ItemDrawer({
                   />
                 </Field>
                 <Field label="Genre">
-                  <Input value={draftGenre} onChange={(event) => setDraftGenre(event.target.value)} placeholder="Optional" maxLength={80} />
+                  <Input aria-label="Genre" list={genreList} value={draftGenre}
+                    onChange={(event) => setDraftGenre(event.target.value)} placeholder="Optional" maxLength={80} />
+                  <datalist id={genreList}>
+                    {genreSuggestions.map(({ name }) => <option key={name} value={name} />)}
+                  </datalist>
                 </Field>
                 <Field label="Category">
                   <Select

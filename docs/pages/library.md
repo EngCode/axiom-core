@@ -134,3 +134,15 @@ status, rating and notes editing are planned.
 - No incremental scan; a rebuild replaces the whole library index.
 - No status/rating/notes editing in the drawer yet.
 - Games are not grouped; executable detection still needs a safe rule.
+
+
+## Genres and scan artwork
+
+Select a title and edit its optional Genre field. Existing genre names for the category
+appear as suggestions. Titles with a genre appear beneath their existing category.
+The parent category continues to show every title, including ones without a genre.
+
+A rebuild fills missing posters from supported PNG, JPEG or WebP files. The scanner
+tries an image matching the media filename first, then named covers and other artwork
+inside that title's directory. Corrupt candidates are skipped. Saved posters and
+genres are restored when their titles are rebuilt.

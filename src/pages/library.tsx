@@ -373,6 +373,7 @@ export default function LibraryPage() {
       <ItemDrawer
         itemId={selectedItem}
         categories={overview?.categories ?? []}
+        genres={overview?.genres ?? []}
         onClose={() => setSelectedItem(null)}
         onChanged={() => {
           refreshGrid()
