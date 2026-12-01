@@ -49,6 +49,8 @@ An AI tool can use any HTTP client with a custom header:
 | GET | `/v1/issues/{id-or-key}` | one task |
 | PATCH | `/v1/issues/{id}` | partial update |
 | POST | `/v1/issues` | create a task |
+| GET, POST | `/v1/notes`, `/v1/documents` | list or create writing entries |
+| GET, PATCH, DELETE | `/v1/notes/{id}`, `/v1/documents/{id}` | read, update or delete one writing entry |
 | GET | `/v1/library/overview` | library totals, kinds, category counts, volumes, roots |
 | GET | `/v1/library/categories` | categories with `applies_to` and `byKind` counts |
 | GET | `/v1/library/roots` | registered scan roots |
@@ -64,8 +66,7 @@ To create a project, send a `name` and optionally `key`, `description`, `color`,
 and `targetDate` (YYYY-MM-DD). The API generates an available key when omitted. A duplicate
 explicit key returns `409`. The response includes the project ID for task and writing links.
 
-Task writes are pushed to the open app window, which reloads the workspace from SQLite. A task
-created or updated through the API appears in the UI without restarting Axiom Core.
+Project, task, note and document writes update the open app window without a restart.
 
 ```bash
 curl -X PATCH \
@@ -74,6 +75,14 @@ curl -X PATCH \
   -d '{"status":"done"}' \
   http://127.0.0.1:47615/v1/issues/<issue-id>
 ```
+
+## Notes and documents
+
+List entries across Personal or pass `?project=PROJECT_ID` to filter them. Create and patch accept
+`title`, `content`, `pinned`, `projectId`, `folderId` and `taskId`. Notes also accept `tags`
+and documents accept `parentId`. Use existing record IDs. Supply `null` to clear an association
+and omit fields to keep them unchanged. Deleting a document moves its immediate children to its
+parent or the top level. Content accepts up to 1 MB and can be plain text or Markdown.
 
 ## Library (read-only)
 

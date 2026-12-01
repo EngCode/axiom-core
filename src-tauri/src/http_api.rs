@@ -20,7 +20,7 @@ use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::data::models::LibraryQuery;
-use crate::data::{agent_api, api, db};
+use crate::data::{agent_api, api, db, writing_api};
 use crate::Db;
 use crate::library_db;
 
@@ -270,7 +270,7 @@ fn write_response(stream: &mut TcpStream, status: u16, body: Value) -> std::io::
         _ => "Error",
     };
     let response = format!(
-        "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: Authorization, Content-Type, X-Axiom-Token\r\nAccess-Control-Allow-Methods: GET, POST, PATCH, OPTIONS\r\nConnection: close\r\n\r\n{text}",
+        "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: Authorization, Content-Type, X-Axiom-Token\r\nAccess-Control-Allow-Methods: GET, POST, PATCH, DELETE, OPTIONS\r\nConnection: close\r\n\r\n{text}",
         text.len()
     );
     stream.write_all(response.as_bytes())?;
@@ -286,6 +286,12 @@ fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, Strin
         .0
         .lock()
         .map_err(|_| (500, "database lock".to_string()))?;
+
+    if let ["v1", collection, tail @ ..] = segments.as_slice() {
+        if let Some(kind) = writing_api::Kind::from_collection(collection) {
+            return writing_route(app, &mut connection, request, kind, tail);
+        }
+    }
 
     match (&request.method[..], segments.as_slice()) {
         //===> Health & Version <===//
@@ -467,6 +473,33 @@ fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, Strin
     }
 }
 
+fn writing_route(
+    app: &AppHandle, connection: &mut Connection, request: &Request,
+    kind: writing_api::Kind, tail: &[&str],
+) -> agent_api::ApiResult<(u16, Value)> {
+    let id = match tail {
+        [] => None,
+        [id] => Some(*id),
+        _ => return Err((404, "Writing route not found".into())),
+    };
+    let result = match (request.method.as_str(), id) {
+        ("GET", _) => {
+            let project = request.query.get("project").map(String::as_str);
+            return Ok((200, writing_api::read(connection, kind, id, project)?));
+        }
+        ("POST", None) | ("PATCH", Some(_)) => {
+            let patch = serde_json::from_str(&request.body)
+                .map_err(|error| (400, format!("invalid writing entry: {error}")))?;
+            let status = if id.is_some() { 200 } else { 201 };
+            (status, writing_api::save(connection, kind, id, patch)?)
+        }
+        ("DELETE", Some(id)) => (200, writing_api::delete(connection, kind, id)?),
+        _ => return Err((404, "Writing route not found".into())),
+    };
+    let _ = app.emit("axiom://state-changed", ());
+    Ok(result)
+}
+
 fn openapi() -> Value {
     json!({
         "openapi": "3.0.0",
@@ -480,6 +513,22 @@ fn openapi() -> Value {
                 "post": { "summary": "Create a project" }
             },
             "/v1/projects/{id}": { "get": { "summary": "Project with its issues" } },
+            "/v1/notes": {
+                "get": { "summary": "List notes, optionally filter by project ID" },
+                "post": { "summary": "Create a note" }
+            },
+            "/v1/notes/{id}": {
+                "get": { "summary": "Read a note" }, "patch": { "summary": "Update a note" },
+                "delete": { "summary": "Delete a note" }
+            },
+            "/v1/documents": {
+                "get": { "summary": "List documents, optionally filter by project ID" },
+                "post": { "summary": "Create a document" }
+            },
+            "/v1/documents/{id}": {
+                "get": { "summary": "Read a document" }, "patch": { "summary": "Update a document" },
+                "delete": { "summary": "Delete a document" }
+            },
             "/v1/issues": {
                 "get": { "summary": "List issues, filter with ?project=&status=" },
                 "post": { "summary": "Create an issue" }
