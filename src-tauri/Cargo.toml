@@ -28,6 +28,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rusqlite = { version = "0.41.0", features = ["bundled"] }
 rfd = "0.15"
+base64 = "0.23"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 
 [profile.dev.package.libsqlite3-sys]
 # cl.exe chokes on /Z7 for the bundled SQLite C file in some environments.

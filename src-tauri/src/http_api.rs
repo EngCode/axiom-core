@@ -12,7 +12,7 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
 use std::sync::Mutex;
 use std::thread;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -23,6 +23,8 @@ use crate::data::models::LibraryQuery;
 use crate::data::{agent_api, api, db, writing_api};
 use crate::Db;
 use crate::library_db;
+
+mod tool_api;
 
 pub const DEFAULT_PORT: u16 = 47615;
 
@@ -159,6 +161,8 @@ fn serve(app: AppHandle, config: ApiConfig) {
 }
 
 fn handle(mut stream: TcpStream, app: &AppHandle, token: &str) -> std::io::Result<()> {
+    stream.set_read_timeout(Some(Duration::from_secs(10)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(10)))?;
     let Some(request) = read_request(&mut stream) else {
         return write_response(&mut stream, 400, json!({ "error": "bad request" }));
     };
@@ -210,7 +214,7 @@ fn read_request(stream: &mut TcpStream) -> Option<Request> {
                 .position(|window| window == b"\r\n\r\n")?
                 + 4;
         }
-        if buffer.len() > 1_000_000 {
+        if buffer.len() > 64 * 1024 {
             return None;
         }
     };
@@ -232,14 +236,18 @@ fn read_request(stream: &mut TcpStream) -> Option<Request> {
         .get("content-length")
         .and_then(|value| value.parse::<usize>().ok())
         .unwrap_or(0);
+    if length > 12 * 1024 * 1024 {
+        return None;
+    }
     let mut body_bytes = buffer[header_end..].to_vec();
     while body_bytes.len() < length {
         let read = stream.read(&mut chunk).ok()?;
         if read == 0 {
-            break;
+            return None;
         }
         body_bytes.extend_from_slice(&chunk[..read]);
     }
+    body_bytes.truncate(length);
 
     let (path, query_string) = target.split_once('?').unwrap_or((&target, ""));
     let mut query = HashMap::new();
@@ -267,6 +275,8 @@ fn write_response(stream: &mut TcpStream, status: u16, body: Value) -> std::io::
         401 => "Unauthorized",
         404 => "Not Found",
         409 => "Conflict",
+        413 => "Payload Too Large",
+        503 => "Service Unavailable",
         _ => "Error",
     };
     let response = format!(
@@ -281,6 +291,11 @@ fn write_response(stream: &mut TcpStream, status: u16, body: Value) -> std::io::
 
 fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, String)> {
     let segments: Vec<&str> = request.path.trim_matches('/').split('/').collect();
+    match (request.method.as_str(), segments.as_slice()) {
+        ("GET", ["v1", "tools"]) => return Ok((200, tool_api::catalog())),
+        ("POST", ["v1", "tools", id]) => return Ok((200, tool_api::run(id, &request.body)?)),
+        _ => {}
+    }
     let db = app.state::<Db>();
     let mut connection = db
         .0
@@ -529,6 +544,8 @@ fn openapi() -> Value {
                 "get": { "summary": "Read a document" }, "patch": { "summary": "Update a document" },
                 "delete": { "summary": "Delete a document" }
             },
+            "/v1/tools": { "get": { "summary": "List the available mini tools and image limits" } },
+            "/v1/tools/{id}": { "post": { "summary": "Run resize, convert, tint, palette or contrast" } },
             "/v1/issues": {
                 "get": { "summary": "List issues, filter with ?project=&status=" },
                 "post": { "summary": "Create an issue" }

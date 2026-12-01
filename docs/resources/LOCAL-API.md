@@ -51,6 +51,8 @@ An AI tool can use any HTTP client with a custom header:
 | POST | `/v1/issues` | create a task |
 | GET, POST | `/v1/notes`, `/v1/documents` | list or create writing entries |
 | GET, PATCH, DELETE | `/v1/notes/{id}`, `/v1/documents/{id}` | read, update or delete one writing entry |
+| GET | `/v1/tools` | list mini tools and image limits |
+| POST | `/v1/tools/{id}` | run resize, convert, tint, palette or contrast |
 | GET | `/v1/library/overview` | library totals, kinds, category counts, volumes, roots |
 | GET | `/v1/library/categories` | categories with `applies_to` and `byKind` counts |
 | GET | `/v1/library/roots` | registered scan roots |
@@ -83,6 +85,20 @@ List entries across Personal or pass `?project=PROJECT_ID` to filter them. Creat
 and documents accept `parentId`. Use existing record IDs. Supply `null` to clear an association
 and omit fields to keep them unchanged. Deleting a document moves its immediate children to its
 parent or the top level. Content accepts up to 1 MB and can be plain text or Markdown.
+
+## Mini tools
+
+Tools process the supplied input in memory. Image tools accept `imageBase64` containing standard
+Base64 bytes for PNG, JPEG, or WebP. Limits are 8 MiB, 4,096 pixels per edge, and 8 megapixels.
+Image results contain `imageBase64`, `mimeType`, `width`, and `height`.
+
+| Tool | Extra fields or result |
+| --- | --- |
+| `resize` | `width`, `height`, or both. A single dimension preserves aspect ratio. Returns PNG. |
+| `convert` | `format` (`png`, `jpeg`, `webp`), optional JPEG `quality` (1–100). WebP is lossless. |
+| `tint` | Optional hex `color` and `intensity` (0–100). Returns PNG. |
+| `palette` | Returns `palette`, an array of up to ten hex colors. |
+| `contrast` | `foreground` and `background` hex colors. Returns ratio and WCAG ratings. |
 
 ## Library (read-only)
 
