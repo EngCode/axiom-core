@@ -1,0 +1,94 @@
+/**======> Reference By Comment <======
+ * ===> 01 - Project Overview Panels
+ */
+
+import { CheckCircle2 } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Card, CardHeader, EmptyState, Progress } from '@/components/ui'
+import { formatDate, localISODate, pluralize } from '@/lib/utils'
+import type { Status } from '@/lib/types'
+
+//=====> Project Overview Panels <=====//
+
+type ProjectTask = { status: Status; dueDate: string | null }
+
+export function ProjectStats({ tasks }: { tasks: readonly ProjectTask[] }) {
+  const open = tasks.filter(({ status }) => status !== 'done')
+  const done = tasks.length - open.length
+  const today = localISODate()
+  const overdue = open.filter(({ dueDate }) => dueDate && dueDate < today).length
+  const stats = [
+    { label: 'Open', value: open.length, hint: `${tasks.length} total` },
+    { label: 'In progress', value: open.filter(({ status }) => status === 'in_progress').length, hint: 'being worked on' },
+    { label: 'Done', value: done, hint: `${tasks.length ? Math.round(100 * done / tasks.length) : 0}% complete` },
+    { label: 'Overdue', value: overdue, hint: overdue ? 'needs attention' : 'nothing late' },
+  ]
+  return (
+    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      {stats.map(({ label, value, hint }) => (
+        <Card key={label} className="p-3.5">
+          <p className="text-[10px] font-medium tracking-[0.14em] text-fg-subtle uppercase">{label}</p>
+          <p className="mt-1 text-[20px] leading-none font-semibold tracking-[-0.02em] text-fg tabular-nums">{value}</p>
+          <p className="mt-1 text-[10.5px] text-fg-subtle">{hint}</p>
+        </Card>
+      ))}
+    </div>
+  )
+}
+
+export function ProjectOverviewPanels({ openCount, taskName, taskAction, emptyAction, rows, progressPanel, extra }: {
+  openCount: number
+  taskName: 'task' | 'issue'
+  taskAction: ReactNode
+  emptyAction?: ReactNode
+  rows: ReactNode
+  progressPanel: ReactNode
+  extra?: ReactNode
+}) {
+  return (
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <Card className="overflow-hidden">
+        <CardHeader title={`Open ${pluralize(2, taskName)}`} hint={`${openCount} ${pluralize(openCount, taskName)}`} action={taskAction} />
+        {openCount ? <div className="divide-y divide-line/60 border-t border-line">{rows}</div> : (
+          <EmptyState icon={<CheckCircle2 className="size-4" />} title="Nothing open"
+            description={`Every ${taskName} in this project is complete.`} action={emptyAction} />
+        )}
+      </Card>
+      <div className="space-y-4">
+        {progressPanel}
+        {extra}
+      </div>
+    </div>
+  )
+}
+
+export function ProjectProgressPanel({ done, total, statusLabel, color, targetDate, details = [] }: {
+  done: number
+  total: number
+  statusLabel?: string
+  color?: string
+  targetDate: string | null
+  details?: { label: string; value: ReactNode }[]
+}) {
+  const percent = total ? Math.round(done / total * 100) : 0
+  return (
+    <Card>
+      <CardHeader title="Progress" hint={statusLabel} />
+      <div className="space-y-3 px-4 pb-4">
+        <div className="flex items-baseline justify-between">
+          <span className="text-[24px] leading-none font-semibold tracking-[-0.02em] text-fg tabular-nums">{percent}%</span>
+          <span className="text-[10.5px] text-fg-subtle">{done}/{total} done</span>
+        </div>
+        <Progress value={percent} color={color} />
+        <dl className="space-y-1.5 text-[11.5px]">
+          {[{ label: 'Target', value: targetDate ? formatDate(targetDate, 'long') : 'No date' }, ...details].map(({ label, value }) => (
+            <div key={label} className="flex items-center justify-between gap-3">
+              <dt className="text-fg-subtle">{label}</dt>
+              <dd className="text-fg-muted">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </Card>
+  )
+}

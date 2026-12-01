@@ -4,9 +4,11 @@
 
 import { ArrowUpRight, Plus } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
+import { ProjectOverviewPanels, ProjectProgressPanel } from '@/components/projects/project-overview-panels'
+import { TaskCompletion, TaskRow, TaskTitle } from '@/components/tasks/task-row-controls'
 import { ProjectCard } from '@/components/projects/project-card'
 import { Button, Card } from '@/components/ui'
-import type { TeamData } from '@/lib/team/team-api'
+import type { TeamData, TeamProject, Task } from '@/lib/team/team-api'
 
 //=====> Team Project Overview <=====//
 
@@ -58,5 +60,31 @@ export function TeamProjectOverview({ projects, canWrite, onAddTask }: TeamProje
         </div>
       </section>
     </>
+  )
+}
+
+export function TeamProjectSummary({ project, tasks, openTask }: {
+  project: TeamProject
+  tasks: Task[]
+  openTask: (task: Task) => void
+}) {
+  const open = tasks.filter(({ status }) => status !== 'done')
+    .sort((left, right) => (left.dueDate ?? '9999').localeCompare(right.dueDate ?? '9999'))
+  return (
+    <ProjectOverviewPanels
+      openCount={open.length}
+      taskName="task"
+      taskAction={<Link to="?tab=tasks" className="text-[11px] text-fg-subtle hover:text-fg">All tasks</Link>}
+      progressPanel={<ProjectProgressPanel done={project.doneCount} total={project.taskCount}
+        targetDate={project.targetDate} details={[{ label: 'Created by', value: project.createdBy }]} />}
+      rows={open.slice(0, 6).map((task) => (
+        <TaskRow key={task.id}>
+          <TaskCompletion status={task.status} />
+          <span className="text-[11px] text-fg-subtle">{task.key}</span>
+          <TaskTitle title={task.title} done={false} onOpen={() => openTask(task)} />
+          {task.dueDate && <span className="text-[11px] text-fg-muted">{task.dueDate}</span>}
+        </TaskRow>
+      ))}
+    />
   )
 }

@@ -5,7 +5,7 @@
 
 //=====> Team API Models <=====//
 
-import type { Priority } from '@/lib/types'
+import type { ChecklistItem, HistoryEntry, Priority, Status, WorkflowStatus } from '@/lib/types'
 
 export type Role = 'admin' | 'member' | 'viewer'
 type Account = { id: string; name: string; email: string }
@@ -20,21 +20,39 @@ export type TeamProject = {
   taskCount: number
   doneCount: number
 }
-export type TaskStatus = 'todo' | 'in_progress' | 'done'
+export type TaskStatus = Status
 export type Task = {
   id: string
+  key: string
   projectId: string
   title: string
   description: string
   priority: Priority
   dueDate: string | null
   status: TaskStatus
+  workflowStatusId?: string | null
+  parentId?: string | null
+  checklist?: ChecklistItem[]
   assigneeId: string | null
   updatedBy: string
   revision: number
 }
+export type TeamMilestone = {
+  id: string
+  title: string
+  dueDate: string | null
+  status: 'open' | 'done'
+  revision: number
+  taskIds: string[]
+}
+export type TeamTaskDetails = {
+  comments: { id: string; author: string; at: string; body: string }[]
+  attachments: { id: string; name: string; size: number; at: string }[]
+  links: { id: string; kind: 'notes' | 'documents'; title: string }[]
+}
+export type TeamActivity = HistoryEntry & { actor: string }
 export type Member = Account & { role: Role }
-export type TeamData = { role: Role; projects: TeamProject[]; members: Member[]; taskProjectId: string | null; taskScope: 'project' | 'workspace' | null; tasks: Task[]; people: Pick<Account, 'id' | 'name'>[] }
+export type TeamData = { role: Role; workflowStatuses?: WorkflowStatus[]; projects: TeamProject[]; members: Member[]; taskProjectId: string | null; taskScope: 'project' | 'workspace' | null; tasks: Task[]; people: Pick<Account, 'id' | 'name'>[] }
 export type Session = { origin: string; token: string; account: Account; workspaces: Workspace[] }
 
 
@@ -80,9 +98,9 @@ export function rememberSession(session: { origin: string; token: string } | nul
   }
 }
 
-export async function callTeam<T>(
+async function requestTeam(
   origin: string, path: string, options: { token?: string; method?: string; body?: object; signal?: AbortSignal } = {},
-): Promise<T> {
+) {
   const { token, method, body, signal } = options
   const headers = new Headers()
   if (token) headers.set('Authorization', `Bearer ${token}`)
@@ -91,10 +109,31 @@ export async function callTeam<T>(
     headers, method, signal, credentials: 'omit', redirect: 'error',
     body: body ? JSON.stringify(body) : undefined,
   })
+  if (!response.ok) {
+    const data = await response.json().catch(() => null)
+    throw new TeamError(response.status, data?.error ?? 'The team server rejected the request')
+  }
+  return response
+}
+
+export async function callTeam<T>(origin: string, path: string, options?: Parameters<typeof requestTeam>[2]): Promise<T> {
+  const response = await requestTeam(origin, path, options)
   const data = await response.json().catch(() => null)
-  if (!response.ok) throw new TeamError(response.status, data?.error ?? 'The team server rejected the request')
   if (!data) throw new Error('This address did not return an Axiom Team response')
   return data as T
+}
+
+export async function downloadTeamFile(session: Session, path: string, name: string) {
+  const response = await requestTeam(session.origin, path, { token: session.token })
+  const url = URL.createObjectURL(await response.blob())
+  try {
+    const link = document.createElement('a')
+    link.href = url
+    link.download = name
+    link.click()
+  } finally {
+    window.setTimeout(() => URL.revokeObjectURL(url), 3000)
+  }
 }
 
 export function errorText(error: unknown) {

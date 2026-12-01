@@ -3,14 +3,15 @@
  */
 
 import { randomUUID } from 'node:crypto'
+import { inTeamTransaction } from './db.mjs'
 import { RequestError, dateField, json, readBody } from './http.mjs'
 
 //=====> Task Queries and Mutations <=====//
 
-export function createTaskHandlers(database, { membershipFor, projectFor, requireWriter }) {
+export function createTaskHandlers(database, { membershipFor, projectFor, requireWriter }, { activity, workflow }) {
   const taskProjection = `
-    SELECT t.id, t.project_id AS projectId, t.title, t.status, t.assignee_id AS assigneeId,
-      t.description, t.priority, t.due_date AS dueDate, a.name AS updatedBy, t.updated_at AS updatedAt, t.revision
+    SELECT t.id, 'TEAM-' || t.task_number AS key, t.project_id AS projectId, t.title, t.status, t.workflow_status_id AS workflowStatusId, t.assignee_id AS assigneeId,
+      t.description, t.priority, t.due_date AS dueDate, t.checklist, t.parent_id AS parentId, a.name AS updatedBy, t.updated_at AS updatedAt, t.revision
     FROM tasks t JOIN accounts a ON a.id = t.updated_by
   `
   const tasksFor = database.prepare(taskProjection + ' WHERE t.project_id = ? ORDER BY t.updated_at DESC, t.id')
@@ -19,12 +20,54 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
   `)
   const taskFor = database.prepare(taskProjection + ' WHERE t.project_id = ? AND t.id = ?')
 
-  function taskFields(body, workspace, current) {
+  const taskInWorkspace = database.prepare(taskProjection + `
+    JOIN projects p ON p.id = t.project_id WHERE p.workspace_id = ? AND t.id = ?
+  `)
+  const nextNumber = database.prepare('UPDATE team_task_counter SET value = value + 1 WHERE id = 1 RETURNING value')
+
+  function present(task) {
+    return task ? { ...task, checklist: JSON.parse(task.checklist) } : task
+  }
+
+  function checklistField(value) {
+    if (!Array.isArray(value) || value.length > 100 ||
+        value.some((item) => !item || typeof item.id !== 'string' || !/^[\w-]{1,80}$/.test(item.id) ||
+          typeof item.text !== 'string' || !item.text.trim() || item.text.length > 300 || typeof item.done !== 'boolean') ||
+        new Set(value.map(({ id }) => id)).size !== value.length) {
+      throw new RequestError(400, 'Use up to 100 checklist items with a unique ID and text')
+    }
+    return JSON.stringify(value.map(({ id, text, done }) => ({ id, text: text.trim(), done })))
+  }
+
+  function parentField(body, project, current) {
+    const parentId = body.parentId !== undefined ? body.parentId : current?.parentId ?? null
+    if (parentId === null) return null
+    if (typeof parentId !== 'string' || !taskFor.get(project, parentId)) {
+      throw new RequestError(400, 'Choose a parent task in this project')
+    }
+    const ancestors = database.prepare(`
+      WITH RECURSIVE lineage(id, parent_id) AS (
+        SELECT id, parent_id FROM tasks WHERE id = ?
+        UNION SELECT tasks.id, tasks.parent_id FROM tasks JOIN lineage ON tasks.id = lineage.parent_id
+      ) SELECT 1 FROM lineage WHERE id = ?
+    `)
+    if (current && ancestors.get(parentId, current.id)) throw new RequestError(400, 'A task cannot be its own ancestor')
+    return parentId
+  }
+
+  function taskFields(body, workspace, project, current) {
+    const workflowId = body.workflowStatusId === undefined
+      ? (body.status === current?.status ? current?.workflowStatusId ?? null : null)
+      : body.workflowStatusId
+    const definition = typeof workflowId === 'string' ? workflow.get.get(workspace, workflowId) : null
+    if (workflowId !== null && (!definition || definition.role !== body.status)) {
+      throw new RequestError(400, 'Choose a status in this workspace with the matching role')
+    }
     const { title, status, assigneeId } = body
     if (typeof title !== 'string' || !title.trim() || title.trim().length > 160) {
       throw new RequestError(400, 'Enter a task title of up to 160 characters')
     }
-    if (!['todo', 'in_progress', 'done'].includes(status)) throw new RequestError(400, 'Invalid task status')
+    if (!['backlog', 'todo', 'in_progress', 'done'].includes(status)) throw new RequestError(400, 'Invalid task status')
     if (assigneeId !== null && (typeof assigneeId !== 'string' || !membershipFor.get(workspace, assigneeId))) {
       throw new RequestError(400, 'Choose a current workspace member')
     }
@@ -35,45 +78,144 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
       throw new RequestError(400, 'Keep the task description to 20,000 characters or fewer')
     }
     if (!['urgent', 'high', 'medium', 'low', 'none'].includes(priority)) throw new RequestError(400, 'Invalid task priority')
-    return [title.trim(), status, assigneeId, description, priority, dateField(dueDate, 'Due date')]
+    return [title.trim(), status, assigneeId, description, priority, dateField(dueDate, 'Due date'), workflowId,
+      body.checklist === undefined ? current?.checklist ?? '[]' : checklistField(body.checklist),
+      parentField(body, project, current)]
+  }
+
+  function requireCurrentTask(workspace, project, id, revision) {
+    if (!Number.isSafeInteger(revision) || revision < 1) throw new RequestError(400, 'A task revision is required')
+    const current = taskInWorkspace.get(workspace, id)
+    if (!current) throw new RequestError(404, 'Task not found')
+    if (current.projectId !== project || current.revision !== revision) {
+      throw new RequestError(409, 'This task changed. Reload it before saving.')
+    }
+    return current
+  }
+
+  function recordTask(workspace, account, task, changes, otherProjectId = null) {
+    activity.record(workspace, {
+      projectId: task.projectId, otherProjectId, taskId: task.id,
+      subject: `${task.key} · ${task.title}`, changes,
+    }, account)
+  }
+
+  function describeUpdate(workspace, before, after) {
+    const changes = []
+    if (before.projectId !== after.projectId) changes.push('Task moved between projects')
+    if (before.status !== after.status || before.workflowStatusId !== after.workflowStatusId) {
+      const labels = { backlog: 'Backlog', todo: 'Todo', in_progress: 'In progress', done: 'Done' }
+      const label = (task) => (task.workflowStatusId && workflow.get.get(workspace, task.workflowStatusId)?.label) || labels[task.status]
+      changes.push(`Status changed from ${label(before)} to ${label(after)}`)
+    }
+    if (before.title !== after.title) changes.push(`Title changed from “${before.title}”`)
+    if (before.description !== after.description) changes.push('Description updated')
+    if (before.priority !== after.priority) changes.push(`Priority changed to ${after.priority}`)
+    if (before.dueDate !== after.dueDate) changes.push(after.dueDate ? `Due date set to ${after.dueDate}` : 'Due date cleared')
+    if (before.checklist !== after.checklist) changes.push('Checklist updated')
+    if (before.parentId !== after.parentId) changes.push(after.parentId ? 'Parent task changed' : 'Parent task cleared')
+    if (before.assigneeId !== after.assigneeId) changes.push(after.assigneeId ? 'Assignee changed' : 'Assignee cleared')
+    return changes
+  }
+
+  function createTask(workspace, project, account, body) {
+    const fields = taskFields(body, workspace, project)
+    const id = randomUUID()
+    return inTeamTransaction(database, () => {
+      database.prepare(`
+        INSERT INTO tasks (id, project_id, updated_by, updated_at, task_number,
+          title, status, assignee_id, description, priority, due_date, workflow_status_id, checklist, parent_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(id, project, account.id, new Date().toISOString(), nextNumber.get().value, ...fields)
+      const task = taskFor.get(project, id)
+      recordTask(workspace, account, task, ['Task created'])
+      return present(task)
+    })
+  }
+
+  function updateTask(workspace, project, task, account, body) {
+    return inTeamTransaction(database, () => {
+      const current = requireCurrentTask(workspace, project, task, body.revision)
+      const destination = body.projectId === undefined ? project : body.projectId
+      if (typeof destination !== 'string' || !projectFor.get(workspace, destination)) {
+        throw new RequestError(404, 'Destination project not found')
+      }
+      const moved = destination !== project
+      if (moved && database.prepare('SELECT 1 FROM tasks WHERE parent_id = ? LIMIT 1').get(task)) {
+        throw new RequestError(409, 'Unlink this task’s subtasks before moving it to another project')
+      }
+      const fields = taskFields(body, workspace, destination, current)
+      database.prepare(`
+        UPDATE tasks SET title = ?, status = ?, assignee_id = ?, description = ?, priority = ?, due_date = ?, workflow_status_id = ?, checklist = ?, parent_id = ?,
+          updated_by = ?, updated_at = ?, project_id = ?, revision = revision + 1
+        WHERE project_id = ? AND id = ? AND revision = ?
+      `).run(...fields, account.id, new Date().toISOString(), destination, project, task, body.revision)
+      if (moved) detachMilestones(task)
+      const updated = taskFor.get(destination, task)
+      recordTask(workspace, account, updated, describeUpdate(workspace, current, updated),
+        destination === project ? null : project)
+      return present(updated)
+    })
+  }
+
+  function detachMilestones(task) {
+    database.prepare(`
+      UPDATE team_milestones SET revision = revision + 1
+      WHERE id IN (SELECT milestone_id FROM team_milestone_tasks WHERE task_id = ?)
+    `).run(task)
+    database.prepare('DELETE FROM team_milestone_tasks WHERE task_id = ?').run(task)
+  }
+
+  function deleteTask(workspace, project, task, revision, account) {
+    inTeamTransaction(database, () => {
+      const current = requireCurrentTask(workspace, project, task, revision)
+      //===> Keep Shared Writing and Invalidate Stale Linked Drafts <===//
+      database.prepare(`
+        UPDATE writing_entries SET task_id = NULL, updated_at = ?, revision = revision + 1
+        WHERE workspace_id = ? AND task_id = ?
+      `).run(new Date().toISOString(), workspace, task)
+      database.prepare('UPDATE tasks SET parent_id = NULL, revision = revision + 1, updated_at = ?, updated_by = ? WHERE parent_id = ?')
+        .run(new Date().toISOString(), account.id, task)
+      detachMilestones(task)
+      recordTask(workspace, account, current, ['Task deleted'])
+      database.prepare('DELETE FROM tasks WHERE project_id = ? AND id = ? AND revision = ?').run(project, task, revision)
+    })
   }
 
   async function handle(request, response, pathname, account) {
     const method = request.method
+    const stableRoute = /^\/api\/team\/workspaces\/([\w-]+)\/tasks\/([\w-]+)$/.exec(pathname)
+    if (method === 'GET' && stableRoute) {
+      const [, workspace, task] = stableRoute
+      if (!membershipFor.get(workspace, account.id)) throw new RequestError(403, 'You do not have workspace access')
+      const current = taskInWorkspace.get(workspace, task)
+      if (!current) throw new RequestError(404, 'Task not found')
+      json(response, 200, present(current))
+      return true
+    }
+
     const taskRoute = /^\/api\/team\/workspaces\/([\w-]+)\/projects\/([\w-]+)\/tasks(?:\/([\w-]+))?$/.exec(pathname)
     if (!taskRoute) return false
     const [, workspace, project, task] = taskRoute
     requireWriter(workspace, account.id)
-    if (!projectFor.get(workspace, project)) throw new RequestError(404, 'Project not found')
-    if ((method === 'POST' && !task) || (method === 'PATCH' && task)) {
-      const body = await readBody(request, 130_000)
-      requireWriter(workspace, account.id)
-      const fields = taskFields(body, workspace, task && taskFor.get(project, task))
-      const timestamp = new Date().toISOString()
-      if (method === 'POST') {
-        const id = randomUUID()
-        database.prepare(`
-          INSERT INTO tasks (id, project_id, updated_by, updated_at, title, status, assignee_id, description, priority, due_date)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(id, project, account.id, timestamp, ...fields)
-        json(response, 201, taskFor.get(project, id))
-        return true
-      }
-      if (!Number.isSafeInteger(body.revision) || body.revision < 1) throw new RequestError(400, 'A task revision is required')
-      const { changes } = database.prepare(`
-        UPDATE tasks SET title = ?, status = ?, assignee_id = ?, description = ?, priority = ?, due_date = ?,
-          updated_by = ?, updated_at = ?, revision = revision + 1
-        WHERE project_id = ? AND id = ? AND revision = ?
-      `).run(...fields, account.id, timestamp, project, task, body.revision)
-      if (!changes) {
-        if (!taskFor.get(project, task)) throw new RequestError(404, 'Task not found')
-        throw new RequestError(409, 'This task changed. Reload it before saving.')
-      }
-      json(response, 200, taskFor.get(project, task))
-      return true
+    if (!((method === 'POST' && !task) || (task && ['PATCH', 'DELETE'].includes(method)))) {
+      throw new RequestError(404, 'Route not found')
     }
-    throw new RequestError(404, 'Route not found')
+    const body = await readBody(request, method === 'DELETE' ? 4096 : 260_000)
+    requireWriter(workspace, account.id)
+    if (!projectFor.get(workspace, project)) throw new RequestError(404, 'Project not found')
+    if (method === 'POST') json(response, 201, createTask(workspace, project, account, body))
+    if (method === 'PATCH') json(response, 200, updateTask(workspace, project, task, account, body))
+    if (method === 'DELETE') {
+      deleteTask(workspace, project, task, body.revision, account)
+      json(response, 200, { deleted: true })
+    }
+    return true
   }
 
-  return { tasksFor, tasksForWorkspace, handle }
+  return {
+    tasksFor: (project) => tasksFor.all(project).map(present),
+    tasksForWorkspace: (workspace) => tasksForWorkspace.all(workspace).map(present),
+    handle,
+  }
 }

@@ -12,6 +12,18 @@ import { passwordHash } from './session-handlers.mjs'
 
 //=====> Open Team Database <=====//
 
+export function inTeamTransaction(database, work) {
+  database.exec('BEGIN IMMEDIATE')
+  try {
+    const result = work()
+    database.exec('COMMIT')
+    return result
+  } catch (error) {
+    database.exec('ROLLBACK')
+    throw error
+  }
+}
+
 export function openTeamDatabase(dataDir) {
   mkdirSync(dataDir, { recursive: true })
   const database = new DatabaseSync(join(dataDir, 'team.db'))
@@ -32,6 +44,41 @@ function addMissingColumns(database, table, columns) {
   const existing = new Set(database.prepare(`PRAGMA table_info(${table})`).all().map(column => column.name))
   for (const [name, type] of Object.entries(columns)) {
     if (!existing.has(name)) database.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${type}`)
+  }
+}
+
+function taskTable(name) {
+  return `CREATE TABLE IF NOT EXISTS ${name} (
+    id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),
+    title TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('backlog', 'todo', 'in_progress', 'done')),
+    assignee_id TEXT REFERENCES accounts(id), updated_by TEXT NOT NULL REFERENCES accounts(id),
+    updated_at TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1,
+    description TEXT NOT NULL DEFAULT '', priority TEXT NOT NULL DEFAULT 'none', due_date TEXT,
+    task_number INTEGER, workflow_status_id TEXT, checklist TEXT NOT NULL DEFAULT '[]',
+    parent_id TEXT REFERENCES tasks(id) ON DELETE SET NULL
+  );`
+}
+
+//===> Upgrade the Pilot Status Constraint Without Rewriting Linked Records <===//
+function migrateTaskRoles(database) {
+  const table = database.prepare("SELECT sql FROM sqlite_schema WHERE name = 'tasks'").get()
+  if (table.sql.includes("'backlog'")) return
+  database.exec('PRAGMA foreign_keys = OFF')
+  try {
+    inTeamTransaction(database, () => {
+      database.exec(taskTable('tasks_with_backlog') + `
+        INSERT INTO tasks_with_backlog
+          (id, project_id, title, status, assignee_id, updated_by, updated_at, revision,
+           description, priority, due_date, task_number, workflow_status_id, checklist, parent_id)
+        SELECT id, project_id, title, status, assignee_id, updated_by, updated_at, revision,
+           description, priority, due_date, task_number, workflow_status_id, checklist, parent_id FROM tasks ORDER BY rowid;
+        DROP TABLE tasks;
+        ALTER TABLE tasks_with_backlog RENAME TO tasks;
+      `)
+      if (database.prepare('PRAGMA foreign_key_check').get()) throw new Error('Team task migration would break a record link')
+    })
+  } finally {
+    database.exec('PRAGMA foreign_keys = ON')
   }
 }
 
@@ -64,23 +111,68 @@ function migrate(database) {
     target_date: 'TEXT',
     revision: 'INTEGER NOT NULL DEFAULT 1',
   })
-  database.exec(`
-    CREATE TABLE IF NOT EXISTS tasks (
-      id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),
-      title TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('todo', 'in_progress', 'done')),
-      assignee_id TEXT REFERENCES accounts(id), updated_by TEXT NOT NULL REFERENCES accounts(id),
-      updated_at TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1
-    );
-    CREATE INDEX IF NOT EXISTS tasks_project ON tasks(project_id);
-  `)
+  database.exec(taskTable('tasks'))
 
   addMissingColumns(database, 'tasks', {
     description: "TEXT NOT NULL DEFAULT ''",
     priority: "TEXT NOT NULL DEFAULT 'none'",
     due_date: 'TEXT',
+    task_number: 'INTEGER',
+    workflow_status_id: 'TEXT',
+    checklist: "TEXT NOT NULL DEFAULT '[]'",
+    parent_id: 'TEXT REFERENCES tasks(id) ON DELETE SET NULL',
   })
 
+  migrateTaskRoles(database)
+
+  //===> Assign Stable Keys to Existing Tasks <===//
+  inTeamTransaction(database, () => database.exec(`
+    CREATE TABLE IF NOT EXISTS team_task_counter (id INTEGER PRIMARY KEY CHECK (id = 1), value INTEGER NOT NULL);
+    INSERT OR IGNORE INTO team_task_counter VALUES (1, 0);
+    WITH numbered AS (
+      SELECT id, ROW_NUMBER() OVER (ORDER BY rowid) + (SELECT value FROM team_task_counter) AS number
+      FROM tasks WHERE task_number IS NULL
+    )
+    UPDATE tasks SET task_number = numbered.number FROM numbered WHERE tasks.id = numbered.id;
+    UPDATE team_task_counter SET value = MAX(value, COALESCE((SELECT MAX(task_number) FROM tasks), 0));
+    CREATE UNIQUE INDEX IF NOT EXISTS tasks_key ON tasks(task_number);
+    CREATE INDEX IF NOT EXISTS tasks_project ON tasks(project_id);
+    CREATE INDEX IF NOT EXISTS tasks_parent ON tasks(parent_id);
+  `))
+
   database.exec(`
+    CREATE TABLE IF NOT EXISTS team_workflow_statuses (
+      id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+      label TEXT NOT NULL COLLATE NOCASE, role TEXT NOT NULL CHECK (role IN ('backlog', 'todo', 'in_progress', 'done')),
+      UNIQUE (workspace_id, label)
+    );
+    CREATE TABLE IF NOT EXISTS team_milestones (
+      id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),
+      title TEXT NOT NULL, due_date TEXT, status TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1
+    );
+    CREATE TABLE IF NOT EXISTS team_milestone_tasks (
+      milestone_id TEXT NOT NULL REFERENCES team_milestones(id) ON DELETE CASCADE,
+      task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, PRIMARY KEY (milestone_id, task_id)
+    );
+    CREATE INDEX IF NOT EXISTS team_milestone_tasks_task ON team_milestone_tasks(task_id);
+    CREATE TABLE IF NOT EXISTS team_task_comments (
+      id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      account_id TEXT NOT NULL REFERENCES accounts(id), body TEXT NOT NULL, at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS team_task_comments_task ON team_task_comments(task_id, at);
+    CREATE TABLE IF NOT EXISTS team_task_attachments (
+      id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      name TEXT NOT NULL, contents BLOB NOT NULL, at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS team_task_attachments_task ON team_task_attachments(task_id, at);
+    CREATE TABLE IF NOT EXISTS team_activity (
+      id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+      project_id TEXT NOT NULL, other_project_id TEXT, task_id TEXT,
+      subject TEXT NOT NULL, changes TEXT NOT NULL, actor TEXT NOT NULL, at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS team_activity_project ON team_activity(workspace_id, project_id, at);
+    CREATE INDEX IF NOT EXISTS team_activity_other_project ON team_activity(workspace_id, other_project_id, at);
+    CREATE INDEX IF NOT EXISTS team_activity_task ON team_activity(workspace_id, task_id, at);
     CREATE TABLE IF NOT EXISTS writing_folders (
       id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id),
       kind TEXT NOT NULL CHECK (kind IN ('notes', 'documents')), name TEXT NOT NULL,

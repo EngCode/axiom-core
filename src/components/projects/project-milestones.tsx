@@ -4,7 +4,8 @@
 
 import { CheckCircle2, Circle, Flag, Plus, Trash2, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Button, Card, EmptyState, IconButton, Input, Progress } from '@/components/ui'
+import { MilestoneCard } from './milestone-card'
+import { Button, Card, EmptyState, IconButton, Input } from '@/components/ui'
 import { useApp } from '@/lib/store'
 
 //=====> Personal Project Milestones <=====//
@@ -79,119 +80,87 @@ export function ProjectMilestones({ projectId }: { projectId: string }) {
         milestones.map((milestone) => {
           const linked = issues.filter((issue) => milestone.issueIds.includes(issue.id))
           const done = linked.filter((issue) => issue.status === 'done').length
-          const percent = linked.length === 0 ? 0 : Math.round((done / linked.length) * 100)
           const unlinked = issues.filter((issue) => !milestone.issueIds.includes(issue.id))
 
           return (
-            <Card key={milestone.id} className="p-4">
-              <div className="flex items-start gap-2.5">
-                <button
-                  type="button"
+            <MilestoneCard key={milestone.id} completed={done} total={linked.length}
+              statusControl={
+                <button type="button"
                   aria-label={milestone.status === 'done' ? 'Reopen milestone' : 'Complete milestone'}
                   onClick={() => toggleMilestone(milestone.id)}
                   className="mt-0.5 grid size-5 shrink-0 place-items-center rounded transition-colors hover:bg-surface-3"
                 >
                   {milestone.status === 'done' ? (
                     <CheckCircle2 className="size-[15px] text-accent" />
-                  ) : (
-                    <Circle className="size-[15px] text-fg-subtle" />
-                  )}
+                  ) : <Circle className="size-[15px] text-fg-subtle" />}
                 </button>
-
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className="flex items-start gap-2">
-                    <input
-                      value={milestone.title}
-                      onChange={(event) =>
-                        updateMilestone(milestone.id, { title: event.target.value })
-                      }
-                      aria-label="Milestone title"
-                      className={`min-w-0 flex-1 bg-transparent text-[13.5px] font-medium outline-none ${
-                        milestone.status === 'done'
-                          ? 'text-fg-subtle line-through decoration-fg-subtle/40'
-                          : 'text-fg'
-                      }`}
-                    />
-                    <IconButton
-                      label="Delete milestone"
-                      className="text-danger hover:bg-danger/10"
-                      onClick={() => removeMilestone(milestone.id, milestone.title)}
+              }
+              title={
+                <input value={milestone.title}
+                  onChange={(event) => updateMilestone(milestone.id, { title: event.target.value })}
+                  aria-label="Milestone title"
+                  className={`w-full bg-transparent outline-none ${milestone.status === 'done' ? 'text-fg-subtle line-through decoration-fg-subtle/40' : 'text-fg'}`}
+                />
+              }
+              actions={<IconButton label="Delete milestone" className="text-danger hover:bg-danger/10"
+                onClick={() => removeMilestone(milestone.id, milestone.title)}>
+                <Trash2 className="size-3.5" />
+              </IconButton>}
+              details={<label className="inline-flex items-center gap-1.5">
+                Due
+                <input type="date" value={milestone.dueDate ?? ''}
+                  onChange={(event) => updateMilestone(milestone.id, { dueDate: event.target.value || null })}
+                  className="h-6 rounded border border-line bg-surface-2 px-1 text-[10.5px] text-fg-muted outline-none"
+                />
+              </label>}
+            >
+              {milestone.description && <p className="text-[11px] leading-5 text-fg-muted">{milestone.description}</p>}
+              {linked.length > 0 ? (
+                <div className="flex flex-wrap gap-1">
+                  {linked.map((issue) => (
+                    <span
+                      key={issue.id}
+                      className="inline-flex items-center gap-1 rounded border border-line bg-surface-2 px-1.5 py-0.5 text-[10px] text-fg-muted"
                     >
-                      <Trash2 className="size-3.5" />
-                    </IconButton>
-                  </div>
-
-                  {milestone.description ? (
-                    <p className="text-[11px] leading-5 text-fg-muted">{milestone.description}</p>
-                  ) : null}
-
-                  <div className="flex flex-wrap items-center gap-2 text-[10.5px] text-fg-subtle">
-                    <label className="inline-flex items-center gap-1.5">
-                      Due
-                      <input
-                        type="date"
-                        value={milestone.dueDate ?? ''}
-                        onChange={(event) =>
-                          updateMilestone(milestone.id, { dueDate: event.target.value || null })
+                      <span className="font-mono text-[9.5px] text-fg-subtle">{issue.key}</span>
+                      <button
+                        type="button"
+                        aria-label={`Unlink ${issue.key}`}
+                        onClick={() =>
+                          updateMilestone(milestone.id, {
+                            issueIds: milestone.issueIds.filter((id) => id !== issue.id),
+                          })
                         }
-                        className="h-6 rounded border border-line bg-surface-2 px-1 text-[10.5px] text-fg-muted outline-none"
-                      />
-                    </label>
-                    <span>
-                      {done}/{linked.length} issues · {percent}%
+                        className="text-fg-subtle transition-colors hover:text-danger"
+                      >
+                        <X className="size-2.5" />
+                      </button>
                     </span>
-                  </div>
-
-                  <Progress value={percent} />
-
-                  {linked.length > 0 ? (
-                    <div className="flex flex-wrap gap-1">
-                      {linked.map((issue) => (
-                        <span
-                          key={issue.id}
-                          className="inline-flex items-center gap-1 rounded border border-line bg-surface-2 px-1.5 py-0.5 text-[10px] text-fg-muted"
-                        >
-                          <span className="font-mono text-[9.5px] text-fg-subtle">{issue.key}</span>
-                          <button
-                            type="button"
-                            aria-label={`Unlink ${issue.key}`}
-                            onClick={() =>
-                              updateMilestone(milestone.id, {
-                                issueIds: milestone.issueIds.filter((id) => id !== issue.id),
-                              })
-                            }
-                            className="text-fg-subtle transition-colors hover:text-danger"
-                          >
-                            <X className="size-2.5" />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  ) : null}
-
-                  {unlinked.length > 0 ? (
-                    <select
-                      value=""
-                      onChange={(event) => {
-                        if (!event.target.value) return
-                        updateMilestone(milestone.id, {
-                          issueIds: [...milestone.issueIds, event.target.value],
-                        })
-                      }}
-                      aria-label="Link issue to milestone"
-                      className="h-7 max-w-[240px] rounded-control border border-line bg-surface-2 px-1.5 text-[10.5px] text-fg-muted outline-none"
-                    >
-                      <option value="">Link an issue…</option>
-                      {unlinked.map((issue) => (
-                        <option key={issue.id} value={issue.id}>
-                          {issue.key} · {issue.title}
-                        </option>
-                      ))}
-                    </select>
-                  ) : null}
+                  ))}
                 </div>
-              </div>
-            </Card>
+              ) : null}
+
+              {unlinked.length > 0 ? (
+                <select
+                  value=""
+                  onChange={(event) => {
+                    if (!event.target.value) return
+                    updateMilestone(milestone.id, {
+                      issueIds: [...milestone.issueIds, event.target.value],
+                    })
+                  }}
+                  aria-label="Link issue to milestone"
+                  className="h-7 max-w-[240px] rounded-control border border-line bg-surface-2 px-1.5 text-[10.5px] text-fg-muted outline-none"
+                >
+                  <option value="">Link an issue…</option>
+                  {unlinked.map((issue) => (
+                    <option key={issue.id} value={issue.id}>
+                      {issue.key} · {issue.title}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+            </MilestoneCard>
           )
         })
       )}

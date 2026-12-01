@@ -133,3 +133,17 @@ Environment overrides (development / sandboxing only):
   release binary runs from `src-tauri/target/release/`.
 - No sync, auth or export; all state is local.
 - Single-window architecture: a second window always shares the same state and database.
+
+
+## Shared Personal and Team presentation
+
+The task editor, checklist, status manager, board, project overview panels, section
+navigation, milestone card, and activity timeline render from typed props. Shared
+components own their markup and use semantic theme tokens. Workspace code supplies
+records, available actions, and capabilities.
+
+Personal uses the local store and native persistence. It allows tasks without projects
+and edits milestones locally. Team requires a project and adds an assignee, server-side
+permissions, revision conflicts, shared files, and comments. Team forwards supported
+actions to its service and renders a read-only task for Viewers. Shared editor fields
+receive the same draft values and change callbacks in either workspace.

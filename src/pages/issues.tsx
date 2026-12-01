@@ -5,19 +5,18 @@
  */
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { ListChecks, Plus, Search, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { ListChecks, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 
 import { TaskBoard, TaskBoardSortPicker } from '@/components/tasks/task-board'
+import { WorkflowStatusDialog } from '@/components/tasks/workflow-status-dialog'
 import { IssueList } from '@/components/issues/issue-list'
 import { StatusIcon } from '@/components/issues/issue-bits'
 import {
   Button,
   Card,
   EmptyState,
-  Field,
   Input,
-  Modal,
   PageHeader,
   Select,
 } from '@/components/ui'
@@ -41,8 +40,7 @@ export default function IssuesPage() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
   const [query, setQuery] = useState('')
-  const [editingStatus, setEditingStatus] = useState<WorkflowStatus | null>(null)
-  const [confirmRemove, setConfirmRemove] = useState(false)
+  const [manageStatuses, setManageStatuses] = useState(false)
   const statuses: WorkflowStatus[] = [
     ...STATUS_ORDER.map((role) => ({ id: role, role, label: STATUS_META[role].label })),
     ...(state.workflowStatuses ?? []),
@@ -96,13 +94,6 @@ export default function IssuesPage() {
     updateIssue(issueId, { status: destination.role }, destination.id === destination.role ? null : destination.id)
   }
 
-  const storedStatus = state.workflowStatuses?.find((status) => status.id === editingStatus?.id)
-
-  function closeStatusManager() {
-    setEditingStatus(null)
-    setConfirmRemove(false)
-  }
-
   function addIssue(status?: Status, workflowStatusId?: string) {
     openIssueDialog({
       status,
@@ -123,7 +114,7 @@ export default function IssuesPage() {
         }
         actions={
           <>
-            <Button variant="secondary" size="sm" onClick={() => setEditingStatus({ id: '', label: '', role: 'in_progress' })}>
+            <Button variant="secondary" size="sm" onClick={() => setManageStatuses(true)}>
               <ListChecks className="size-3.5" />
               Manage statuses
             </Button>
@@ -251,71 +242,17 @@ export default function IssuesPage() {
           </p>
         </div>
       )}
-      <Modal open={editingStatus !== null} label="Manage task statuses" onClose={closeStatusManager}>
-        {editingStatus && (
-          <form onSubmit={(event) => {
-            event.preventDefault()
-            const label = editingStatus.label.trim()
-            if (confirmRemove || !label || statuses.some((status) => status.id !== editingStatus.id && status.label.toLowerCase() === label.toLowerCase())) return
-            saveWorkflowStatus({ ...editingStatus, label, id: editingStatus.id || uid() })
-            closeStatusManager()
-          }}>
-            <div className="space-y-3 px-5 pt-5 pb-4">
-              <h2 className="text-[15px] font-semibold text-fg">Manage statuses</h2>
-              <Field label="Custom status">
-                <Select aria-label="Status to edit" value={editingStatus.id} onChange={(event) => {
-                  const definition = state.workflowStatuses?.find((status) => status.id === event.target.value)
-                  setEditingStatus(definition ?? { id: '', label: '', role: 'in_progress' })
-                  setConfirmRemove(false)
-                }}>
-                  <option value="">Add status</option>
-                  {state.workflowStatuses?.map((status) => <option key={status.id} value={status.id}>{status.label}</option>)}
-                </Select>
-              </Field>
-              <Field label="Name">
-                <Input aria-label="Status name" required value={editingStatus.label} onChange={(event) => setEditingStatus({ ...editingStatus, label: event.target.value })} />
-              </Field>
-              <Field label="Workflow role">
-                <Select aria-label="Workflow role" disabled={Boolean(storedStatus)} value={editingStatus.role} onChange={(event) => setEditingStatus({ ...editingStatus, role: event.target.value as Status })}>
-                  {STATUS_ORDER.map((role) => <option key={role} value={role}>{STATUS_META[role].label}</option>)}
-                </Select>
-              </Field>
-              {confirmRemove && storedStatus && (
-                <p role="status" className="rounded-control border border-danger/25 bg-danger/10 p-2.5 text-[12px] text-fg">
-                  Remove {storedStatus.label}? Its tasks will move to {STATUS_META[storedStatus.role].label} and keep their completion state.
-                </p>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-2/50 px-4 py-3">
-              {storedStatus && (
-                <Button
-                  size="sm"
-                  variant="danger"
-                  className="me-auto"
-                  onClick={() => {
-                    if (!confirmRemove) {
-                      setConfirmRemove(true)
-                      return
-                    }
-                    removeWorkflowStatus(storedStatus.id)
-                    if (statusFilter === storedStatus.id) setStatusFilter('all')
-                    closeStatusManager()
-                  }}
-                >
-                  <Trash2 className="size-3.5" />
-                  {confirmRemove ? 'Confirm removal' : 'Remove status'}
-                </Button>
-              )}
-              <Button size="sm" variant="ghost" onClick={confirmRemove ? () => setConfirmRemove(false) : closeStatusManager}>
-                Cancel
-              </Button>
-              <Button type="submit" size="sm" variant="primary" disabled={confirmRemove || !editingStatus.label.trim() || statuses.some((status) => status.id !== editingStatus.id && status.label.toLowerCase() === editingStatus.label.trim().toLowerCase())}>
-                Save status
-              </Button>
-            </div>
-          </form>
-        )}
-      </Modal>
+      {manageStatuses && <WorkflowStatusDialog customStatuses={state.workflowStatuses ?? []} roles={STATUS_ORDER}
+        onSave={(status) => {
+          saveWorkflowStatus({ ...status, id: status.id || uid() })
+          return true
+        }}
+        onRemove={(id) => {
+          removeWorkflowStatus(id)
+          if (statusFilter === id) setStatusFilter('all')
+          return true
+        }}
+        onClose={() => setManageStatuses(false)} />}
     </div>
   )
 }

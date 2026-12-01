@@ -5,6 +5,10 @@ import { fileURLToPath } from 'node:url'
 import { openTeamDatabase } from './db.mjs'
 import { RequestError, json } from './http.mjs'
 import { createSessionHandlers } from './session-handlers.mjs'
+import { createTaskDetailsHandler } from './task-details-handlers.mjs'
+import { createMilestoneHandler } from './milestone-handlers.mjs'
+import { createActivity } from './activity.mjs'
+import { createWorkflow } from './workflow-handlers.mjs'
 import { createTaskHandlers } from './task-handlers.mjs'
 import { createWritingHandler } from './writing-handlers.mjs'
 import { createWorkspaceAccess, createWorkspaceHandler } from './workspace-handlers.mjs'
@@ -26,9 +30,13 @@ const allowedHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`])
 
 const access = createWorkspaceAccess(database)
 const sessions = createSessionHandlers(database)
-const tasks = createTaskHandlers(database, access)
+const activity = createActivity(database, access)
+const handleTaskDetails = createTaskDetailsHandler(database, access, activity)
+const handleMilestone = createMilestoneHandler(database, access, activity)
+const workflow = createWorkflow(database, access, activity)
+const tasks = createTaskHandlers(database, access, { activity, workflow })
 const handleWriting = createWritingHandler(database, access)
-const handleWorkspace = createWorkspaceHandler(database, access, tasks)
+const handleWorkspace = createWorkspaceHandler(database, access, tasks, { activity, workflow })
 
 async function api(request, response, pathname, searchParams) {
   if (request.method === 'POST' && pathname === '/api/team/sessions') {
@@ -37,6 +45,10 @@ async function api(request, response, pathname, searchParams) {
 
   const identity = sessions.authenticate(request)
   if (sessions.handle(request, response, pathname, identity)) return
+  if (activity.handle(request, response, pathname, identity.account)) return
+  if (await handleTaskDetails(request, response, pathname, identity.account)) return
+  if (await handleMilestone(request, response, pathname, identity.account)) return
+  if (await workflow.handle(request, response, pathname, identity.account)) return
   if (await tasks.handle(request, response, pathname, identity.account)) return
   if (await handleWriting(request, response, pathname, identity.account)) return
   return handleWorkspace(request, response, pathname, searchParams, identity.account)

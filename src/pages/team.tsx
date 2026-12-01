@@ -8,11 +8,16 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, LogOut, Plus, Users } from 'lucide-react'
 
+import { ProjectStats } from '@/components/projects/project-overview-panels'
+import { ProjectSectionNav } from '@/components/projects/project-section-nav'
 import { AppShell } from '@/components/app-shell'
 import { TeamMembersDialog } from '@/components/team/team-members-dialog'
 import { TeamProjectDialog } from '@/components/team/team-project-dialog'
+import { WorkflowStatusDialog } from '@/components/tasks/workflow-status-dialog'
 import { TeamTaskDialog } from '@/components/team/team-task-dialog'
-import { TeamProjectOverview } from '@/components/team/team-project-overview'
+import { TeamMilestones } from '@/components/team/team-milestones'
+import { TeamActivityPanel } from '@/components/team/team-activity'
+import { TeamProjectOverview, TeamProjectSummary } from '@/components/team/team-project-overview'
 import { TeamWriting } from '@/components/team/team-writing'
 import { TeamTaskFilters, TeamTaskView } from '@/components/team/team-task-view'
 import { Button, Card, Field, Input, PageHeader, Select } from '@/components/ui'
@@ -22,11 +27,18 @@ import { sanitizeSharedRichText } from '@/lib/rich-text'
 import { formatDate } from '@/lib/utils'
 import { isTauri } from '@/lib/tauri'
 
-import { ROLES } from '@/lib/team/team-workflow'
+import { ROLES, TEAM_STATUS_ORDER, teamColumnId, teamColumns } from '@/lib/team/team-workflow'
 import { PILOT_ORIGIN, savedSession, type Task, type TaskStatus } from '@/lib/team/team-api'
 import { useTeamWorkspace, type TeamTaskDraft } from '@/lib/team/use-team-workspace'
 
 //=====> Team Workspace Page <=====//
+
+const PROJECT_SECTIONS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'tasks', label: 'Tasks' },
+  { id: 'milestones', label: 'Milestones' },
+  { id: 'activity', label: 'Activity' },
+]
 
 export default function TeamPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -40,10 +52,13 @@ export default function TeamPage() {
   const projectOverview = !projectId && !taskView && !writingKind
   const writingTitle = writingKind === 'notes' ? 'Notes' : 'Documents'
   const legacyProjectId = location.pathname === '/team' ? searchParams.get('project') : null
+  const requestedSection = searchParams.get('tab')
+  const section = PROJECT_SECTIONS.find(({ id }) => id === requestedSection)?.id ?? 'tasks'
   const boardView = searchParams.get('view') !== 'list'
   const [taskQuery, setTaskQuery] = useState('')
   const [boardSort, setBoardSort] = useState<TaskBoardSort>('task-order')
-  const [taskFilter, setTaskFilter] = useState<TaskStatus | 'all'>('all')
+  const [taskFilter, setTaskFilter] = useState('all')
+  const [manageStatuses, setManageStatuses] = useState(false)
   const [projectFilter, setProjectFilter] = useState('all')
   const [server, setServer] = useState(() => savedSession()?.origin ?? (isTauri() || import.meta.env.DEV ? PILOT_ORIGIN : window.location.origin))
   const [projectDialog, setProjectDialog] = useState<'new' | 'edit' | null>(null)
@@ -55,13 +70,16 @@ export default function TeamPage() {
   const { session, restoring, workspace, data, pending, error, refreshError, clearError, accessLost } = team
   const project = data?.projects.find((entry) => entry.id === projectId)
   const canWrite = !!data && data.role !== 'viewer'
+  const projectTasksActive = section === 'tasks'
   const boardReady = !!project && data?.taskProjectId === project.id
 
+  const columns = teamColumns(data)
+  const activeFilter = columns.some(({ id }) => id === taskFilter) ? taskFilter : 'all'
   const workspaceTasksReady = taskView && data?.taskScope === 'workspace'
   const taskList = (boardReady || workspaceTasksReady ? data?.tasks ?? [] : []).filter((task) =>
-    (taskFilter === 'all' || task.status === taskFilter) &&
+    (activeFilter === 'all' || teamColumnId(task) === activeFilter) &&
     (!taskView || projectFilter === 'all' || task.projectId === projectFilter) &&
-    task.title.toLowerCase().includes(taskQuery.trim().toLowerCase())
+    [task.key, task.title].some((value) => value?.toLowerCase().includes(taskQuery.trim().toLowerCase()))
   )
 
   useEffect(() => {
@@ -103,17 +121,17 @@ export default function TeamPage() {
     navigate(id ? `/team/projects/${encodeURIComponent(id)}` : '/team')
   }
 
-  function openTask(task?: Task, status: TaskStatus = 'todo', fromProject?: string) {
+  function openTask(task?: Task, status: TaskStatus = 'todo', fromProject?: string, workflowStatusId?: string | null) {
     clearError()
     setTaskDraft(task
-      ? { ...task, description: sanitizeSharedRichText(task.description ?? ''), priority: task.priority ?? 'none', dueDate: task.dueDate ?? null }
-      : { projectId: fromProject ?? project?.id ?? (projectFilter !== 'all' ? projectFilter : data?.projects[0]?.id ?? ''), title: '', description: '', priority: 'none', dueDate: null, status, assigneeId: null })
+      ? { ...task, sourceProjectId: task.projectId, description: sanitizeSharedRichText(task.description ?? ''), priority: task.priority ?? 'none', dueDate: task.dueDate ?? null }
+      : { projectId: fromProject ?? project?.id ?? (projectFilter !== 'all' ? projectFilter : data?.projects[0]?.id ?? ''), title: '', description: '', priority: 'none', dueDate: null, status, workflowStatusId, assigneeId: null })
   }
 
-  function moveTask(task: Task, status: TaskStatus) {
+  function moveTask(task: Task, status: TaskStatus, workflowStatusId?: string | null) {
     if (!canWrite || pending) return
     const { id, projectId, title, assigneeId, revision, description, priority, dueDate } = task
-    void team.saveTask({ id, projectId, title, assigneeId, revision, description, priority, dueDate, status })
+    void team.saveTask({ id, projectId, title, assigneeId, revision, description, priority, dueDate, status, workflowStatusId })
   }
 
   return (
@@ -137,6 +155,11 @@ export default function TeamPage() {
           'Connect to your team and work on shared projects.'}
         actions={session && (
           <>
+            {data?.role === 'admin' && !writingKind && (
+              <Button size="sm" variant="secondary" onClick={() => { clearError(); setManageStatuses(true) }}>
+                Manage statuses
+              </Button>
+            )}
             {data?.role === 'admin' && projectOverview && (
               <Button size="sm" onClick={() => { clearError(); setMembersOpen(true) }}>
                 <Users className="size-3.5" /> Members
@@ -211,20 +234,55 @@ export default function TeamPage() {
           {data && projectOverview && (
             <TeamProjectOverview projects={data.projects} canWrite={canWrite} onAddTask={(id) => openTask(undefined, 'todo', id)} />
           )}
-          {data && (boardReady || workspaceTasksReady) && (
-            <TeamTaskFilters projects={data.projects} boardReady={boardReady} boardView={boardView}
-              workspaceTasksReady={workspaceTasksReady} taskQuery={taskQuery} taskFilter={taskFilter} projectFilter={projectFilter}
+          {data && ((boardReady && projectTasksActive) || workspaceTasksReady) && (
+            <TeamTaskFilters projects={data.projects} columns={columns} boardReady={boardReady} boardView={boardView}
+              workspaceTasksReady={workspaceTasksReady} taskQuery={taskQuery} taskFilter={activeFilter} projectFilter={projectFilter}
               boardSort={boardSort} setTaskQuery={setTaskQuery} setTaskFilter={setTaskFilter}
               setProjectFilter={setProjectFilter} setBoardSort={setBoardSort}
-              onViewChange={(isBoard) => setSearchParams(isBoard ? {} : { view: 'list' })} />
+              onViewChange={(isBoard) => {
+                const params = new URLSearchParams(searchParams)
+                if (isBoard) params.delete('view')
+                else params.set('view', 'list')
+                setSearchParams(params)
+              }} />
           )}
           {taskView && !workspaceTasksReady && !refreshError && <p role="status" className="text-sm text-fg-muted">Loading team tasks…</p>}
           {data && projectId && !project && <Card className="p-4 text-sm text-fg-muted">This project is unavailable in the selected workspace.</Card>}
+          {project && boardReady && data && <ProjectStats tasks={data.tasks} />}
+          {project && (
+            <ProjectSectionNav sections={PROJECT_SECTIONS} current={section} href={(id) => {
+              const params = new URLSearchParams(searchParams)
+              params.set('tab', id)
+              return { search: params.toString() }
+            }} />
+          )}
+          {project && boardReady && data && workspace && section === 'overview' && (
+            <TeamProjectSummary project={project} tasks={data.tasks} openTask={openTask} />
+          )}
+          {project && boardReady && data && workspace && section === 'milestones' && (
+            <TeamMilestones key={project.id} session={session} workspaceId={workspace.id}
+              projectId={project.id} tasks={data.tasks} canWrite={canWrite} />
+          )}
+          {project && workspace && section === 'activity'  && (
+            <Card className="px-4 py-2">
+              <TeamActivityPanel key={project.id} session={session} workspaceId={workspace.id} kind="projects" id={project.id} />
+            </Card>
+          )}
           {project && !boardReady && !refreshError && <p role="status" className="text-sm text-fg-muted">Loading project board…</p>}
-          {data && (boardReady || workspaceTasksReady) && (
+          {data && ((boardReady && projectTasksActive) || workspaceTasksReady) && (
             <TeamTaskView data={data} boardView={boardReady && boardView} workspaceTasksReady={workspaceTasksReady}
-              taskList={taskList} taskFilter={taskFilter} boardSort={boardSort} canWrite={canWrite}
-              openTask={openTask} moveTask={moveTask} addTaskInStatus={(status) => openTask(undefined, status)} />
+              taskList={taskList} taskFilter={activeFilter} boardSort={boardSort} canWrite={canWrite}
+              openTask={openTask} moveTask={moveTask} addTaskInStatus={(status, id) => openTask(undefined, status, undefined, id)} />
+          )}
+          {data?.role === 'admin' && manageStatuses && (
+            <WorkflowStatusDialog customStatuses={data.workflowStatuses ?? []} roles={TEAM_STATUS_ORDER}
+              maxLabelLength={40} pending={pending} error={error} onSave={team.saveWorkflow}
+              onRemove={async (id) => {
+                const removed = await team.removeWorkflow(id)
+                if (removed && taskFilter === id) setTaskFilter('all')
+                return removed
+              }}
+              onClose={() => { setManageStatuses(false); clearError() }} />
           )}
           {data?.role === 'admin' && membersOpen && (
             <TeamMembersDialog key={workspace?.id} members={data.members} accountId={session.account.id} pending={pending}
@@ -235,9 +293,13 @@ export default function TeamPage() {
               pending={pending} error={error} onSave={team.saveProject}
               onClose={() => { setProjectDialog(null); clearError() }} />
           )}
-          {data && taskDraft && (
-            <TeamTaskDialog canWrite={canWrite} data={data} hasProject={!!project} taskDraft={taskDraft} setTaskDraft={setTaskDraft}
-              pending={pending} error={error} onSave={team.saveTask} onReload={openTask}
+          {data && workspace && taskDraft && (
+            <TeamTaskDialog key={taskDraft.id ?? 'new'} canWrite={canWrite} data={data} session={session} workspaceId={workspace.id} hasProject={!!project} taskDraft={taskDraft} setTaskDraft={setTaskDraft}
+              pending={pending} error={error} onSave={team.saveTask} onDelete={team.deleteTask} onOpenTask={openTask}
+              onReload={async (id) => {
+                const latest = await team.loadTask(id)
+                if (latest) openTask(latest)
+              }}
               onClose={() => { setTaskDraft(null); clearError() }} />
           )}
         </>
