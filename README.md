@@ -57,7 +57,7 @@ between computers.
 Use Axiom Core **v0.3.0 or later** for the expanded Personal Local API. Agents can read projects
 and tasks, create projects, create or update tasks, manage notes and documents, run the mini tools,
 and read the Library. Keep Axiom running on the same computer as the agent and enable the API in
-**User → Local API**.
+**User → Local API**. Axiom Core 0.3.1 adds discovery and assignment of custom task board columns.
 
 ### Install the Codex skill
 
