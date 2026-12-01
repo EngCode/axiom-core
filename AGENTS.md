@@ -42,3 +42,5 @@ Test browser and desktop behavior when it differs. Use a separately identified d
 Keep one current desktop QA artifact in `release/`. Replace the previous QA build after verifying the new one. Keep historical release installers in `release/archived-local-installers/`.
 
 When the task includes use of active Axiom, update the corresponding `AXI` issue through the documented Local API and verify its status. Record the actual check and keep acceptance-dependent issues open until accepted. Report what changed, what was verified and any remaining work. Link to the relevant files instead of pasting their full contents unless asked.
+
+When moving an issue to Testing QA, leave a short What to test comment with the entry point, steps, and expected result. Use a What to test block in the issue description when the tracker has no comments.
