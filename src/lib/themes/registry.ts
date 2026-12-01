@@ -14,7 +14,7 @@ export interface ThemeDefinition {
   swatch: [string, string, string]
 }
 
-export type ThemeId = 'classic' | 'paper' | 'terminal'
+export type ThemeId = 'classic'
 
 export const THEMES: ThemeDefinition[] = [
   {
@@ -23,20 +23,6 @@ export const THEMES: ThemeDefinition[] = [
     description: 'Crimson on near-black. The original interface.',
     mode: 'dark',
     swatch: ['#07080a', '#f5253f', '#edeef3'],
-  },
-  {
-    id: 'paper',
-    name: 'Paper',
-    description: 'Warm paper, serif headings, rust accent.',
-    mode: 'light',
-    swatch: ['#f4eee3', '#a5482c', '#211d18'],
-  },
-  {
-    id: 'terminal',
-    name: 'Terminal',
-    description: 'Phosphor green, monospace, square edges.',
-    mode: 'dark',
-    swatch: ['#050806', '#4ff08a', '#d8f7de'],
   },
 ]
 
@@ -48,16 +34,12 @@ export function isThemeId(value: unknown): value is ThemeId {
   return typeof value === 'string' && THEMES.some((theme) => theme.id === value)
 }
 
-/** Accepts legacy ids from earlier builds (dark, light, orbit, axiom, graphite). */
+/** Retired and unrecognized theme IDs fall back to the default. */
 export function normalizeTheme(value: unknown): ThemeId {
-  if (value === 'dark' || value === 'orbit' || value === 'axiom' || value === 'graphite') {
-    return 'classic'
-  }
-  if (value === 'light') return 'paper'
   return isThemeId(value) ? value : DEFAULT_THEME
 }
 
-/** `?theme=terminal` previews a theme without touching the picker. */
+/** Previews a registered theme without changing the saved choice. */
 export function previewThemeFromUrl(): ThemeId | null {
   if (typeof window === 'undefined') return null
   const value = new URLSearchParams(window.location.search).get('theme')

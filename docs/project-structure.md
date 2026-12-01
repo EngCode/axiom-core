@@ -15,7 +15,7 @@ axiom-core/
 ├── src/                       the React application
 │   ├── main.tsx               entry: main window or quick-capture window
 │   ├── App.tsx                providers, routes, global overlays
-│   ├── index.css              design tokens, themes, base styles, motion
+│   ├── index.css              semantic tokens, base styles, motion
 │   │
 │   ├── pages/                 one file per route
 │   │   ├── dashboard.tsx      /
@@ -60,7 +60,7 @@ axiom-core/
 │       ├── meta.ts            status/priority/project vocabularies
 │       ├── derive.ts          stats, focus scoring, progress, week series
 │       ├── utils.ts           dates, due labels, formatting, `cn()`
-│       ├── themes.ts          theme registry and legacy mapping
+│       ├── themes/            theme registry and saved preference fallback
 │       ├── store.tsx          useApp context, intent methods, provider
 │       ├── ui.tsx             overlay state and global shortcuts
 │       ├── docs.ts            markdown library, sections, link resolution
@@ -117,7 +117,7 @@ axiom-core/
 | Change how Personal tasks are created/updated | `src/lib/store.tsx` for intent methods and `src/lib/personal/personal-reducer.ts` for transitions |
 | Change derived numbers (counts, focus, progress) | `src/lib/derive.ts` |
 | Add a field to tasks, notes or projects | `src/lib/types.ts` → reducer → `src-tauri/src/data/models.rs` → SQLite migration in `db.rs` |
-| Add a theme | `src/index.css` + `src/lib/themes.ts` |
+| Add a theme | `src/styles/themes/` + `src/lib/themes/registry.ts` |
 | Add an OS feature (tray, hotkey, notification, file access) | `src-tauri/src/lib.rs`, then a command and a bridge in `src/lib/` |
 | Change the database schema | `src-tauri/src/data/db.rs`: add a migration step, bump `PRAGMA user_version` |
 | Document a page or feature | `docs/pages/` or `docs/features/`, then link it from `docs/README.md` |

@@ -12,14 +12,7 @@ footer, the top-bar avatar, the command palette and the Tools page.
 
 ### Themes
 
-Three cards show the shipped themes with a colour swatch and description. Clicking a card applies
-the theme immediately:
-
-| Theme | Character |
-| --- | --- |
-| **Classic** | crimson on near-black, the default |
-| **Paper** | warm paper, serif headings, rust accent |
-| **Terminal** | phosphor green, monospace, square edges |
+Classic is the current theme. Older Paper and Terminal choices open in Classic.
 
 Theme details live in [themes.md](../features/themes.md).
 

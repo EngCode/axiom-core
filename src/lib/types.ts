@@ -4,7 +4,7 @@
  * ===> 03 - Input Contracts
  */
 
-import type { ThemeId } from './themes'
+import type { ThemeId } from './themes/registry'
 
 export type Theme = ThemeId
 

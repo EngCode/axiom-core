@@ -6,7 +6,7 @@
 import { normalizeAppearance, previewBackgroundFromUrl } from '@/lib/appearance'
 import { APP_VERSION, LEGACY_STORAGE_KEY, STORAGE_KEY, createSeedState } from './data'
 import { normalizeIdentity } from '@/lib/identity'
-import { normalizeTheme, previewThemeFromUrl } from '@/lib/themes'
+import { normalizeTheme, previewThemeFromUrl } from '@/lib/themes/registry'
 import type { AppState } from '@/lib/types'
 
 //=====> Startup Cache <=====//

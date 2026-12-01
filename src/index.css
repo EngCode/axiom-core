@@ -1,4 +1,5 @@
 @import 'tailwindcss' source(none);
+@import './styles/themes/classic.css';
 
 /* Only scan the app source — prose in docs/ should not generate utilities. */
 @source './';
@@ -42,111 +43,6 @@
   --shadow-lg: 0 24px 60px -12px rgb(0 0 0 / 0.45);
 }
 
-/* Themes: every theme sets the same semantic tokens. Components never use raw colours. */
-:root,
-[data-theme='classic'] {
-  color-scheme: dark;
-  --theme-sans-font: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --theme-display-font: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --theme-radius-card: 12px;
-  --theme-radius-control: 8px;
-
-  --canvas: #07080a;
-  --surface: #0e0f12;
-  --surface-2: #16171c;
-  --surface-3: #1e2027;
-  --line: #23252d;
-  --line-strong: #343741;
-  --fg: #edeef3;
-  --fg-muted: #a1a4b2;
-  --fg-subtle: #7b8090;
-  --accent: #ff3b52;
-  --accent-strong: #cf1230;
-  --accent-soft: #2b0810;
-  --accent-fg: #fff6f7;
-  --ok: #3ecf8e;
-  --ok-soft: #0f2a20;
-  --warn: #f0b429;
-  --warn-soft: #2a2313;
-  --danger: #fb7185;
-  --danger-strong: #b3122a;
-  --danger-soft: #2b1419;
-  --info: #60a5fa;
-}
-
-[data-theme='paper'] {
-  color-scheme: light;
-  --theme-sans-font: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --theme-display-font: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
-  --theme-radius-card: 6px;
-  --theme-radius-control: 4px;
-
-  --canvas: #f4eee3;
-  --surface: #fbf7ee;
-  --surface-2: #f2ebdd;
-  --surface-3: #e8decb;
-  --line: #e3d8c5;
-  --line-strong: #cdbfa7;
-  --fg: #211d18;
-  --fg-muted: #6b6154;
-  --fg-subtle: #6f6458;
-  --accent: #a5482c;
-  --accent-strong: #8f3a22;
-  --accent-soft: #f4e2d4;
-  --accent-fg: #fff8f3;
-  --ok: #3f7d4e;
-  --ok-soft: #e6f0e2;
-  --warn: #a5681a;
-  --warn-soft: #f7ecd4;
-  --danger: #a8322f;
-  --danger-strong: #8f2a26;
-  --danger-soft: #f6ded8;
-  --info: #2f5f8f;
-}
-
-[data-theme='terminal'] {
-  color-scheme: dark;
-  --theme-sans-font: 'JetBrains Mono', 'Cascadia Mono', ui-monospace, 'SF Mono', Consolas, monospace;
-  --theme-display-font: 'JetBrains Mono', 'Cascadia Mono', ui-monospace, 'SF Mono', Consolas, monospace;
-  --theme-radius-card: 3px;
-  --theme-radius-control: 2px;
-
-  --canvas: #050806;
-  --surface: #080d09;
-  --surface-2: #0d140f;
-  --surface-3: #131d15;
-  --line: #1d2c21;
-  --line-strong: #2c4634;
-  --fg: #d8f7de;
-  --fg-muted: #8fb79a;
-  --fg-subtle: #6f927c;
-  --accent: #4ff08a;
-  --accent-strong: #4ff08a;
-  --accent-soft: #0b2a17;
-  --accent-fg: #041408;
-  --ok: #4ff08a;
-  --ok-soft: #0b2a17;
-  --warn: #ffc66d;
-  --warn-soft: #2a2110;
-  --danger: #ff7d7d;
-  --danger-strong: #a33232;
-  --danger-soft: #2a1414;
-  --info: #6fd3ff;
-}
-
-/* Terminal gets a very faint phosphor scanline; it never intercepts input. */
-[data-theme='terminal'] body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    to bottom,
-    color-mix(in oklab, var(--accent) 3%, transparent) 0 1px,
-    transparent 1px 3px
-  );
-}
 @layer base {
   * {
     border-color: var(--line);
