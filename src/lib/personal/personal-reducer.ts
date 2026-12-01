@@ -5,6 +5,7 @@
 
 import { normalizeAppearance, normalizeBackground } from '@/lib/appearance'
 import { normalizeIdentity } from '@/lib/identity'
+import { recordWorkspaceHistory } from './workspace-history'
 import { loadPersonalState } from './personal-snapshot'
 import type {
   AppState,
@@ -89,6 +90,10 @@ function moveBefore<T extends { id: string }>(items: T[], id: string, beforeId: 
   return [...rest.slice(0, target), moved, ...rest.slice(target)]
 }
 export function personalReducer(state: AppState, action: PersonalAction): AppState {
+  return recordWorkspaceHistory(state, reducePersonalState(state, action), action)
+}
+
+function reducePersonalState(state: AppState, action: PersonalAction): AppState {
   switch (action.type) {
     case 'issue/add': {
       const next = state.counters.issue + 1
@@ -272,6 +277,9 @@ export function personalReducer(state: AppState, action: PersonalAction): AppSta
           ? {
               ...candidate,
               status: nextStatus,
+              completedAt: nextStatus === issue.status
+                ? candidate.completedAt
+                : nextStatus === 'done' ? new Date().toISOString() : null,
               updatedAt:
                 nextStatus === issue.status ? candidate.updatedAt : new Date().toISOString(),
             }

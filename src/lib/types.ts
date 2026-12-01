@@ -4,7 +4,7 @@
  * ===> 03 - Input Contracts
  */
 
-import type { ThemeId } from './themes'
+import type { ThemeId } from './themes/registry'
 
 export type Theme = ThemeId
 
@@ -67,6 +67,16 @@ export interface ActivityEntry {
   kind: 'issue' | 'note' | 'project'
   message: string
   at: string
+}
+
+export interface HistoryEntry {
+  id: string
+  at: string
+  projectIds: string[]
+  taskId: string | null
+  subject: string
+  changes: string[]
+  source: 'desktop' | 'local-api'
 }
 
 export type ProjectDeleteMode = 'inbox' | 'move' | 'delete'
@@ -166,6 +176,7 @@ export interface AppState {
   folders: FolderRecord[]
   noteFolders: Record<string, string>
   activity: ActivityEntry[]
+  history: HistoryEntry[]
   counters: {
     issue: number
   }

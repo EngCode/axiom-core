@@ -21,8 +21,8 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::data::models::LibraryQuery;
 use crate::data::{agent_api, api, db, writing_api};
-use crate::Db;
 use crate::library_db;
+use crate::Db;
 
 mod tool_api;
 
@@ -53,7 +53,9 @@ pub struct ApiStatus {
 
 fn meta(connection: &Connection, key: &str) -> Option<String> {
     connection
-        .query_row("SELECT value FROM meta WHERE key = ?1", [key], |row| row.get(0))
+        .query_row("SELECT value FROM meta WHERE key = ?1", [key], |row| {
+            row.get(0)
+        })
         .optional()
         .ok()
         .flatten()
@@ -82,14 +84,20 @@ pub fn ensure_config(connection: &Connection) -> ApiConfig {
     let port = meta(connection, "api.port")
         .and_then(|value| value.parse::<u16>().ok())
         .unwrap_or(DEFAULT_PORT);
-    let token = meta(connection, "api.token").filter(|value| !value.is_empty()).unwrap_or_else(|| {
-        let token = new_token();
-        set_meta(connection, "api.token", &token);
-        token
-    });
+    let token = meta(connection, "api.token")
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| {
+            let token = new_token();
+            set_meta(connection, "api.token", &token);
+            token
+        });
     set_meta(connection, "api.enabled", if enabled { "1" } else { "0" });
     set_meta(connection, "api.port", &port.to_string());
-    ApiConfig { enabled, port, token }
+    ApiConfig {
+        enabled,
+        port,
+        token,
+    }
 }
 
 pub fn status(connection: &Connection) -> ApiStatus {
@@ -114,7 +122,11 @@ pub fn save_config(connection: &Connection, config: &ApiConfig) -> Result<ApiSta
     if config.token.trim().len() < 8 {
         return Err("The API token must be at least 8 characters.".to_string());
     }
-    set_meta(connection, "api.enabled", if config.enabled { "1" } else { "0" });
+    set_meta(
+        connection,
+        "api.enabled",
+        if config.enabled { "1" } else { "0" },
+    );
     set_meta(connection, "api.port", &config.port.to_string());
     set_meta(connection, "api.token", config.token.trim());
     Ok(status(connection))
@@ -179,7 +191,11 @@ fn handle(mut stream: TcpStream, app: &AppHandle, token: &str) -> std::io::Resul
             .get("authorization")
             .map(|value| value == &format!("Bearer {token}"))
             .unwrap_or(false)
-            || request.headers.get("x-axiom-token").map(|value| value == token).unwrap_or(false);
+            || request
+                .headers
+                .get("x-axiom-token")
+                .map(|value| value == token)
+                .unwrap_or(false);
         if !authorized {
             return write_response(&mut stream, 401, json!({ "error": "invalid token" }));
         }
@@ -209,10 +225,7 @@ fn read_request(stream: &mut TcpStream) -> Option<Request> {
         }
         buffer.extend_from_slice(&chunk[..read]);
         if buffer.windows(4).any(|window| window == b"\r\n\r\n") {
-            break buffer
-                .windows(4)
-                .position(|window| window == b"\r\n\r\n")?
-                + 4;
+            break buffer.windows(4).position(|window| window == b"\r\n\r\n")? + 4;
         }
         if buffer.len() > 64 * 1024 {
             return None;
@@ -228,7 +241,9 @@ fn read_request(stream: &mut TcpStream) -> Option<Request> {
 
     let mut headers = HashMap::new();
     for line in lines {
-        let Some((name, value)) = line.split_once(':') else { continue };
+        let Some((name, value)) = line.split_once(':') else {
+            continue;
+        };
         headers.insert(name.trim().to_lowercase(), value.trim().to_string());
     }
 
@@ -266,7 +281,8 @@ fn read_request(stream: &mut TcpStream) -> Option<Request> {
 }
 
 fn write_response(stream: &mut TcpStream, status: u16, body: Value) -> std::io::Result<()> {
-    let text = serde_json::to_string(&body).unwrap_or_else(|_| "{\"error\":\"serialization\"}".to_string());
+    let text = serde_json::to_string(&body)
+        .unwrap_or_else(|_| "{\"error\":\"serialization\"}".to_string());
     let reason = match status {
         200 => "OK",
         201 => "Created",
@@ -297,10 +313,9 @@ fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, Strin
         _ => {}
     }
     let db = app.state::<Db>();
-    let mut connection = db
-        .0
-        .lock()
-        .map_err(|_| (500, "database lock".to_string()))?;
+    let mut connection =
+        db.0.lock()
+            .map_err(|_| (500, "database lock".to_string()))?;
 
     if let ["v1", collection, tail @ ..] = segments.as_slice() {
         if let Some(kind) = writing_api::Kind::from_collection(collection) {
@@ -324,7 +339,10 @@ fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, Strin
             let state = db::load_state(&connection)
                 .map_err(|error| (500, error.to_string()))?
                 .ok_or((404, "workspace is not initialized".to_string()))?;
-            Ok((200, serde_json::to_value(state).map_err(|error| (500, error.to_string()))?))
+            Ok((
+                200,
+                serde_json::to_value(state).map_err(|error| (500, error.to_string()))?,
+            ))
         }
 
         //===> Projects <===//
@@ -347,25 +365,32 @@ fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, Strin
                 .ok_or((404, "workspace is not initialized".to_string()))?;
             let project = state
                 .projects
-                .into_iter()
+                .iter()
                 .find(|project| project.id == *id)
                 .ok_or((404, "project not found".to_string()))?;
             let issues: Vec<_> = state
                 .issues
-                .into_iter()
+                .iter()
                 .filter(|issue| issue.project_id.as_deref() == Some(*id))
+                .map(|issue| issue_response(issue, &state))
                 .collect();
             Ok((200, json!({ "project": project, "issues": issues })))
         }
 
         //===> Issues <===//
+        ("GET", ["v1", "workflow-statuses"]) => {
+            let state = db::load_state(&connection)
+                .map_err(|error| (500, error.to_string()))?
+                .ok_or((404, "workspace is not initialized".to_string()))?;
+            Ok((200, json!(state.workflow_statuses)))
+        }
         ("GET", ["v1", "issues"]) => {
             let state = db::load_state(&connection)
                 .map_err(|error| (500, error.to_string()))?
                 .ok_or((404, "workspace is not initialized".to_string()))?;
             let issues: Vec<_> = state
                 .issues
-                .into_iter()
+                .iter()
                 .filter(|issue| {
                     request
                         .query
@@ -380,6 +405,16 @@ fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, Strin
                         .map(|status| &issue.status == status)
                         .unwrap_or(true)
                 })
+                .filter(|issue| {
+                    request.query.get("workflowStatusId").is_none_or(|id| {
+                        state
+                            .issue_extras
+                            .get(&issue.id)
+                            .and_then(|extras| extras.workflow_status_id.as_ref())
+                            == Some(id)
+                    })
+                })
+                .map(|issue| issue_response(issue, &state))
                 .collect();
             Ok((200, json!(issues)))
         }
@@ -389,10 +424,10 @@ fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, Strin
                 .ok_or((404, "workspace is not initialized".to_string()))?;
             let issue = state
                 .issues
-                .into_iter()
+                .iter()
                 .find(|issue| issue.id == *id || issue.key == *id)
                 .ok_or((404, "issue not found".to_string()))?;
-            Ok((200, json!(issue)))
+            Ok((200, issue_response(issue, &state)))
         }
         ("PATCH", ["v1", "issues", id]) => {
             let patch: api::IssuePatch = serde_json::from_str(&request.body)
@@ -401,7 +436,7 @@ fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, Strin
                 .map_err(|error| (400, error.to_string()))?
                 .ok_or((404, "issue not found".to_string()))?;
             let _ = app.emit("axiom://state-changed", ());
-            Ok((200, json!(issue)))
+            Ok((200, saved_issue_response(&connection, &issue)?))
         }
         ("POST", ["v1", "issues"]) => {
             let draft: api::IssueDraft = serde_json::from_str(&request.body)
@@ -409,7 +444,7 @@ fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, Strin
             let issue = api::create_issue(&mut connection, &draft)
                 .map_err(|error| (400, error.to_string()))?;
             let _ = app.emit("axiom://state-changed", ());
-            Ok((201, json!(issue)))
+            Ok((201, saved_issue_response(&connection, &issue)?))
         }
 
         //===> Library (read-only) <===//
@@ -484,13 +519,19 @@ fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, Strin
         //===> Machine Description <===//
         ("GET", ["v1", "openapi.json"]) => Ok((200, openapi())),
         ("GET", ["v1"]) | ("GET", []) => Ok((200, openapi())),
-        _ => Err((404, format!("no route for {} {}", request.method, request.path))),
+        _ => Err((
+            404,
+            format!("no route for {} {}", request.method, request.path),
+        )),
     }
 }
 
 fn writing_route(
-    app: &AppHandle, connection: &mut Connection, request: &Request,
-    kind: writing_api::Kind, tail: &[&str],
+    app: &AppHandle,
+    connection: &mut Connection,
+    request: &Request,
+    kind: writing_api::Kind,
+    tail: &[&str],
 ) -> agent_api::ApiResult<(u16, Value)> {
     let id = match tail {
         [] => None,
@@ -513,6 +554,28 @@ fn writing_route(
     };
     let _ = app.emit("axiom://state-changed", ());
     Ok(result)
+}
+
+fn issue_response(
+    issue: &crate::data::models::Issue,
+    state: &crate::data::models::AppState,
+) -> Value {
+    let mut response = json!(issue);
+    response["workflowStatusId"] = json!(state
+        .issue_extras
+        .get(&issue.id)
+        .and_then(|extras| extras.workflow_status_id.as_deref()));
+    response
+}
+
+fn saved_issue_response(
+    connection: &rusqlite::Connection,
+    issue: &crate::data::models::Issue,
+) -> Result<Value, (u16, String)> {
+    let state = db::load_state(connection)
+        .map_err(|error| (500, error.to_string()))?
+        .ok_or((404, "workspace is not initialized".into()))?;
+    Ok(issue_response(issue, &state))
 }
 
 fn openapi() -> Value {
@@ -546,13 +609,14 @@ fn openapi() -> Value {
             },
             "/v1/tools": { "get": { "summary": "List the available mini tools and image limits" } },
             "/v1/tools/{id}": { "post": { "summary": "Run resize, convert, tint, palette or contrast" } },
+            "/v1/workflow-statuses": { "get": { "summary": "List custom issue workflow statuses" } },
             "/v1/issues": {
-                "get": { "summary": "List issues, filter with ?project=&status=" },
+                "get": { "summary": "List issues, filter with ?project=&status=&workflowStatusId=" },
                 "post": { "summary": "Create an issue" }
             },
             "/v1/issues/{id}": {
-                "get": { "summary": "Read an issue by id or key" },
-                "patch": { "summary": "Update an issue" }
+                "get": { "summary": "Read an issue by ID or key including its workflowStatusId" },
+                "patch": { "summary": "Update an issue by ID or key, including custom status assignment" }
             },
             "/v1/library/overview": { "get": { "summary": "Library counts, categories, volumes and roots" } },
             "/v1/library/categories": { "get": { "summary": "List media categories" } },

@@ -5,6 +5,7 @@
 import { Archive, ArchiveRestore, ArrowLeft, ListTodo, Pencil, Plus } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
+import { ActivityTimeline } from '@/components/activity/activity-timeline'
 import { ProjectDialog } from '@/components/projects/project-dialog'
 import { Button, Card, EmptyState, PageHeader } from '@/components/ui'
 import { PROJECT_STATUS_META } from '@/lib/meta'
@@ -23,6 +24,7 @@ const TABS = [
   { id: 'issues', label: 'Issues' },
   { id: 'milestones', label: 'Milestones' },
   { id: 'documents', label: 'Documents' },
+  { id: 'history', label: 'Activity' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
@@ -140,6 +142,18 @@ export default function ProjectDetailPage() {
       {tab === 'issues' ? <ProjectIssues projectId={project.id} /> : null}
       {tab === 'milestones' ? <ProjectMilestones projectId={project.id} /> : null}
       {tab === 'documents' ? <ProjectDocuments projectId={project.id} /> : null}
+
+      {tab === 'history' ? (
+        <Card>
+          <div className="px-4 py-2">
+            <ActivityTimeline
+              key={project.id}
+              entries={state.history.filter((entry) => entry.projectIds.includes(project.id))}
+              showSubject
+            />
+          </div>
+        </Card>
+      ) : null}
 
       <ProjectDialog open={editing} project={project} onClose={() => setEditing(false)} />
     </div>

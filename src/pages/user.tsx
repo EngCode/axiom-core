@@ -41,7 +41,7 @@ import { DEFAULT_IDENTITY } from '@/lib/identity'
 import { getLocalApiStatus, saveLocalApiConfig, type LocalApiStatus } from '@/lib/personal/local-api'
 import { useApp } from '@/lib/store'
 import { isTauri } from '@/lib/tauri'
-import { THEMES, themeMeta } from '@/lib/themes'
+import { THEMES, themeMeta } from '@/lib/themes/registry'
 import type { BackgroundKind, BackgroundScope, BackgroundSettings, Identity } from '@/lib/types'
 import {
   checkForUpdate,
@@ -250,42 +250,44 @@ export default function UserPage() {
       <Card>
         <CardHeader title="Appearance" hint={`${theme.name} · theme`} />
         <div className="space-y-4 px-4 pb-4">
-          <div className="grid gap-2 sm:grid-cols-3">
-            {THEMES.map((entry) => {
-              const active = state.theme === entry.id
-              return (
-                <button
-                  key={entry.id}
-                  type="button"
-                  onClick={() => setTheme(entry.id)}
-                  aria-pressed={active}
-                  className={cn(
-                    'rounded-card border p-3 text-start transition-colors',
-                    active
-                      ? 'border-accent/50 bg-accent-soft/40'
-                      : 'border-line bg-surface-2/30 hover:border-line-strong',
-                  )}
-                >
-                  <span className="flex items-center gap-2">
-                    <span className="flex shrink-0 items-center -space-x-1">
-                      {entry.swatch.map((color) => (
-                        <span
-                          key={color}
-                          className="size-3 rounded-full border border-line"
-                          style={{ backgroundColor: color }}
-                        />
-                      ))}
+          {THEMES.length > 1 ? (
+            <div className="grid gap-2 sm:grid-cols-3">
+              {THEMES.map((entry) => {
+                const active = state.theme === entry.id
+                return (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    onClick={() => setTheme(entry.id)}
+                    aria-pressed={active}
+                    className={cn(
+                      'rounded-card border p-3 text-start transition-colors',
+                      active
+                        ? 'border-accent/50 bg-accent-soft/40'
+                        : 'border-line bg-surface-2/30 hover:border-line-strong',
+                    )}
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="flex shrink-0 items-center -space-x-1">
+                        {entry.swatch.map((color) => (
+                          <span
+                            key={color}
+                            className="size-3 rounded-full border border-line"
+                            style={{ backgroundColor: color }}
+                          />
+                        ))}
+                      </span>
+                      <span className="truncate text-[12.5px] font-medium text-fg">{entry.name}</span>
+                      {active ? <Check className="ms-auto size-3.5 shrink-0 text-accent" /> : null}
                     </span>
-                    <span className="truncate text-[12.5px] font-medium text-fg">{entry.name}</span>
-                    {active ? <Check className="ms-auto size-3.5 shrink-0 text-accent" /> : null}
-                  </span>
-                  <span className="mt-1.5 block text-[10.5px] leading-4 text-fg-subtle">
-                    {entry.description}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+                    <span className="mt-1.5 block text-[10.5px] leading-4 text-fg-subtle">
+                      {entry.description}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          ) : null}
 
           {/*====> Background Layer <====*/}
           <div className="border-t border-line pt-4">

@@ -24,8 +24,9 @@ node $client --desktop-settings GET '/v1/issues?project=PROJECT_ID&status=in_pro
 | Create a project | `POST /v1/projects` |
 | Read wider Personal workspace | `GET /v1/snapshot` |
 | Read tasks or one task | `GET /v1/issues?project={id}&status={status}`, `GET /v1/issues/{id-or-key}` |
+| Discover custom board columns | `GET /v1/workflow-statuses` |
 | Create task | `POST /v1/issues` |
-| Update task | `PATCH /v1/issues/{id}` |
+| Update task | `PATCH /v1/issues/{id-or-key}` |
 | List or create writing entries | `GET` or `POST /v1/notes`, `/v1/documents` |
 | Read, update or delete one entry | `GET`, `PATCH` or `DELETE /v1/notes/{id}`, `/v1/documents/{id}` |
 | Discover or run a mini tool | `GET /v1/tools`, `POST /v1/tools/{id}` |
@@ -38,6 +39,9 @@ The project filter takes the actual project ID. Omit unused filters and URL-enco
 Use a title for creation, with optional `projectId`, `description`, `status`, `priority`, `labels` and `dueDate`. Updates accept the same fields as a partial patch. Use `YYYY-MM-DD` dates. The installed v1 API treats omitted fields as unchanged. An empty string clears a due date or project association on update. Read back the saved issue to confirm.
 
 - Status values are `backlog`, `todo`, `in_progress` and `done`.
+- On Axiom Core 0.3.1 and newer, list custom columns with GET /v1/workflow-statuses. Each result has an id, label and workflow role. The issue endpoints return workflowStatusId. Filter the issue list with ?workflowStatusId=ID.
+- Send workflowStatusId on create or update to select a column. The API derives status from the column role. If you also send status, it must match. An unknown ID returns HTTP 400. Send null on update to clear the column assignment and keep the current role, or send a different built-in status to change the role.
+
 - Priority values are `urgent`, `high`, `medium`, `low` and `none`.
 
 Supply JSON through standard input with `-`, or use a local JSON file as the last argument.

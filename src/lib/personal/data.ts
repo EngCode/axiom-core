@@ -1219,6 +1219,7 @@ export function createSeedState(): AppState {
       'doc:d-core-api': 'i-axiom-16',
       'doc:d-axiom-brief': 'i-axiom-11',
     },
+    history: [],
     activity: [
       { id: 'a-axiom-1', kind: 'project', message: 'Created project · Axiom Core', at: daysAgo(2, 10) },
       { id: 'a-axiom-2', kind: 'issue', message: 'Completed AXI-18 · Fix the theme menu overflow', at: daysAgo(0, 12) },

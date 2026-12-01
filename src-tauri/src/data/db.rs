@@ -631,6 +631,9 @@ pub fn load_state(connection: &Connection) -> Result<Option<AppState>> {
             .unwrap_or_default(),
         task_links,
         activity,
+        history: meta_value(connection, "history")?
+            .and_then(|value| serde_json::from_str(&value).ok())
+            .unwrap_or_default(),
         counters: Counters {
             issue: issue_counter,
         },
@@ -757,6 +760,11 @@ pub fn save_state(connection: &mut Connection, state: &AppState) -> Result<()> {
         &serde_json::to_string(&state.task_links).unwrap_or_else(|_| "{}".to_string()),
     )?;
 
+    set_meta(
+        &transaction,
+        "history",
+        &serde_json::to_string(&state.history).unwrap_or_else(|_| "[]".to_string()),
+    )?;
     set_meta(&transaction, "theme", &state.theme)?;
     set_meta(&transaction, "identity.appName", &state.identity.app_name)?;
     set_meta(

@@ -50,7 +50,7 @@ Unknown routes redirect to the dashboard.
 | Command palette (`⌘K`) | shipped | [command-palette.md](features/command-palette.md) | `src/components/command-palette.tsx` |
 | Issue create/edit dialog | shipped | [issue-dialog.md](features/issue-dialog.md) | `src/components/issues/issue-dialog.tsx` |
 | Quick capture (global hotkey) | shipped, minimal | [quick-capture.md](features/quick-capture.md) | `src-tauri/src/lib.rs`, `src/pages/quick-capture.tsx` |
-| Themes and design tokens | shipped | [themes.md](features/themes.md) | `src/index.css`, `src/lib/themes.ts` |
+| Themes and design tokens | shipped | [themes.md](features/themes.md) | `src/index.css`, `src/lib/themes/registry.ts` |
 | Persistence (SQLite + cache) | shipped | [persistence.md](features/persistence.md) | `src-tauri/src/data/`, `src/lib/personal/db.ts` |
 | Keyboard model | shipped | [keyboard.md](features/keyboard.md) | `src/lib/ui.tsx`, components |
 | Media library | v2 shipped | [media-library.md](features/media-library.md) | `src-tauri/src/library_scan.rs`, `src-tauri/src/library_db.rs`, `src/pages/library.tsx` |

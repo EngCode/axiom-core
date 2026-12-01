@@ -25,7 +25,7 @@ import {
 import { useNavigate } from 'react-router-dom'
 
 import { STATUS_META } from '@/lib/meta'
-import { nextTheme, themeMeta } from '@/lib/themes'
+import { THEMES, nextTheme, themeMeta } from '@/lib/themes/registry'
 import { useApp } from '@/lib/store'
 import { useUI } from '@/lib/ui'
 import { cn } from '@/lib/utils'
@@ -184,16 +184,18 @@ export function CommandPalette() {
         keywords: 'user profile identity appearance settings',
         run: () => navigate('/user'),
       },
-      {
+    ]
+    if (THEMES.length > 1) {
+      actions.push({
         id: 'action-theme',
         group: 'Actions',
-        title: `Theme: ${themeMeta(state.theme).name}`,
+        title: 'Theme: '+themeMeta(state.theme).name,
         subtitle: 'Switch to the next theme',
         icon: <Palette className="size-3.5" />,
-        keywords: 'appearance theme dark light paper graphite',
+        keywords: 'appearance theme',
         run: () => setTheme(nextTheme(state.theme).id),
-      },
-    ]
+      })
+    }
 
     const issues: PaletteItem[] = sortedIssues.slice(0, 40).map((issue) => ({
       id: `issue-${issue.id}`,

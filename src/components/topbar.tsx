@@ -11,7 +11,7 @@ import { toolById } from '@/lib/tools/tools'
 import { useUI } from '@/lib/ui'
 
 import type { TeamNavigation } from './sidebar'
-import { ThemePicker } from './theme-picker'
+import { ThemePicker } from './appearance/theme-picker'
 import { Avatar, Button, IconButton, Kbd } from './ui'
 
 const PAGE_TITLES: Record<string, string> = {

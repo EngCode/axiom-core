@@ -7,10 +7,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, Palette } from 'lucide-react'
 
 import { useApp } from '@/lib/store'
-import { THEMES } from '@/lib/themes'
+import { THEMES } from '@/lib/themes/registry'
 import { cn } from '@/lib/utils'
 
-import { IconButton } from './ui'
+import { IconButton } from '@/components/ui'
 
 export function ThemePicker({
   placement = 'down',
@@ -42,6 +42,8 @@ export function ThemePicker({
       document.removeEventListener('keydown', handleKey)
     }
   }, [open])
+
+  if (THEMES.length < 2) return null
 
   return (
     <div ref={container} className={cn('relative', className)}>

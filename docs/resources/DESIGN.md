@@ -53,37 +53,14 @@ Type scale in use: 10–11 px metadata, 12–13 px UI, 20–27 px headings, 30�
 | `--radius-control` | `rounded-control` | buttons, inputs, menu rows |
 | `--shadow-sm/md/lg` | `shadow-sm` … | floating layers only |
 
-Radii are per-theme: Classic 12/8 px, Paper 6/4 px, Terminal 3/2 px.
+Classic uses 12 px card and 8 px control radii.
 
 ## 2. Themes
 
-| Theme | Mode | Character | Display font | Radii |
-| --- | --- | --- | --- | --- |
-| **Classic** (default) | dark | crimson on near-black, the original interface | Inter | 12 / 8 |
-| **Paper** | light | warm paper, rust accent, editorial | Georgia serif | 6 / 4 |
-| **Terminal** | dark | phosphor green, monospace, square, faint scanline | JetBrains Mono | 3 / 2 |
-
-Switching: palette icon in the sidebar footer or top bar, or `⌘K` → *Theme*. The choice is part
-of `AppState` and is persisted to SQLite (`meta.theme`) and localStorage.
-
-### Adding a theme
-
-1. Add a token block in `src/index.css`:
-   ```css
-   [data-theme='forest'] {
-     color-scheme: dark;
-     --theme-display-font: 'Inter', sans-serif;
-     --theme-radius-card: 10px;
-     --theme-radius-control: 6px;
-     --canvas: #07110c; --surface: #0b1711; /* … all semantic tokens … */
-   }
-   ```
-2. Add it to `THEMES` in `src/lib/themes.ts` with a name, description, mode and three preview
-   swatches.
-3. Nothing else: the picker, command palette, first-paint script and persistence read from that
-   list.
-
-Legacy values `dark`, `orbit`, `axiom` and `graphite` map to `classic`; `light` maps to `paper`, so old saves keep working.`n`nThemes are switched from **Settings → Appearance**, which also owns the background layer: grid, dots,`nglow or image, 0–40 % opacity, applied to the window or the content column and blended into the`ncanvas with `color-mix` / `soft-light`.
+Classic is the current theme. Token values live in [Classic CSS](../../src/styles/themes/classic.css).
+Other saved choices open in Classic. User → Appearance controls backgrounds and
+per-page overrides. See [Themes and design tokens](../features/themes.md) for the
+theme file layout and how to add another theme.
 
 ## 3. Components
 
@@ -139,5 +116,4 @@ Rules of thumb:
 
 `design/paper.html` and `design/terminal.html` are static mockups of two directions. They exist to
 compare density, type and colour; the rendered images live in `docs/assets/styles/style-paper.png` and
-`docs/assets/styles/style-terminal.png`. Both directions have since become themes: **Paper** borrows the palette
-and serif display, **Terminal** turns the monospace, phosphor and square-edge language into tokens.
+`docs/assets/styles/style-terminal.png`. The mockups remain available as design studies.

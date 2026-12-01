@@ -36,7 +36,7 @@ import { useUI } from '@/lib/ui'
 import { cn } from '@/lib/utils'
 
 import { ProjectDot } from '@/components/issues/issue-bits'
-import { ThemePicker } from './theme-picker'
+import { ThemePicker } from './appearance/theme-picker'
 import { IconButton, Kbd } from './ui'
 
 interface NavEntry {
