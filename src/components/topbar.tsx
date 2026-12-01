@@ -7,9 +7,10 @@ import { ChevronRight, Menu, Plus, Search } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { useApp } from '@/lib/store'
-import { toolById } from '@/lib/tools'
+import { toolById } from '@/lib/tools/tools'
 import { useUI } from '@/lib/ui'
 
+import type { TeamNavigation } from './sidebar'
 import { ThemePicker } from './theme-picker'
 import { Avatar, Button, IconButton, Kbd } from './ui'
 
@@ -25,7 +26,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/user': 'User',
 }
 
-export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
+export function Topbar({ onOpenMobileNav, team }: { onOpenMobileNav: () => void; team?: TeamNavigation }) {
   const { state } = useApp()
   const { openPalette, openIssueDialog } = useUI()
   const location = useLocation()
@@ -38,7 +39,7 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
   const tool = location.pathname.startsWith('/tools/')
     ? toolById(location.pathname.split('/')[2])
     : undefined
-  const title = project?.name ?? tool?.name ?? PAGE_TITLES[location.pathname] ?? 'Not found'
+  const title = team?.title ?? project?.name ?? tool?.name ?? PAGE_TITLES[location.pathname] ?? 'Not found'
 
   return (
     <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface/80 px-3 backdrop-blur-md sm:px-4">
@@ -47,12 +48,19 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
       </IconButton>
 
       <div className="flex min-w-0 items-center gap-1.5 text-[12.5px]">
-        <span className="hidden text-fg-subtle sm:inline">{state.identity.workspaceName} workspace</span>
+        <span className="hidden text-fg-subtle sm:inline">{team?.name ?? `${state.identity.workspaceName} workspace`}</span>
         <ChevronRight className="hidden size-3 shrink-0 text-fg-subtle/60 rtl:rotate-180 sm:inline" />
         <span className="truncate font-medium text-fg">{title}</span>
       </div>
 
       <div className="ms-auto flex items-center gap-1.5">
+        {team ? (
+          <>
+            <ThemePicker className="hidden sm:block" />
+            {team.accountName && <Avatar name={team.accountName} size="md" className="ms-0.5" />}
+          </>
+        ) : (
+          <>
         <Button
           variant="secondary"
           size="sm"
@@ -77,6 +85,8 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
         <ThemePicker className="hidden sm:block" />
 
         <Link to="/user" aria-label="User" title="User"><Avatar name={state.identity.ownerName} size="md" className="ms-0.5" /></Link>
+          </>
+        )}
       </div>
     </header>
   )

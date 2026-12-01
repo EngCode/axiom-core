@@ -49,6 +49,36 @@ export function sanitizeHtml(value: string): string {
   return parsed.body.innerHTML
 }
 
+const SHARED_FORMATTING_TAGS = new Set([
+  'a', 'b', 'blockquote', 'br', 'code', 'div', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  'i', 'li', 'ol', 'p', 'pre', 's', 'span', 'strong', 'u', 'ul',
+])
+
+function sharedLink(url: string) {
+  try {
+    return ['http:', 'https:', 'mailto:'].includes(new URL(url).protocol)
+  } catch {
+    return false
+  }
+}
+
+export function sanitizeSharedRichText(value: string) {
+  const template = document.createElement('template')
+  template.innerHTML = value
+  for (const element of template.content.querySelectorAll('*')) {
+    if (element.namespaceURI !== 'http://www.w3.org/1999/xhtml' || !SHARED_FORMATTING_TAGS.has(element.localName)) {
+      element.remove()
+      continue
+    }
+    for (const { name, value: attributeValue } of [...element.attributes]) {
+      if (element.localName === 'a' && name === 'href' && sharedLink(attributeValue)) continue
+      element.removeAttribute(name)
+    }
+  }
+  const html = template.innerHTML
+  return html && !isHtml(html) ? `<p>${html}</p>` : html
+}
+
 export function plainText(value: string): string {
   //===> Guard Clause: Already Plain <===//
   if (!isHtml(value)) return value
@@ -192,12 +222,14 @@ export function RichTextEditor({
   placeholder = 'Start writing…',
   className,
   minHeight = 96,
+  shared = false,
 }: {
   value: string
   onChange: (value: string) => void
   placeholder?: string
   className?: string
   minHeight?: number
+  shared?: boolean
 }) {
   //===> Editor Ref & Focus <===//
   const editor = useRef<HTMLDivElement>(null)
@@ -219,7 +251,7 @@ export function RichTextEditor({
 
   function addLink() {
     const url = window.prompt('Link URL')
-    if (!url) return
+    if (!url || (shared && !sharedLink(url))) return
     run('createLink', url)
   }
 
@@ -269,6 +301,13 @@ export function RichTextEditor({
         onBlur={() => {
           focused.current = false
         }}
+        onPaste={shared ? (event) => {
+          event.preventDefault()
+          const html = event.clipboardData.getData('text/html')
+          if (html) run('insertHTML', sanitizeSharedRichText(html))
+          else run('insertText', event.clipboardData.getData('text/plain'))
+        } : undefined}
+        onDrop={shared ? (event) => event.preventDefault() : undefined}
         onInput={(event) => onChange(event.currentTarget.innerHTML)}
         className="rich-editor rich-text w-full px-3 py-2 text-[13px] leading-6 text-fg outline-none"
         style={{ minHeight }}

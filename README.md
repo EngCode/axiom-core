@@ -170,12 +170,10 @@ docs/             in-app documentation and assets
 
 ## Roadmap
 
-1. Rich task content: checklists, subtasks and attachments.
-2. WYSIWYG editing for tasks, project briefs, notes and documents.
-3. Note/document links to specific tasks.
-4. A real Tools area (image resize/convert/tint and more) with profile moved to a User screen.
-5. Configurable media scanner: path, depth, media type.
-6. Export/import and a second window.
+1. **Personal workflow.** Improve Today and Upcoming, saved views, and search across tasks, notes, and documents.
+2. **Team access pilot.** Add distinct accounts, workspace membership, Admin/Member/Viewer roles, and a three-client localhost acceptance test.
+3. **Shared work.** Connect a project and task board to the team server. Add assignees, comments, activity by person, and record revisions before expanding to shared notes and files.
+4. **Company deployment.** Enable explicit project sharing, choose project visibility rules, and package a server with HTTPS, invitations, backups, and recovery.
+5. **Personal continuity.** Add private hosted workspaces and a mobile companion for quick capture, due tasks, and updates. Evaluate offline team editing after the pilot.
 
-The detailed spec lives in [SPEC.md](docs/resources/SPEC.md); open questions are at the end of that
-file.
+The local workspace remains available without an account. The Library and tools backlog remains lower priority. See the [Team pilot](docs/features/team-pilot.md) and [product spec](docs/resources/SPEC.md).

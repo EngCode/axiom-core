@@ -27,9 +27,9 @@ export function FolderTree({
   onSelect: (id: string | null) => void
   counts: Record<string, number>
   total: number
-  onCreate: (parentId: string | null, name: string) => void
-  onRename: (folder: FolderRecord, name: string) => void
-  onDelete: (folder: FolderRecord) => void
+  onCreate?: (parentId: string | null, name: string) => void
+  onRename?: (folder: FolderRecord, name: string) => void
+  onDelete?: (folder: FolderRecord) => void
 }) {
   //===> Scope & Roots <===//
   const scoped = folders.filter((folder) => folder.kind === kind)
@@ -40,7 +40,7 @@ export function FolderTree({
       `New ${kind === 'notes' ? 'notes' : 'document'} ${parentId ? 'subfolder' : 'folder'} name`,
     )
     if (!name?.trim()) return
-    onCreate(parentId, name.trim())
+    onCreate?.(parentId, name.trim())
   }
 
   //===> Render <===//
@@ -50,14 +50,14 @@ export function FolderTree({
         <span className="text-[9.5px] font-medium tracking-[0.14em] text-fg-subtle uppercase">
           Folders
         </span>
-        <button
+        {onCreate && <button
           type="button"
           onClick={() => create(null)}
           aria-label="New folder"
           className="ms-auto grid size-5 place-items-center rounded text-fg-subtle transition-colors hover:bg-surface-2 hover:text-fg"
         >
           <FolderPlus className="size-3" />
-        </button>
+        </button>}
       </div>
 
       <button
@@ -83,7 +83,7 @@ export function FolderTree({
           selectedId={selectedId}
           onSelect={onSelect}
           counts={counts}
-          onCreate={create}
+          onCreate={onCreate ? create : undefined}
           onRename={onRename}
           onDelete={onDelete}
         />
@@ -107,15 +107,15 @@ function FolderNode({
   selectedId: string | null
   onSelect: (id: string | null) => void
   counts: Record<string, number>
-  onCreate: (parentId: string | null, name: string) => void
-  onRename: (folder: FolderRecord, name: string) => void
-  onDelete: (folder: FolderRecord) => void
+  onCreate?: (parentId: string) => void
+  onRename?: (folder: FolderRecord, name: string) => void
+  onDelete?: (folder: FolderRecord) => void
 }) {
   const children = folders.filter((candidate) => candidate.parentId === folder.id)
 
   function rename() {
     const name = window.prompt('Rename folder', folder.name)
-    if (name?.trim() && name.trim() !== folder.name) onRename(folder, name.trim())
+    if (name?.trim() && name.trim() !== folder.name) onRename?.(folder, name.trim())
   }
 
   function remove() {
@@ -126,7 +126,7 @@ function FolderNode({
     ) {
       return
     }
-    onDelete(folder)
+    onDelete?.(folder)
   }
 
   return (
@@ -148,30 +148,30 @@ function FolderNode({
           <span className="truncate">{folder.name}</span>
         </button>
         <span className="text-[9.5px] text-fg-subtle tabular-nums">{counts[folder.id] ?? 0}</span>
-        <button
+        {onCreate && <button
           type="button"
           aria-label={`New subfolder in ${folder.name}`}
-          onClick={() => onCreate(folder.id, '')}
+          onClick={() => onCreate?.(folder.id)}
           className="hidden text-fg-subtle hover:text-fg group-hover:block"
         >
           <FolderPlus className="size-3" />
-        </button>
-        <button
+        </button>}
+        {onRename && <button
           type="button"
           aria-label={`Rename ${folder.name}`}
           onClick={rename}
           className="hidden text-fg-subtle hover:text-fg group-hover:block"
         >
           <Pencil className="size-3" />
-        </button>
-        <button
+        </button>}
+        {onDelete && <button
           type="button"
           aria-label={`Delete ${folder.name}`}
           onClick={remove}
           className="hidden text-fg-subtle hover:text-danger group-hover:block"
         >
           <Trash2 className="size-3" />
-        </button>
+        </button>}
       </div>
       {children.map((child) => (
         <div key={child.id} style={{ paddingInlineStart: 12 }}>

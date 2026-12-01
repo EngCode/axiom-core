@@ -617,7 +617,7 @@ pub fn run() {
                 .build(),
         )
         .setup(move |app| {
-            let is_qa = app.config().identifier == "com.axiom.core.qa";
+            let is_qa = app.config().identifier.ends_with(".qa");
             let capture_item =
                 MenuItem::with_id(app, "capture", "Quick capture", true, None::<&str>)?;
             let open_item = MenuItem::with_id(app, "open", "Open Axiom Core", true, None::<&str>)?;

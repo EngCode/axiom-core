@@ -8,6 +8,8 @@
   },
   "scripts": {
     "dev": "vite",
+    "team:pilot": "node team/server.mjs",
+    "test:team": "node --test team/server.test.mjs",
     "build": "node node_modules/typescript/bin/tsc --noEmit && node node_modules/vite/bin/vite.js build",
     "build:win": "tauri build --bundles nsis,msi",
     "build:win:update": "tauri build --bundles nsis,msi --config src-tauri/tauri.updater.conf.json",

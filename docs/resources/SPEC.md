@@ -260,42 +260,22 @@ closed items. Each is deliberately deferred rather than forgotten.
 
 ## 12. Roadmap
 
-> **Sequencing (2026-10-25):** desktop-first — Tauri shell, then the Rust core + SQLite, then the Library milestones in [LIBRARY.md](LIBRARY.md). The phases below are the feature backlog, not the build order.
+### Personal workspace
 
-### v0.2 — make the daily loop real
+- Today and Upcoming views, saved task filters, and search across tasks, notes, and documents.
+- Daily planning, recurring tasks, reminders, and calendar integration as follow-up work.
+- The current desktop workspace continues to work offline without a sign-in.
 
-- **Today view** and a proper daily plan: schedule tasks to a date, "push to tomorrow", roll-over
-  of unfinished work.
-- **Undo** for destructive actions (toast + `⌘Z`), replacing `window.confirm`.
-- **Quick-add parsing**: `tomorrow`, `fri`, `!urgent`, `#project`, `@label`.
-- **Sorting and grouping** on the Issues page (priority, due date, project).
-- **Subtasks** (one level) and a "blocked by" flag.
+### Team workspace
 
-Acceptance: open dashboard → add three tasks with dates using only the keyboard → tomorrow's
-plan reflects them.
+- Start with distinct accounts, sessions, workspace membership, and Admin, Member, and Viewer roles. Use a separate localhost service and a disposable workspace to validate the browser and desktop clients.
+- Connect one shared project and task board. Add assignments, comments, author-attributed activity, and revision checks for overlapping edits.
+- Pilot self-hosted internal deployment. Choose project visibility, then add invitations, explicit project sharing, backups, and recovery before expanding shared content.
 
-### v0.3 — writing
+### Personal sync and mobile
 
-- Markdown with a live preview or inline formatting; slash menu; checkboxes inside notes.
-- Search across notes and issues from one index; jump-to-line in the palette.
-- Convert note ⇄ issue; backlinks between notes and projects.
-
-### v0.4 — structure
-
-- Project detail pages with milestones, description docs and filtered views.
-- Saved views (filters + grouping persisted and linkable).
-- Label management and bulk selection (multi-row actions).
-
-### v0.5 — continuity
-
-- Export / import JSON; automatic local backups.
-- Optional sync (Supabase or a self-hosted endpoint) with offline queue.
-- PWA install + offline shell; browser notifications for due reminders.
-
-### v1.0 — a complete personal system
-
-- Multiple workspaces, integrations (calendar read-only), weekly review mode.
-- Import from Linear / Todoist / Notion.
+- Add an optional private hosted workspace for one person using multiple devices.
+- Start mobile with quick capture, due tasks, status updates, and comments. Decide on offline write behavior after testing the connected workflow.
 
 ## 13. Open questions for the next planning round
 
@@ -303,8 +283,7 @@ plan reflects them.
    *Today* bucket? (Recommendation: keep status, add `scheduledFor`.)
 2. **Notes editor:** stay plain-text-plus-Markdown, or move to a block editor? The former keeps
    the app fast and portable; the latter unlocks structure at a real complexity cost.
-3. **Sync:** local-only forever, or a small backend? If sync, do we need multi-device conflict
-   handling now or later?
+3. **Team visibility:** should company projects be visible to the workspace by default, or should access be granted per project?
 4. **Recurring work:** habits and chores are a large slice of personal life. Recurrence rules in
    v0.3?
 5. **Review ritual:** should the app generate a weekly review note automatically, or stay out of

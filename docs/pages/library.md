@@ -2,7 +2,7 @@
 
 **Route:** `/library` · **Status:** v2 shipped — series grouping, categories, paginated grid ·
 **Source:** [`src/pages/library.tsx`](../../src/pages/library.tsx),
-[`src/components/library-tree.tsx`](../../src/components/library-tree.tsx) ·
+[`src/components/library/library-tree.tsx`](../../src/components/library/library-tree.tsx) ·
 **Feature doc:** [media-library.md](../features/media-library.md) ·
 **Spec:** [LIBRARY.md](../resources/LIBRARY.md)
 

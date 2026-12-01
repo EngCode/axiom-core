@@ -5,7 +5,7 @@
  */
 
 import type { Issue, Project } from './types'
-import { PRIORITY_META, PROJECT_COLORS } from './meta'
+import { PRIORITY_META, PRIORITY_ORDER, PROJECT_COLORS } from './meta'
 import { daysFromToday, isDueThisWeek, localISODate } from './utils'
 
 export interface WorkspaceStats {
@@ -124,4 +124,28 @@ export function projectColorOf(project: Project | undefined): string {
 
 export function priorityLabel(issue: Issue): string {
   return PRIORITY_META[issue.priority].label
+}
+
+
+//=====> Task Board Sorting <=====//
+
+type SortableTask = { title: string; priority?: Issue['priority']; dueDate?: string | null; createdAt?: string }
+export type TaskBoardSort = 'task-order' | 'priority' | 'due-date' | 'newest' | 'title'
+export const TASK_BOARD_SORTS: { value: TaskBoardSort; label: string }[] = [
+  { value: 'task-order', label: 'Task order' },
+  { value: 'priority', label: 'Priority' },
+  { value: 'due-date', label: 'Due date' },
+  { value: 'newest', label: 'Newest first' },
+  { value: 'title', label: 'Title A–Z' },
+]
+
+const boardComparators: Record<Exclude<TaskBoardSort, 'task-order'>, (a: SortableTask, b: SortableTask) => number> = {
+  priority: (a, b) => PRIORITY_ORDER.indexOf(a.priority ?? 'none') - PRIORITY_ORDER.indexOf(b.priority ?? 'none'),
+  'due-date': (a, b) => (a.dueDate ?? '9999-12-31').localeCompare(b.dueDate ?? '9999-12-31'),
+  newest: (a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''),
+  title: (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
+}
+
+export function sortTaskBoard<Task extends SortableTask>(tasks: Task[], sort: TaskBoardSort): Task[] {
+  return sort === 'task-order' ? tasks : [...tasks].sort(boardComparators[sort])
 }

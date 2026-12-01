@@ -14,6 +14,8 @@ import {
   type ReactNode,
 } from 'react'
 
+import { useLocation } from 'react-router-dom'
+
 import type { Status } from './types'
 import { isEditableTarget } from './utils'
 
@@ -50,6 +52,8 @@ const CLOSED_DIALOG: IssueDialogState = { open: false, issueId: null }
 //=====> UI Hook <=====//
 
 export function UIProvider({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  const teamMode = pathname === '/team' || pathname.startsWith('/team/')
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [issueDialog, setIssueDialog] = useState<IssueDialogState>(CLOSED_DIALOG)
 
@@ -69,6 +73,11 @@ export function UIProvider({ children }: { children: ReactNode }) {
   const closeIssueDialog = useCallback(() => setIssueDialog(CLOSED_DIALOG), [])
 
   useEffect(() => {
+    if (teamMode) {
+      setPaletteOpen(false)
+      setIssueDialog(CLOSED_DIALOG)
+      return
+    }
     function handleKeyDown(event: KeyboardEvent) {
       const modifier = event.metaKey || event.ctrlKey
       if (modifier && event.key.toLowerCase() === 'k') {
@@ -94,7 +103,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [])
+  }, [teamMode])
 
   const value = useMemo<UIContextValue>(
     () => ({

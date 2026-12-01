@@ -10,7 +10,7 @@ import { ArrowUpRight, Search, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { Card, EmptyState, Input, PageHeader } from '@/components/ui'
-import { TOOLS, TOOL_CATEGORIES, categoryLabel, type ToolCategoryId } from '@/lib/tools'
+import { TOOLS, TOOL_CATEGORIES, categoryLabel, type ToolCategoryId } from '@/lib/tools/tools'
 import { cn } from '@/lib/utils'
 
 type Filter = 'all' | ToolCategoryId

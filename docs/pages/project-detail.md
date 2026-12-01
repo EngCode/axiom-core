@@ -47,7 +47,7 @@ Tabs are links (`?tab=issues`) so they are shareable and survive refresh.
 ## Code map
 
 - `src/pages/project-detail.tsx` — page, stats, tabs
-- `src/components/issue-row.tsx` — shared issue surface
+- `src/components/issues/issue-row.tsx` — shared issue surface
 - `src/lib/actions.ts` — typed action contract for cards and menus
 - `src/components/context-menu.tsx` — menu primitive
 - `src/lib/derive.ts` — `projectProgress`

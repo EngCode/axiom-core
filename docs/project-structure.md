@@ -36,42 +36,41 @@ axiom-core/
 │   │   ├── topbar.tsx         breadcrumb, search, new issue, theme, avatar
 │   │   ├── ui.tsx             Button, Input, Select, Card, Modal, Progress, …
 │   │   ├── theme-picker.tsx   theme menu
-│   │   ├── issue-row.tsx      one task row
-│   │   ├── issue-bits.tsx     status/priority icons, chips, pickers
-│   │   ├── issue-dialog.tsx   create/edit task dialog
+│   │   ├── issues/           Personal issue dialogs, rows, lists and attachments
+│   │   ├── tasks/            shared board, row controls and status sections
+│   │   ├── projects/         project cards, fields, progress and dialogs
+│   │   ├── documents/        shared editor, explorer and document views
+│   │   ├── notes/            shared notes view
+│   │   ├── team/             Team views, dialogs and writing adapter
+│   │   ├── library/          catalog tiles, item details and management dialogs
+│   │   ├── tools/            image controls, presets and contrast tool
 │   │   ├── markdown.tsx       dependency-free docs renderer
 │   │   ├── context-menu.tsx   viewport-clamped action menu
-│   │   ├── delete-project-dialog.tsx  inbox / move / cascade choices
 │   │   ├── folder-tree.tsx    nested folders for notes and documents
-│   │   ├── document-explorer.tsx page tree with folders
-│   │   ├── library-tree.tsx   Movies/Series → category tree for the Library
 │   │   ├── drag-overlay.tsx    floating drag label
 │   │   ├── app-background.tsx  theme-aware background layer
 │   │   └── command-palette.tsx  ⌘K palette
 │   │
 │   └── lib/                   state, logic and adapters
 │       ├── types.ts           AppState, Issue, Project, Note, Activity
-│       ├── data.ts            seed workspace, storage key, workspace identity
+│       ├── personal/          seed, snapshots, reducer, persistence and desktop bridges
+│       ├── team/              Team client types, transport and workspace hooks
+│       ├── library/           media contracts, formatting and native bridges
+│       ├── tools/             tool catalog, presets, contrast and browser image processing
 │       ├── meta.ts            status/priority/project vocabularies
 │       ├── derive.ts          stats, focus scoring, progress, week series
 │       ├── utils.ts           dates, due labels, formatting, `cn()`
 │       ├── themes.ts          theme registry and legacy mapping
-│       ├── store.tsx          reducer, intent methods, persistence effects
+│       ├── store.tsx          useApp context, intent methods, provider
 │       ├── ui.tsx             overlay state and global shortcuts
 │       ├── docs.ts            markdown library, sections, link resolution
 │       ├── actions.ts        typed project/issue action contract
-│       ├── tools.ts          tool registry and categories
 │       ├── rich-text.tsx     shared rich editor and sanitizer
 │       ├── attachments.ts    native attachment bridge
-│       ├── library-scan.ts   native folder picker for scan roots
 │       ├── use-pointer-sort.ts pointer-driven sorting (no HTML5 drag)
-│       ├── core-api.ts       typed client for the Rust core API
 │       ├── appearance.ts      background defaults and normalization
 │       ├── identity.ts        defaults for name/workspace/owner
 │       ├── window.ts          native window title bridge
-│       ├── db.ts              Tauri ↔ SQLite bridge for the workspace
-│       ├── library-types.ts   library v2 models
-│       ├── library-api.ts     library commands bridge
 │       └── tauri.ts           `isTauri()` environment check
 │
 ├── src-tauri/                 the desktop shell and Rust core
@@ -115,7 +114,7 @@ axiom-core/
 | --- | --- |
 | Add or change a screen | `src/pages/` + route in `src/App.tsx` + sidebar in `src/components/sidebar.tsx` |
 | Add a reusable control | `src/components/ui.tsx`, documented in `docs/resources/DESIGN.md` |
-| Change how tasks are created/updated | `src/lib/store.tsx` (reducer + intent methods) |
+| Change how Personal tasks are created/updated | `src/lib/store.tsx` for intent methods and `src/lib/personal/personal-reducer.ts` for transitions |
 | Change derived numbers (counts, focus, progress) | `src/lib/derive.ts` |
 | Add a field to tasks, notes or projects | `src/lib/types.ts` → reducer → `src-tauri/src/data/models.rs` → SQLite migration in `db.rs` |
 | Add a theme | `src/index.css` + `src/lib/themes.ts` |
@@ -123,11 +122,36 @@ axiom-core/
 | Change the database schema | `src-tauri/src/data/db.rs`: add a migration step, bump `PRAGMA user_version` |
 | Document a page or feature | `docs/pages/` or `docs/features/`, then link it from `docs/README.md` |
 
+## Personal and Team workspaces
+
+Pages supply workspace data and actions. Personal pages use `useApp()`. Its provider dispatches to `src/lib/personal/personal-reducer.ts`. Snapshot normalization lives in `src/lib/personal/personal-snapshot.ts` and cache, SQLite and window synchronization live in `src/lib/personal/use-personal-persistence.ts`.
+
+The Team page keeps route state, filters and selection. Its project overview, task views and dialogs live in `src/components/team/`. The page gets session restore, refresh and typed write actions from `src/lib/team/use-team-workspace.ts`, which uses the transport in `src/lib/team/team-api.ts`.
+
+The pilot starts HTTP and dispatches requests in `team/server.mjs`. `team/db.mjs` opens SQLite, applies backward-compatible schema changes and provisions first-run data. `team/session-handlers.mjs` owns authentication and session routes. Workspace, task and writing handlers own their queries and mutations.
+
+- Change board layout, pointer drag, or card move controls in `src/components/tasks/task-board.tsx`. Both workspaces render it. Board ordering is derived in `src/lib/derive.ts`.
+- Change project card layout in `src/components/projects/project-card.tsx` and project form fields in `src/components/projects/project-fields.tsx`. Workspace pages supply metadata, links, and supported actions.
+- Change list section behavior in `src/components/tasks/task-status-section.tsx` and task row controls in `src/components/tasks/task-row-controls.tsx`. The Personal issue list supplies its existing hierarchy and row actions. Team supplies its server-backed actions and permissions.
+
+A workspace exposes a control when its data and permissions support the action. The shared components render the controls and report user intent to their caller.
+
+## Where new code goes
+
+| Responsibility | Location |
+| --- | --- |
+| Route parameters, page layout and feature coordination | `src/pages/` |
+| A screen panel, dialog or complex control | Its feature folder in `src/components/` |
+| Data contracts, persistence, API clients and processing | Its feature folder in `src/lib/` |
+| Team authorization and writes | The matching `team/*-handlers.mjs` module |
+| Team schema compatibility | `team/db.mjs` |
+
+Project Detail composes its overview, milestones, and record panels. Library owns catalog filters and pagination, while its drawer and dialogs own their form state. Tools owns batch selection and outputs, while its image processor is a browser module that can run independently of React.
+
 ## Conventions
 
 - **Routes** are kebab-case paths; filters and selections travel in the query string.
-- **Components** are PascalCase files only when they are large (shell, dialog, palette); small
-  primitives stay in `ui.tsx`.
+- **Components** use kebab-case filenames and PascalCase exports. Shared primitives live in `ui.tsx`.
 - **State changes** go through `useApp()` intent methods, never through direct object mutation.
 - **Derived values** are computed in `derive.ts`, not stored in the state.
 - **Paths** are stored relative to a volume; absolute paths are resolved at use time.

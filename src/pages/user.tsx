@@ -36,9 +36,9 @@ import {
   BACKGROUND_SCOPES,
   DEFAULT_APPEARANCE,
 } from '@/lib/appearance'
-import { exportWorkspaceBackup, importWorkspaceBackup, restartApp } from '@/lib/backup'
+import { exportWorkspaceBackup, importWorkspaceBackup, restartApp } from '@/lib/personal/backup'
 import { DEFAULT_IDENTITY } from '@/lib/identity'
-import { getLocalApiStatus, saveLocalApiConfig, type LocalApiStatus } from '@/lib/local-api'
+import { getLocalApiStatus, saveLocalApiConfig, type LocalApiStatus } from '@/lib/personal/local-api'
 import { useApp } from '@/lib/store'
 import { isTauri } from '@/lib/tauri'
 import { THEMES, themeMeta } from '@/lib/themes'

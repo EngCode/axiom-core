@@ -2,7 +2,7 @@
 
 **Status:** shipped · **Sources:** [`src-tauri/src/data/db.rs`](../../src-tauri/src/data/db.rs),
 [`src-tauri/src/data/models.rs`](../../src-tauri/src/data/models.rs),
-[`src/lib/db.ts`](../../src/lib/db.ts), [`src/lib/store.tsx`](../../src/lib/store.tsx)
+[`src/lib/personal/db.ts`](../../src/lib/personal/db.ts), [`src/lib/store.tsx`](../../src/lib/store.tsx)
 
 Workspace state is mirrored into SQLite and cached in localStorage. The database is the durable
 store; localStorage is the instant-start cache and the channel between windows.
@@ -49,7 +49,7 @@ will produce many rows.
 3. If the database is empty, `load_state` returns `null` and the seed state is written by the save
    effect — that is how a fresh install gets its demo workspace.
 
-Snapshots are only adopted when `state.version` matches `APP_VERSION` in `src/lib/data.ts`; a
+Snapshots are only adopted when `state.version` matches `APP_VERSION` in `src/lib/personal/data.ts`; a
 mismatch is logged to the console and ignored so an old database cannot corrupt a newer UI.
 
 ## Snapshot version

@@ -1,0 +1,96 @@
+import { createReadStream, existsSync, realpathSync, statSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { extname, join, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { openTeamDatabase } from './db.mjs'
+import { RequestError, json } from './http.mjs'
+import { createSessionHandlers } from './session-handlers.mjs'
+import { createTaskHandlers } from './task-handlers.mjs'
+import { createWritingHandler } from './writing-handlers.mjs'
+import { createWorkspaceAccess, createWorkspaceHandler } from './workspace-handlers.mjs'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const dataDir = resolve(process.env.AXIOM_TEAM_DATA_DIR ?? join(root, '.axiom-data', 'team-pilot'))
+const port = Number(process.env.AXIOM_TEAM_PORT ?? 47616)
+if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid team pilot port')
+
+const database = openTeamDatabase(dataDir)
+
+const allowedOrigins = new Set([
+  `http://127.0.0.1:${port}`, `http://localhost:${port}`,
+  'http://127.0.0.1:5273', 'http://localhost:5273',
+  'http://tauri.localhost', 'https://tauri.localhost', 'tauri://localhost',
+])
+const allowedHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`])
+
+
+const access = createWorkspaceAccess(database)
+const sessions = createSessionHandlers(database)
+const tasks = createTaskHandlers(database, access)
+const handleWriting = createWritingHandler(database, access)
+const handleWorkspace = createWorkspaceHandler(database, access, tasks)
+
+async function api(request, response, pathname, searchParams) {
+  if (request.method === 'POST' && pathname === '/api/team/sessions') {
+    return sessions.signIn(request, response)
+  }
+
+  const identity = sessions.authenticate(request)
+  if (sessions.handle(request, response, pathname, identity)) return
+  if (await tasks.handle(request, response, pathname, identity.account)) return
+  if (await handleWriting(request, response, pathname, identity.account)) return
+  return handleWorkspace(request, response, pathname, searchParams, identity.account)
+}
+
+const dist = resolve(root, 'dist')
+const types = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2',
+}
+
+function web(request, response, pathname) {
+  if (request.method !== 'GET') throw new RequestError(404, 'Route not found')
+  if (pathname === '/') {
+    response.writeHead(302, { Location: '/team' })
+    return response.end()
+  }
+  const teamRoute = /^\/team(?:\/(?:tasks|notes|documents)|\/projects\/[\w-]+)?\/?$/.test(pathname)
+  const file = resolve(dist, teamRoute ? 'index.html' : '.' + decodeURIComponent(pathname))
+  if (!file.startsWith(dist + sep) || !existsSync(file) || !statSync(file).isFile() ||
+      !realpathSync(file).startsWith(realpathSync(dist) + sep)) {
+    throw new RequestError(teamRoute ? 503 : 404, teamRoute ? 'Build the frontend first with pnpm build' : 'File not found')
+  }
+  response.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' })
+  createReadStream(file).on('error', () => response.destroy()).pipe(response)
+}
+
+const server = createServer(async (request, response) => {
+  response.setHeader('X-Content-Type-Options', 'nosniff')
+  const origin = request.headers.origin
+  try {
+    if (!allowedHosts.has(request.headers.host) || (origin && !allowedOrigins.has(origin))) {
+      throw new RequestError(403, 'This pilot only accepts local Axiom clients')
+    }
+    if (origin) {
+      response.setHeader('Access-Control-Allow-Origin', origin)
+      response.setHeader('Vary', 'Origin')
+    }
+    const { pathname, searchParams } = new URL(request.url, `http://127.0.0.1:${port}`)
+    if (request.method === 'OPTIONS' && pathname.startsWith('/api/team/')) {
+      response.writeHead(204, {
+        'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+        'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+      })
+      return response.end()
+    }
+    if (pathname.startsWith('/api/team/')) await api(request, response, pathname, searchParams)
+    else web(request, response, pathname)
+  } catch (error) {
+    if (!(error instanceof RequestError)) console.error(error.message)
+    if (!response.headersSent) json(response, error.status ?? 500, { error: error.status ? error.message : 'Team service error' })
+    else response.destroy()
+  }
+})
+
+server.listen(port, '127.0.0.1', () => console.log(`Axiom Team pilot: http://127.0.0.1:${port}/team`))

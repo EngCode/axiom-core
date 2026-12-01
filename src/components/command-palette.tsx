@@ -30,7 +30,7 @@ import { useApp } from '@/lib/store'
 import { useUI } from '@/lib/ui'
 import { cn } from '@/lib/utils'
 
-import { StatusIcon } from './issue-bits'
+import { StatusIcon } from '@/components/issues/issue-bits'
 import { Kbd } from './ui'
 
 interface PaletteItem {

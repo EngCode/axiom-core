@@ -5,54 +5,35 @@
  */
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { GripVertical, ListChecks, Plus, Search, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { ListChecks, Plus, Search, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 
-import { DragOverlay } from '@/components/drag-overlay'
-import { IssueList } from '@/components/issue-list'
-import { StatusIcon } from '@/components/issue-bits'
+import { TaskBoard, TaskBoardSortPicker } from '@/components/tasks/task-board'
+import { IssueList } from '@/components/issues/issue-list'
+import { StatusIcon } from '@/components/issues/issue-bits'
 import {
   Button,
   Card,
   EmptyState,
   Field,
-  IconButton,
   Input,
   Modal,
   PageHeader,
   Select,
 } from '@/components/ui'
-import { getStats } from '@/lib/derive'
+import { getStats, sortTaskBoard, type TaskBoardSort } from '@/lib/derive'
 import { PRIORITY_META, PRIORITY_ORDER, STATUS_META, STATUS_ORDER } from '@/lib/meta'
 import { plainText } from '@/lib/rich-text'
 import { useApp } from '@/lib/store'
-import type { Issue, Priority, Status, WorkflowStatus } from '@/lib/types'
-import { usePointerSort } from '@/lib/use-pointer-sort'
+import type { Priority, Status, WorkflowStatus } from '@/lib/types'
 import { useUI } from '@/lib/ui'
 import { cn, pluralize, uid } from '@/lib/utils'
 
 type PriorityFilter = Priority | 'all'
-type BoardSort = 'task-order' | 'priority' | 'due-date' | 'newest' | 'title'
-
-const BOARD_SORTS: { value: BoardSort; label: string }[] = [
-  { value: 'task-order', label: 'Task order' },
-  { value: 'priority', label: 'Priority' },
-  { value: 'due-date', label: 'Due date' },
-  { value: 'newest', label: 'Newest first' },
-  { value: 'title', label: 'Title A–Z' },
-]
-
-const BOARD_COMPARATORS: Record<Exclude<BoardSort, 'task-order'>, (a: Issue, b: Issue) => number> = {
-  priority: (a, b) => PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority),
-  'due-date': (a, b) => (a.dueDate ?? '9999-12-31').localeCompare(b.dueDate ?? '9999-12-31'),
-  newest: (a, b) => b.createdAt.localeCompare(a.createdAt),
-  title: (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
-}
-
 export default function IssuesPage() {
   const { state, updateIssue, saveWorkflowStatus, removeWorkflowStatus } = useApp()
   const [view, setView] = useState<'list' | 'board'>('list')
-  const [boardSort, setBoardSort] = useState<BoardSort>('task-order')
+  const [boardSort, setBoardSort] = useState<TaskBoardSort>('task-order')
   const { openIssueDialog } = useUI()
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -94,7 +75,7 @@ export default function IssuesPage() {
   }
 
   const visible = statusFilter === 'all' ? scoped : scoped.filter((issue) => statusOf(issue) === statusFilter)
-  const boardIssues = boardSort === 'task-order' ? visible : [...visible].sort(BOARD_COMPARATORS[boardSort])
+  const boardIssues = sortTaskBoard(visible, boardSort)
   const hasFilters = projectFilter !== 'all' || statusFilter !== 'all' || priorityFilter !== 'all' || query.trim() !== ''
 
   function setProjectFilter(value: string) {
@@ -115,19 +96,6 @@ export default function IssuesPage() {
     updateIssue(issueId, { status: destination.role }, destination.id === destination.role ? null : destination.id)
   }
 
-  const { draggingId, overId, pointer, handleProps } = usePointerSort({
-    itemSelector: '[data-board-column]',
-    horizontalScrollId: 'issue-board-scroll',
-    canDrop: (id, targetId) => {
-      const issue = visible.find((entry) => entry.id === id)
-      return !!issue && statusOf(issue) !== targetId
-    },
-    onReorder: (id, targetId) => {
-      const destination = statuses.find((status) => status.id === targetId)
-      if (destination) moveIssue(id, destination)
-    },
-  })
-  const dragged = visible.find((issue) => issue.id === draggingId)
   const storedStatus = state.workflowStatuses?.find((status) => status.id === editingStatus?.id)
 
   function closeStatusManager() {
@@ -163,16 +131,7 @@ export default function IssuesPage() {
               <option value="list">List</option>
               <option value="board">Board</option>
             </Select>
-            {view === 'board' && (
-              <Select
-                className="h-8 w-32 text-[12.5px]"
-                aria-label="Sort board cards"
-                value={boardSort}
-                onChange={(event) => setBoardSort(event.target.value as BoardSort)}
-              >
-                {BOARD_SORTS.map((sort) => <option key={sort.value} value={sort.value}>{sort.label}</option>)}
-              </Select>
-            )}
+            {view === 'board' && <TaskBoardSortPicker value={boardSort} onChange={setBoardSort} />}
             {hasFilters ? (
               <Button variant="ghost" size="sm" onClick={clearFilters}>
                 Clear filters
@@ -249,54 +208,15 @@ export default function IssuesPage() {
       </div>
 
       {view === 'board' ? (
-        <div id="issue-board-scroll" className="flex gap-3 overflow-x-auto pb-2">
-          {statuses.filter((status) => statusFilter === 'all' || status.id === statusFilter).map((status) => (
-            <Card
-              key={status.id}
-              data-board-column
-              data-sort-id={status.id}
-              className={cn('w-64 shrink-0 p-3', overId === status.id && 'border-accent bg-accent/5')}
-            >
-              <div className="mb-3 flex items-center gap-2">
-                <StatusIcon status={status.role} />
-                <h2 className="flex-1 text-sm font-medium">{status.label}</h2>
-                <Count value={counts.get(status.id) ?? 0} />
-                <IconButton label={`New ${status.label} issue`} onClick={() => addIssue(status.role, status.id === status.role ? undefined : status.id)}>
-                  <Plus className="size-3.5" />
-                </IconButton>
-              </div>
-              <div className="space-y-2">
-                {boardIssues.filter((issue) => statusOf(issue) === status.id).map((issue) => (
-                  <div key={issue.id} className={cn('rounded-control border border-line bg-surface-2 p-2', draggingId === issue.id && 'opacity-55')}>
-                    <div className="mb-2 flex items-start gap-1.5">
-                      <IconButton
-                        label={`Drag ${issue.key}`}
-                        className="size-7 touch-none cursor-grab active:cursor-grabbing"
-                        {...handleProps(issue.id)}
-                      >
-                        <GripVertical className="size-4" />
-                      </IconButton>
-                      <button
-                        type="button"
-                        className="min-w-0 flex-1 rounded-control text-start text-[12px] leading-4 focus-visible:outline-2 focus-visible:outline-accent"
-                        onClick={() => openIssueDialog({ issueId: issue.id })}
-                      >
-                        <span className="block text-[10px] leading-4 text-fg-subtle">{issue.key}</span>
-                        {issue.title}
-                      </button>
-                    </div>
-                    <Select className="h-7 w-full text-[11px]" aria-label={`Move ${issue.key} to status`} value={statusOf(issue)} onChange={(event) => {
-                      const next = statuses.find((option) => option.id === event.target.value)
-                      if (next) moveIssue(issue.id, next)
-                    }}>
-                      {statuses.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-                    </Select>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          ))}
-        </div>
+        <TaskBoard
+          tasks={boardIssues}
+          statuses={statuses}
+          visibleStatus={statusFilter}
+          statusOf={statusOf}
+          onOpen={(issue) => openIssueDialog({ issueId: issue.id })}
+          onAdd={(status) => addIssue(status.role, status.id === status.role ? undefined : status.id)}
+          onMove={(issue, destination) => moveIssue(issue.id, destination)}
+        />
       ) : visible.length === 0 ? (
         <Card>
           <EmptyState
@@ -331,7 +251,6 @@ export default function IssuesPage() {
           </p>
         </div>
       )}
-      <DragOverlay pointer={pointer} label={dragged ? `${dragged.key} · ${dragged.title}` : 'Task'} />
       <Modal open={editingStatus !== null} label="Manage task statuses" onClose={closeStatusManager}>
         {editingStatus && (
           <form onSubmit={(event) => {

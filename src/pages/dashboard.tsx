@@ -18,8 +18,8 @@ import {
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import { IssueRow } from '@/components/issue-row'
-import { ProjectDot } from '@/components/issue-bits'
+import { IssueRow } from '@/components/issues/issue-row'
+import { ProjectDot } from '@/components/issues/issue-bits'
 import { Button, Card, CardHeader, EmptyState, Progress } from '@/components/ui'
 import { completionSeries, focusIssues, getStats, projectProgress, sortNotes } from '@/lib/derive'
 import { PROJECT_COLORS, STATUS_ORDER, STATUS_META } from '@/lib/meta'

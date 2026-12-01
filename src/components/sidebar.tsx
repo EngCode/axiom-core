@@ -16,11 +16,13 @@ import {
   LayoutDashboard,
   Library,
   NotebookPen,
+  House,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
   Search,
   Settings2,
+  Users,
   Wrench,
   X,
   type LucideIcon,
@@ -28,11 +30,12 @@ import {
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useState } from 'react'
 
+import { isTauri } from '@/lib/tauri'
 import { useApp } from '@/lib/store'
 import { useUI } from '@/lib/ui'
 import { cn } from '@/lib/utils'
 
-import { ProjectDot } from './issue-bits'
+import { ProjectDot } from '@/components/issues/issue-bits'
 import { ThemePicker } from './theme-picker'
 import { IconButton, Kbd } from './ui'
 
@@ -115,9 +118,103 @@ function SidebarLink({
   )
 }
 
+export interface TeamNavigation {
+  name: string
+  accountName?: string
+  title: string
+  view: 'projects' | 'tasks' | 'project' | 'notes' | 'documents'
+  projectId?: string
+  projects: { id: string; name: string; taskCount: number; doneCount: number }[]
+}
+
+function WorkspaceSwitch({ team, collapsed, onNavigate }: { team: boolean; collapsed: boolean; onNavigate: () => void }) {
+  const location = useLocation()
+
+  function switchWorkspace() {
+    const { pathname, search } = window.location
+    const current = /^\/team(?:\/|$)/.test(pathname) ? 'team' : 'personal'
+    try {
+      window.sessionStorage.setItem(`axiom.workspace.last.${current}`, pathname + search)
+    } catch { /* Workspace links still work without storage. */ }
+    onNavigate()
+  }
+
+  function destination(side: 'personal' | 'team') {
+    try {
+      const path = window.sessionStorage.getItem(`axiom.workspace.last.${side}`)
+      if (path?.startsWith('/') && !path.startsWith('//') && !path.includes('\\') &&
+          /^\/team(?:\/|\?|$)/.test(path) === (side === 'team')) return path
+    } catch { /* Use the workspace home. */ }
+    return side === 'team' ? '/team' : '/'
+  }
+
+  return (
+    <nav aria-label="Switch workspace" className="px-2 pt-1 pb-1">
+      <div className={cn('grid grid-cols-2 gap-1 rounded-control border border-line bg-surface-2 p-1', collapsed && 'lg:grid-cols-1')}>
+        {[
+          { key: 'personal' as const, label: 'Personal', icon: House, active: !team },
+          { key: 'team' as const, label: 'Team', icon: Users, active: team },
+        ].map(({ key, label, icon: Icon, active }) => (
+          <Link
+            key={key}
+            to={active ? location.pathname + location.search : destination(key)}
+            aria-label={`${label} workspace`}
+            aria-current={active ? 'page' : undefined}
+            title={`${label} workspace`}
+            onClick={switchWorkspace}
+            className={cn('flex items-center justify-center gap-1.5 rounded-control px-1.5 py-1.5 text-[11px] font-medium', active
+              ? 'bg-surface text-fg shadow-sm'
+              : 'text-fg-muted hover:text-fg')}
+          >
+            <Icon className="size-3.5 shrink-0" />
+            <span className={cn(collapsed && 'lg:hidden')}>{label}</span>
+          </Link>
+        ))}
+      </div>
+    </nav>
+  )
+}
+
+function TeamSidebarNav({ team, collapsed, onNavigate }: { team: TeamNavigation; collapsed: boolean; onNavigate: () => void }) {
+  const entries = team.accountName
+    ? [{ to: '/team', label: 'Projects', icon: FolderKanban, active: team.view === 'projects' },
+       { to: '/team/tasks', label: 'Tasks', icon: CircleDot, active: team.view === 'tasks' },
+       { to: '/team/notes', label: 'Notes', icon: NotebookPen, active: team.view === 'notes' },
+       { to: '/team/documents', label: 'Documents', icon: FileText, active: team.view === 'documents' }]
+    : [{ to: '/team', label: 'Connect to team', icon: Users, active: true }]
+
+  return (
+    <nav aria-label="Team navigation" className="slim-scroll min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-2">
+      {entries.map(({ to, label, icon: Icon, active }) => (
+        <Link key={to} to={to} onClick={onNavigate} title={label} aria-label={label} aria-current={active ? 'page' : undefined}
+          className={cn('flex items-center gap-2.5 rounded-control px-2.5 py-1.5 text-[13px]', collapsed && 'lg:justify-center lg:px-0',
+            active ? 'bg-surface-2 font-medium text-fg' : 'text-fg-muted hover:bg-surface-2/70 hover:text-fg')}>
+          <Icon className={cn('size-4 shrink-0', active ? 'text-accent' : 'text-fg-subtle')} />
+          <span className={cn(collapsed && 'lg:hidden')}>{label}</span>
+        </Link>
+      ))}
+      {team.projects.length > 0 && (
+        <div className={cn('mt-3 space-y-0.5', collapsed && 'lg:hidden')}>
+          <p className="px-2.5 pb-1 text-[9.5px] font-semibold tracking-[0.16em] text-fg-subtle uppercase">Shared projects</p>
+          {team.projects.map((project) => (
+            <Link key={project.id} to={`/team/projects/${encodeURIComponent(project.id)}`} onClick={onNavigate}
+              aria-current={team.projectId === project.id ? 'page' : undefined}
+              className={cn('flex items-center gap-2.5 rounded-control py-1.5 pe-2 ps-5 text-[12.5px]',
+                team.projectId === project.id ? 'bg-surface-2 text-fg' : 'text-fg-muted hover:bg-surface-2/70 hover:text-fg')}>
+              <FolderKanban className="size-3.5 shrink-0 text-fg-subtle" />
+              <span className="min-w-0 flex-1 truncate">{project.name}</span>
+              <span className="text-[10.5px] tabular-nums text-fg-subtle">{project.taskCount - project.doneCount}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </nav>
+  )
+}
+
 //=====> Sidebar Component <=====//
 
-export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose: () => void }) {
+export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; onClose: () => void; team?: TeamNavigation }) {
   //===> Read App State & UI Actions <===//
   const { state, toggleSidebar } = useApp()
   const { openPalette } = useUI()
@@ -163,10 +260,10 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
         </div>
         <div className={cn('min-w-0 flex-1', collapsed && 'lg:hidden')}>
           <p className="truncate text-[13px] leading-tight font-semibold text-fg">
-            {identity.appName}
+            {team ? team.name : identity.appName}
           </p>
           <p className="truncate text-[10.5px] leading-tight text-fg-subtle">
-            {identity.ownerName} · {identity.workspaceName}
+            {team ? team.accountName ?? 'Team workspace' : `${identity.ownerName} · ${identity.workspaceName}`}
           </p>
         </div>
         <IconButton label="Close navigation" className="lg:hidden" onClick={onClose}>
@@ -174,6 +271,12 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
         </IconButton>
       </div>
 
+      {(!team || isTauri() || import.meta.env.DEV) && (
+        <WorkspaceSwitch team={!!team} collapsed={collapsed} onNavigate={onClose} />
+      )}
+
+      {team ? <TeamSidebarNav team={team} collapsed={collapsed} onNavigate={onClose} /> : (
+        <>
       {/*=====> Palette Trigger <=====*/}
       <div className="px-2 pt-1 pb-2">
         <button
@@ -294,10 +397,12 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
           ))}
         </div>
       </nav>
+        </>
+      )}
 
       {/*=====> Footer Controls <=====*/}
       <div className="mt-auto border-t border-line p-2">
-        <Link
+        {!team && <Link
           to="/user"
           onClick={onClose}
           className={cn(
@@ -307,7 +412,7 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
         >
           <Settings2 className="size-3.5 shrink-0" />
           <span className={cn(collapsed && 'lg:hidden')}>User</span>
-        </Link>
+        </Link>}
         <div className="flex items-center gap-0.5">
           <ThemePicker placement="up" />
 
@@ -324,7 +429,7 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
               collapsed && 'lg:hidden',
             )}
           >
-            Saved locally
+            {team ? team.accountName ? 'Shared workspace' : 'Team mode' : 'Saved locally'}
           </span>
         </div>
       </div>

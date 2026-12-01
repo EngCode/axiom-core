@@ -43,14 +43,10 @@ export function usePointerSort({
   const active = useRef(false)
   const latestPoint = useRef<SortPoint | null>(null)
   const frame = useRef<number | null>(null)
+  const activeCleanup = useRef<(() => void) | null>(null)
 
   //===> Reset On Unmount <===//
-  useEffect(
-    () => () => {
-      document.body.classList.remove('pointer-sorting')
-    },
-    [],
-  )
+  useEffect(() => () => activeCleanup.current?.(), [])
 
   //===> Resolve Item Under Pointer <===//
   const itemUnder = useCallback(
@@ -144,6 +140,7 @@ export function usePointerSort({
         }
 
         function cleanup() {
+          activeCleanup.current = null
           active.current = false
           if (frame.current !== null) cancelAnimationFrame(frame.current)
           frame.current = null
@@ -152,11 +149,14 @@ export function usePointerSort({
           window.removeEventListener('pointermove', move)
           window.removeEventListener('pointerup', finish)
           window.removeEventListener('pointercancel', cancel)
+          window.removeEventListener('blur', cancel)
         }
 
+        activeCleanup.current = cleanup
         window.addEventListener('pointermove', move)
         window.addEventListener('pointerup', finish)
         window.addEventListener('pointercancel', cancel)
+        window.addEventListener('blur', cancel)
       },
       onClick: (event) => {
         //===> Never Open The Row/Card From The Drag Handle <===//

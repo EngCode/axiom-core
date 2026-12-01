@@ -3,17 +3,17 @@
  * ===> 02 - Shell Layout
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
 import { useApp } from '@/lib/store'
 
 import { AppBackground } from './app-background'
 import { Kbd } from './ui'
-import { Sidebar } from './sidebar'
+import { Sidebar, type TeamNavigation } from './sidebar'
 import { Topbar } from './topbar'
 
-export function AppShell() {
+export function AppShell({ team, children }: { team?: TeamNavigation; children?: ReactNode }) {
   const { state } = useApp()
   const location = useLocation()
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
@@ -25,7 +25,7 @@ export function AppShell() {
   return (
     <div className="relative flex h-full overflow-hidden">
       <AppBackground scope="window" />
-      <Sidebar mobileOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
+      <Sidebar team={team} mobileOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
 
       {mobileNavOpen ? (
         <div
@@ -36,16 +36,16 @@ export function AppShell() {
       ) : null}
 
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <Topbar onOpenMobileNav={() => setMobileNavOpen(true)} />
+        <Topbar team={team} onOpenMobileNav={() => setMobileNavOpen(true)} />
 
         <main id="main-scroll" className="slim-scroll flex-1 overflow-y-auto">
           <div className="relative mx-auto w-full max-w-[1180px] px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
             <AppBackground scope="content" />
             <div className="relative">
-              <Outlet />
+              {children ?? <Outlet />}
             </div>
           </div>
-          <footer className="mx-auto flex w-full max-w-[1180px] items-center justify-between gap-4 px-4 pb-6 text-[11px] text-fg-subtle sm:px-6 lg:px-8">
+          {!team && <footer className="mx-auto flex w-full max-w-[1180px] items-center justify-between gap-4 px-4 pb-6 text-[11px] text-fg-subtle sm:px-6 lg:px-8">
             <span>
               {new Date().getFullYear()} · {state.identity.appName} — {state.identity.workspaceName} workspace, stored locally
             </span>
@@ -53,7 +53,7 @@ export function AppShell() {
               <Kbd>C</Kbd> new issue <span className="text-fg-subtle/40">/</span>{' '}
               <Kbd>⌘K</Kbd> search
             </span>
-          </footer>
+          </footer>}
         </main>
       </div>
     </div>

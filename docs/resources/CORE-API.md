@@ -3,7 +3,7 @@
 **Status:** v1 shipped — read commands plus issue mutations ·
 **Rust:** [`src-tauri/src/lib.rs`](../../src-tauri/src/lib.rs) ·
 **Core functions:** [`src-tauri/src/data/api.rs`](../../src-tauri/src/data/api.rs) ·
-**Client:** [`src/lib/core-api.ts`](../../src/lib/core-api.ts) ·
+**Client:** [`src/lib/personal/core-api.ts`](../../src/lib/personal/core-api.ts) ·
 **Plan:** [PROJECT-WORKSPACE.md](PROJECT-WORKSPACE.md)
 
 The core API is the boundary between the Rust-owned SQLite snapshot and any surface that needs

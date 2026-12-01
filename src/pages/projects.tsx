@@ -14,12 +14,12 @@ import {
   EmptyState,
   IconButton,
   PageHeader,
-  Progress,
 } from '@/components/ui'
 import { ContextMenu } from '@/components/context-menu'
 import { DragOverlay } from '@/components/drag-overlay'
-import { DeleteProjectDialog } from '@/components/delete-project-dialog'
-import { ProjectDialog } from '@/components/project-dialog'
+import { DeleteProjectDialog } from '@/components/projects/delete-project-dialog'
+import { ProjectCard } from '@/components/projects/project-card'
+import { ProjectDialog } from '@/components/projects/project-dialog'
 import { projectMenu, type ProjectActions } from '@/lib/actions'
 import { projectProgress } from '@/lib/derive'
 import { PROJECT_COLORS, PROJECT_STATUS_META } from '@/lib/meta'
@@ -76,7 +76,7 @@ export default function ProjectsPage() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {active.map((project) => (
-            <ProjectCard
+            <PersonalProjectCard
               key={project.id}
               project={project}
               onNewTask={() => openIssueDialog({ projectId: project.id })}
@@ -170,7 +170,7 @@ export default function ProjectsPage() {
   )
 }
 
-function ProjectCard({
+function PersonalProjectCard({
   project,
   onNewTask,
   onEdit,
@@ -214,47 +214,25 @@ function ProjectCard({
   //===> Render Card <===//
   return (
     <>
-      <Card
+      <ProjectCard
         data-project-card
         data-sort-id={project.id}
+        title={project.name}
+        href={`/projects/${project.id}`}
+        subtitle={<>{project.key} · {PROJECT_STATUS_META[project.status].label}{project.targetDate ? ` · target ${formatDate(project.targetDate)}` : ''}</>}
+        description={plainText(project.description)}
+        done={progress.done}
+        total={progress.total}
+        color={hex}
         onClick={(event) => {
-          if ((event.target as HTMLElement).closest('a, button')) return
-          navigate(`/projects/${project.id}`)
+          if (!(event.target as HTMLElement).closest('a, button')) actions.open(project)
         }}
         onContextMenu={(event) => {
           event.preventDefault()
           setMenu({ x: event.clientX, y: event.clientY })
         }}
-        className={cn(
-          'group flex cursor-pointer flex-col p-4 transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lg hover:shadow-black/20 active:translate-y-0',
-          dragging && 'opacity-40',
-          dropTarget && 'ring-2 ring-accent/40',
-        )}
-      >
-        <div className="flex items-start gap-3">
-          <span
-            className="grid size-9 shrink-0 place-items-center rounded-lg transition-transform duration-150 group-hover:scale-105"
-            style={{
-              backgroundColor: `color-mix(in oklab, ${hex} 16%, transparent)`,
-              color: hex,
-            }}
-          >
-            <FolderKanban className="size-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate text-[13.5px] font-medium text-fg">
-              <Link
-                to={`/projects/${project.id}`}
-                className="outline-none transition-colors hover:text-accent focus-visible:text-accent"
-              >
-                {project.name}
-              </Link>
-            </h3>
-            <p className="mt-0.5 truncate text-[10.5px] text-fg-subtle">
-              {project.key} Â· {PROJECT_STATUS_META[project.status].label}
-              {project.targetDate ? ` Â· target ${formatDate(project.targetDate)}` : ''}
-            </p>
-          </div>
+        className={cn(dragging && 'opacity-40', dropTarget && 'ring-2 ring-accent/40')}
+        headerActions={<>
           <span
             role="button"
             tabIndex={0}
@@ -278,23 +256,8 @@ function ProjectCard({
           >
             <MoreHorizontal className="size-3.5" />
           </button>
-        </div>
-
-        <p className="mt-3 min-h-[2.4rem] text-[12px] leading-5 text-fg-muted">
-          {plainText(project.description) || 'No description yet.'}
-        </p>
-
-        <div className="mt-4">
-          <div className="mb-1.5 flex items-center justify-between text-[10.5px] text-fg-subtle">
-            <span>
-              {progress.done} of {progress.total} tasks done
-            </span>
-            <span className="tabular-nums">{progress.percent}%</span>
-          </div>
-          <Progress value={progress.percent} color={hex} />
-        </div>
-
-        <div className="mt-3.5 flex items-center gap-1.5">
+        </>}
+        actions={<>
           <Button variant="secondary" size="sm" onClick={onNewTask}>
             <Plus className="size-3.5" />
             Task
@@ -315,8 +278,8 @@ function ProjectCard({
               <ArrowUpRight className="size-3" />
             </Link>
           </div>
-        </div>
-      </Card>
+        </>}
+      />
 
       {menu ? (
         <ContextMenu

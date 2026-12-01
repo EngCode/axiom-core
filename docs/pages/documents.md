@@ -2,7 +2,7 @@
 
 **Route:** `/documents` · **Status:** shipped ·
 **Source:** [`src/pages/documents.tsx`](../../src/pages/documents.tsx) ·
-**List:** [`document-list.tsx`](../../src/components/document-list.tsx)
+**List:** [`document-list.tsx`](../../src/components/documents/document-list.tsx)
 
 ![Documents page](../assets/screens/preview-documents.png)
 

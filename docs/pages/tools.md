@@ -4,7 +4,7 @@
 **Status:** image utilities shipped ·
 **Sources:** [`src/pages/tools.tsx`](../../src/pages/tools.tsx),
 [`src/pages/tool-workspace.tsx`](../../src/pages/tool-workspace.tsx),
-[`src/lib/tools.ts`](../../src/lib/tools.ts)
+[`src/lib/tools/tools.ts`](../../src/lib/tools/tools.ts)
 
 Tools are local utilities for design and development — not profile or app settings. The catalog is
 built to grow: every tool has an id, category, description and its own route.
@@ -29,7 +29,7 @@ Processing runs in a canvas in the WebView. Files never leave the machine.
 
 ## Adding a tool
 
-1. Add a `ToolDefinition` to `TOOLS` in `src/lib/tools.ts` (id, name, category, keywords, icon).
+1. Add a `ToolDefinition` to `TOOLS` in `src/lib/tools/tools.ts` (id, name, category, keywords, icon).
 2. If it is an image tool, add a mode to `ToolControls` and `applyTool` in the workspace.
 3. If it is a different kind of tool, add a workspace branch keyed by tool id.
 4. The catalog, search, filters, recent list and top-bar title read from the registry; no extra

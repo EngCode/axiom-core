@@ -4,8 +4,8 @@
 **Sources:** [`src-tauri/src/library_scan.rs`](../../src-tauri/src/library_scan.rs),
 [`src-tauri/src/library_db.rs`](../../src-tauri/src/library_db.rs),
 [`src-tauri/src/data/db.rs`](../../src-tauri/src/data/db.rs),
-[`src/lib/library-types.ts`](../../src/lib/library-types.ts),
-[`src/lib/library-api.ts`](../../src/lib/library-api.ts) ·
+[`src/lib/library/library-types.ts`](../../src/lib/library/library-types.ts),
+[`src/lib/library/library-api.ts`](../../src/lib/library/library-api.ts) ·
 **Spec:** [LIBRARY.md](../resources/LIBRARY.md) ·
 **Page:** [library.md](../pages/library.md)
 
@@ -174,7 +174,7 @@ root), its id changes and user fields cannot be matched; the backup is the recov
 | `library_rebuild_preview` | dry run |
 | `library_rebuild` | backup, rescan and replace the index |
 
-TypeScript wrappers live in `src/lib/library-api.ts` and return empty data outside Tauri, so the
+TypeScript wrappers live in `src/lib/library/library-api.ts` and return empty data outside Tauri, so the
 browser build stays usable.
 
 ## Performance model

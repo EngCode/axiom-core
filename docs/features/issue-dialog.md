@@ -1,7 +1,7 @@
 # Issue create / edit dialog
 
 **Status:** shipped · **Source:**
-[`src/components/issue-dialog.tsx`](../../src/components/issue-dialog.tsx) ·
+[`src/components/issues/issue-dialog.tsx`](../../src/components/issues/issue-dialog.tsx) ·
 **Related:** [issue row](../pages/issues.md), [keyboard](keyboard.md)
 
 A single modal handles both creating and editing a task. It is mounted once in `App.tsx` and

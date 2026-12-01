@@ -5,12 +5,12 @@
  */
 
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import { AppShell } from '@/components/app-shell'
 import { CommandPalette } from '@/components/command-palette'
 import { ErrorBoundary } from '@/components/error-boundary'
-import { IssueDialog } from '@/components/issue-dialog'
+import { IssueDialog } from '@/components/issues/issue-dialog'
 import { AppProvider } from '@/lib/store'
 import { UIProvider } from '@/lib/ui'
 import DashboardPage from '@/pages/dashboard'
@@ -21,6 +21,7 @@ const LibraryPage = lazy(() => import('@/pages/library'))
 import NotesPage from '@/pages/notes'
 import ProjectDetailPage from '@/pages/project-detail'
 import UserPage from '@/pages/user'
+import TeamPage from '@/pages/team'
 import ToolsPage from '@/pages/tools'
 import ToolWorkspacePage from '@/pages/tool-workspace'
 //====> Route Loading Fallback <====//
@@ -34,6 +35,12 @@ function RouteLoading() {
 }
 import ProjectsPage from '@/pages/projects'
 
+function PersonalOverlays() {
+  const { pathname } = useLocation()
+  if (pathname === '/team' || pathname.startsWith('/team/')) return null
+  return <><CommandPalette /><IssueDialog /></>
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -42,6 +49,7 @@ export default function App() {
 {/*=====> Route Table <=====*/}
 
           <Routes>
+            <Route path="team/*" element={<TeamPage />} />
             <Route element={<AppShell />}>
               <Route index element={<DashboardPage />} />
               <Route path="issues" element={<IssuesPage />} />
@@ -69,8 +77,7 @@ export default function App() {
           </Routes>
 
           {/* Global overlays — mounted once, opened from anywhere. */}
-          <CommandPalette />
-          <IssueDialog />
+          <PersonalOverlays />
         </UIProvider>
       </AppProvider>
     </BrowserRouter>
