@@ -107,4 +107,4 @@ const server = createServer(async (request, response) => {
   }
 })
 
-server.listen(port, '127.0.0.1', () => console.log(`Axiom Team pilot: http://127.0.0.1:${port}/team`))
+server.listen(port, '127.0.0.1', () => console.log('Axiom Team service: ' + config.publicOrigin + '/team'))
