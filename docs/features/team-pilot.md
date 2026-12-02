@@ -72,6 +72,6 @@ selected file stops the copy before any data is sent.
 
 - Test the project and task workflows with Admin, Member and Viewer accounts before expanding the Team deployment.
 - For an internal rollout, use the [self-hosted deployment guide](team-deployment.md).
-- Private hosted workspaces for personal sync and a mobile companion.
+- Private hosted workspaces for [Personal sync across desktops](personal-sync.md).
 
 Keep device-local preferences and the personal Library local. Sharing or copying personal project data into a team workspace requires an explicit action.

@@ -161,7 +161,6 @@ and [architecture](docs/architecture.md).
 - **Personal** · Improve Today and Upcoming, saved views, and search across the workspace.
 - **Team** · Add stable task keys, more task workflows, milestones, and shared attachments.
   Company deployment needs HTTPS, invitations, and a backup and recovery workflow.
-- **Across devices** · Explore optional personal sync and a mobile companion for capture and
-  reviewing work on the go.
+- **Across desktops** · Explore optional [Personal sync](docs/features/personal-sync.md).
 
 See the [product spec](docs/resources/SPEC.md) for broader direction.

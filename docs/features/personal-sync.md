@@ -1,18 +1,12 @@
-# Personal sync and mobile companion
+# Personal sync across desktops
 
 ## First version
 
 A Personal workspace continues to open offline without an account. The owner
 can explicitly connect a workspace to a private hosted workspace under one
 account. The first version syncs task titles, project names, status, priority,
-dates, and task descriptions. It supports mobile quick capture, a due-task
-view, and status updates. A mobile capture starts in Inbox unless the owner
-chooses a project.
-
-The first mobile client is a responsive web view with local persistence and
-an offline outbox. Use the existing task controls and theme tokens where they
-fit the small screen. Validate offline behavior and launching from the home
-screen before choosing a native companion.
+dates, and task descriptions across desktop devices. AXI-257 tracks the
+mobile companion as a separate idea.
 
 ## Workspace ownership and consent
 
@@ -55,10 +49,8 @@ pilot that contains private data.
    isolation, device revocation, cursor limits, and idempotent writes.
 2. Add the desktop opt-in flow, local outbox, and conflict screen. Test
    existing Personal data, interrupted uploads, reconnect, and deletion.
-3. Add the mobile capture and due-task screens. Test offline capture on
-   Android and iOS browsers, then confirm desktop receives it once.
-4. Run a two-device owner pilot. Cover simultaneous edits, changing status
+3. Run a two-desktop owner pilot. Cover simultaneous edits, changing status
    while offline, device revocation, backup restoration, and disconnect.
 
 Review the first-sync data list and conflict behavior before implementing
-the hosted workspace or mobile client.
+the hosted workspace and desktop sync client.
