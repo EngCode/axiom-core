@@ -35,6 +35,7 @@ export type Task = {
   checklist?: ChecklistItem[]
   assigneeId: string | null
   updatedBy: string
+  updatedAt: string
   revision: number
 }
 export type TeamMilestone = {

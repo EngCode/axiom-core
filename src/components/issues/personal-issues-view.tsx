@@ -11,6 +11,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ActivityTimeline } from '@/components/activity/activity-timeline'
 import { personalWorkflowStatuses } from '@/lib/personal/workflow-order'
 import { projectIssuesPath } from '@/lib/personal/issues-route'
+import { TaskTriage } from '@/components/tasks/task-triage'
+import { isBlockedTask } from '@/lib/task-triage'
 import { TaskBoard, TaskBoardSortPicker } from '@/components/tasks/task-board'
 import { WorkflowStatusDialog } from '@/components/tasks/workflow-status-dialog'
 import { IssueList } from '@/components/issues/issue-list'
@@ -23,7 +25,7 @@ import {
   Select,
 } from '@/components/ui'
 import { sortTaskBoard, type TaskBoardSort } from '@/lib/derive'
-import { PRIORITY_META, PRIORITY_ORDER, STATUS_ORDER } from '@/lib/meta'
+import { PRIORITY_META, PRIORITY_ORDER, STATUS_META, STATUS_ORDER } from '@/lib/meta'
 import { useApp } from '@/lib/store'
 import type { Priority, Status, WorkflowStatus } from '@/lib/types'
 import { useUI } from '@/lib/ui'
@@ -37,7 +39,8 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const requestedView = searchParams.get('view')
-  const view = requestedView === 'board' || requestedView === 'activity' ? requestedView : 'list'
+  const view = requestedView === 'board' || requestedView === 'activity' || requestedView === 'triage' ? requestedView : 'list'
+  const blockedOnly = searchParams.get('signal') === 'blocked'
   const [ordering, setOrdering] = useState(false)
   const [statusFilter, setStatusFilter] = useState('all')
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
@@ -63,15 +66,19 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
     })
   }, [state.issues, projectId, priorityFilter, query])
 
+  const statusLabels = new Map(statuses.map(({ id, label }) => [id, label]))
+  const labelOf = (task: (typeof state.issues)[number]) => statusLabels.get(statusOf(task)) ?? STATUS_META[task.status].label
+  const filtered = blockedOnly ? scoped.filter((task) => isBlockedTask(task.status, labelOf(task), task.labels)) : scoped
+
   const counts = new Map<string, number>()
-  for (const issue of scoped) {
+  for (const issue of filtered) {
     const id = statusOf(issue)
     counts.set(id, (counts.get(id) ?? 0) + 1)
   }
 
-  const visible = selectedStatus === 'all' || ordering ? scoped : scoped.filter((issue) => statusOf(issue) === selectedStatus)
+  const visible = selectedStatus === 'all' || ordering ? filtered : filtered.filter((issue) => statusOf(issue) === selectedStatus)
   const boardIssues = view === 'board' ? sortTaskBoard(visible, boardSort) : []
-  const hasFilters = selectedStatus !== 'all' || priorityFilter !== 'all' || query.trim() !== ''
+  const hasFilters = blockedOnly || selectedStatus !== 'all' || priorityFilter !== 'all' || query.trim() !== ''
 
   function setView(value: string) {
     setOrdering(false)
@@ -82,6 +89,11 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
   }
 
   function clearFilters() {
+    if (blockedOnly) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('signal')
+      setSearchParams(next, { replace: true })
+    }
     setStatusFilter('all')
     setPriorityFilter('all')
     setQuery('')
@@ -107,14 +119,15 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
           <option value="list">List</option>
           <option value="board">Board</option>
           <option value="activity">Activity</option>
+          <option value="triage">Triage</option>
         </Select>
         {view === 'board' && !ordering && <TaskBoardSortPicker value={boardSort} onChange={setBoardSort} />}
         {view !== 'activity' && (
           <>
-            <Button size="sm" variant="secondary" aria-pressed={ordering} onClick={() => setOrdering(!ordering)}>
+            {view !== 'triage' && <Button size="sm" variant="secondary" aria-pressed={ordering} onClick={() => setOrdering(!ordering)}>
               <GripVertical className="size-3.5" />
               {ordering ? 'Done reordering' : 'Reorder statuses'}
-            </Button>
+            </Button>}
             <Button variant="secondary" size="sm" onClick={() => setManageStatuses(true)}>
               <ListChecks className="size-3.5" />
               Manage statuses
@@ -145,7 +158,7 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
             <div className="flex flex-wrap items-center gap-1">
               <FilterPill active={selectedStatus === 'all'} disabled={ordering} onClick={() => setStatusFilter('all')}>
                 All
-                <Count value={scoped.length} />
+                <Count value={filtered.length} />
               </FilterPill>
               {statuses.map((status) => (
                 <FilterPill
@@ -205,7 +218,13 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
             </div>
           </div>
 
-          {view === 'board' ? (
+          {blockedOnly && <p className="text-xs text-fg-muted">Blocked issues</p>}
+          {view === 'triage' ? (
+            <TaskTriage tasks={visible.map((task) => ({ ...task, statusLabel: labelOf(task) }))}
+              emptyMessage={blockedOnly ? 'No open issues have a Blocked status or label.' : undefined}
+              renderActivity={(id) => <ActivityTimeline entries={state.history.filter((entry) => entry.taskId === id)} />}
+              onOpen={(id) => openIssueDialog({ issueId: id })} />
+          ) : view === 'board' ? (
             <TaskBoard
               tasks={boardIssues}
               statuses={statuses}

@@ -13,6 +13,22 @@ sort cards by task order, priority, due date, newest first, or title.
 Search matches titles, keys, and labels. Status pills show counts after applying the search
 and priority filters. Project selection in workspace Issues opens the corresponding project tab.
 
+## Triage
+
+Open **Blocked** on project Overview to see blocked tasks in Triage, or choose
+**Triage** in the task view picker. Blocked means an open task with a workflow
+status named Blocked. Personal also recognizes a Blocked label.
+
+Tab into the list and use Up and Down to select a task. Space opens or closes
+a preview that follows selection. Enter expands the inspector and moves focus
+to it. Escape restores the preview and focuses the selected row. The expanded
+inspector shows the task description and activity. **Open task** opens the
+existing detail dialog.
+
+The same interaction works in Personal and Team. Team shows assignees and uses
+the signed-in user's permissions. Reduced motion switches the inspector width
+instantly.
+
 ## Status order
 
 Choose **Reorder statuses** in List or Board. Drag a status grip or focus it and use the

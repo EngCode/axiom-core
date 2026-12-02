@@ -2,6 +2,7 @@
  * ===> 01 - Project Overview Panels
  */
 
+import { Link, type To } from 'react-router-dom'
 import { CheckCircle2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Card, CardHeader, EmptyState, Progress } from '@/components/ui'
@@ -33,6 +34,14 @@ export function ProjectStats({ tasks }: { tasks: readonly ProjectTask[] }) {
         </Card>
       ))}
     </div>
+  )
+}
+
+export function BlockedTasksLink({ to, count }: { to: To; count: number }) {
+  return (
+    <Link to={to} className="inline-flex items-center gap-1.5 rounded-control border border-line bg-surface-2 px-2 py-1 text-xs text-fg-muted hover:border-accent/40 hover:text-fg">
+      Blocked <span className="tabular-nums text-fg-subtle">{count}</span>
+    </Link>
   )
 }
 
