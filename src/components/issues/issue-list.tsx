@@ -12,6 +12,7 @@ import { DragOverlay } from '@/components/drag-overlay'
 import { StatusIcon } from '@/components/issues/issue-bits'
 import { useStatusSort } from '@/components/tasks/status-order-grip'
 import { TaskStatusSection } from '@/components/tasks/task-status-section'
+import type { TriageRowProps } from '@/components/tasks/task-triage'
 import { Button, Card, EmptyState } from '@/components/ui'
 import { useApp } from '@/lib/store'
 import type { Issue, Status, WorkflowStatus } from '@/lib/types'
@@ -30,6 +31,7 @@ export function IssueList({
   emptyTitle = 'No issues yet',
   emptyDescription = 'Create the first task and it will show up here, grouped by status.',
   className,
+  rowSelection,
 }: {
   issues: Issue[]
   statuses: WorkflowStatus[]
@@ -40,6 +42,7 @@ export function IssueList({
   emptyTitle?: string
   emptyDescription?: string
   className?: string
+  rowSelection?: (id: string) => TriageRowProps
 }) {
   //===> Read Hierarchy <===//
   const { state, reorderIssues, updateIssue } = useApp()
@@ -116,6 +119,7 @@ export function IssueList({
           dragging={draggingId === issue.id}
           dropTarget={overId === issue.id}
           handleProps={handleProps(issue.id)}
+          selection={rowSelection?.(issue.id)}
         />
         {children.map((child) => renderBranch(child, depth + 1))}
       </div>

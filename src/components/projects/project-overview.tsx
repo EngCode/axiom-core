@@ -6,9 +6,11 @@ import { FileText, Flag, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { BlockedTasksLink, ProjectOverviewPanels, ProjectProgressPanel } from './project-overview-panels'
 import { IssueRow } from '@/components/issues/issue-row'
+import { ActivityTimeline } from '@/components/activity/activity-timeline'
+import { TaskTriage } from '@/components/tasks/task-triage'
 import { Button, Card, CardHeader } from '@/components/ui'
 import { projectProgress } from '@/lib/derive'
-import { PROJECT_COLORS, PROJECT_STATUS_META } from '@/lib/meta'
+import { PROJECT_COLORS, PROJECT_STATUS_META, STATUS_META } from '@/lib/meta'
 import { isBlockedTask } from '@/lib/task-triage'
 import { personalWorkflowStatuses } from '@/lib/personal/workflow-order'
 import { projectIssuesPath } from '@/lib/personal/issues-route'
@@ -30,8 +32,10 @@ export function ProjectOverview({ projectId }: { projectId: string }) {
     .filter((issue) => issue.status !== 'done')
     .sort((left, right) => (left.dueDate ?? '9999').localeCompare(right.dueDate ?? '9999'))
   const workflow = new Map(personalWorkflowStatuses(state).map(({ id, label }) => [id, label]))
-  const blockedCount = open.filter((task) => isBlockedTask(task.status,
-    workflow.get(state.issueExtras[task.id]?.workflowStatusId ?? task.status) ?? '', task.labels)).length
+  const statusLabel = (task: (typeof open)[number]) =>
+    workflow.get(state.issueExtras[task.id]?.workflowStatusId ?? task.status) ?? STATUS_META[task.status].label
+  const blockedCount = open.filter((task) => isBlockedTask(task.status, statusLabel(task), task.labels)).length
+  const previewIssues = open.slice(0, 6)
   const progress = projectProgress(projectId, state.issues)
   const projectNotes = state.notes.filter((note) => note.projectId === projectId)
   const projectMilestones = state.milestones.filter((milestone) => milestone.projectId === projectId)
@@ -47,14 +51,19 @@ export function ProjectOverview({ projectId }: { projectId: string }) {
       openCount={open.length}
       taskName="issue"
       taskAction={<div className="flex items-center gap-2">
-        <BlockedTasksLink count={blockedCount} to={projectIssuesPath(projectId, new URLSearchParams({ view: 'triage', signal: 'blocked' }))} />
+        <BlockedTasksLink count={blockedCount} to={projectIssuesPath(projectId, new URLSearchParams({ signal: 'blocked' }))} />
         <Link to={`/projects/${projectId}?tab=issues`}
           className="text-[11px] text-fg-subtle transition-colors hover:text-fg">All issues</Link>
       </div>}
       emptyAction={<Button size="sm" variant="secondary" onClick={() => openIssueDialog({ projectId })}>
         <Plus className="size-3.5" /> New issue
       </Button>}
-      rows={open.slice(0, 6).map((issue) => <IssueRow key={issue.id} issue={issue} showProject={false} />)}
+      rows={<TaskTriage key={projectId} tasks={previewIssues.map((task) => ({ ...task, statusLabel: statusLabel(task) }))}
+        renderList={(selection) => <div className="divide-y divide-line/60">
+          {previewIssues.map((issue) => <IssueRow key={issue.id} issue={issue} showProject={false} selection={selection(issue.id)} />)}
+        </div>}
+        renderActivity={(id) => <ActivityTimeline entries={state.history.filter((entry) => entry.taskId === id)} />}
+        onOpen={(id) => openIssueDialog({ issueId: id })} />}
       progressPanel={<ProjectProgressPanel done={progress.done} total={progress.total} color={hex}
         statusLabel={PROJECT_STATUS_META[project.status].label} targetDate={project.targetDate}
         details={[

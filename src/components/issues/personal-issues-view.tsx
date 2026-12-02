@@ -11,7 +11,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ActivityTimeline } from '@/components/activity/activity-timeline'
 import { personalWorkflowStatuses } from '@/lib/personal/workflow-order'
 import { projectIssuesPath } from '@/lib/personal/issues-route'
-import { TaskTriage } from '@/components/tasks/task-triage'
+import { TaskTriage, type TriageRowProps } from '@/components/tasks/task-triage'
 import { isBlockedTask } from '@/lib/task-triage'
 import { TaskBoard, TaskBoardSortPicker } from '@/components/tasks/task-board'
 import { WorkflowStatusDialog } from '@/components/tasks/workflow-status-dialog'
@@ -39,7 +39,7 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const requestedView = searchParams.get('view')
-  const view = requestedView === 'board' || requestedView === 'activity' || requestedView === 'triage' ? requestedView : 'list'
+  const view = requestedView === 'board' || requestedView === 'activity' ? requestedView : 'list'
   const blockedOnly = searchParams.get('signal') === 'blocked'
   const [ordering, setOrdering] = useState(false)
   const [statusFilter, setStatusFilter] = useState('all')
@@ -111,6 +111,12 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
     })
   }
 
+  function renderIssueList(rowSelection: (id: string) => TriageRowProps) {
+    return <IssueList issues={visible} statuses={statuses} statusOf={statusOf} onAdd={addIssue}
+      showProject={!projectId} onStatusReorder={ordering ? reorderWorkflowStatus : undefined}
+      rowSelection={rowSelection} />
+  }
+
   return (
     <section aria-label={projectId ? 'Project issues' : 'Workspace issues'} className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -119,15 +125,14 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
           <option value="list">List</option>
           <option value="board">Board</option>
           <option value="activity">Activity</option>
-          <option value="triage">Triage</option>
         </Select>
         {view === 'board' && !ordering && <TaskBoardSortPicker value={boardSort} onChange={setBoardSort} />}
         {view !== 'activity' && (
           <>
-            {view !== 'triage' && <Button size="sm" variant="secondary" aria-pressed={ordering} onClick={() => setOrdering(!ordering)}>
+            <Button size="sm" variant="secondary" aria-pressed={ordering} onClick={() => setOrdering(!ordering)}>
               <GripVertical className="size-3.5" />
               {ordering ? 'Done reordering' : 'Reorder statuses'}
-            </Button>}
+            </Button>
             <Button variant="secondary" size="sm" onClick={() => setManageStatuses(true)}>
               <ListChecks className="size-3.5" />
               Manage statuses
@@ -219,12 +224,7 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
           </div>
 
           {blockedOnly && <p className="text-xs text-fg-muted">Blocked issues</p>}
-          {view === 'triage' ? (
-            <TaskTriage tasks={visible.map((task) => ({ ...task, statusLabel: labelOf(task) }))}
-              emptyMessage={blockedOnly ? 'No open issues have a Blocked status or label.' : undefined}
-              renderActivity={(id) => <ActivityTimeline entries={state.history.filter((entry) => entry.taskId === id)} />}
-              onOpen={(id) => openIssueDialog({ issueId: id })} />
-          ) : view === 'board' ? (
+          {view === 'board' ? (
             <TaskBoard
               tasks={boardIssues}
               statuses={statuses}
@@ -261,12 +261,14 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
             </Card>
           ) : (
             <div className="space-y-3">
-              <IssueList issues={visible} statuses={statuses} statusOf={statusOf} onAdd={addIssue}
-                showProject={!projectId} onStatusReorder={ordering ? reorderWorkflowStatus : undefined} />
+              <TaskTriage key={projectId} renderList={renderIssueList}
+                tasks={visible.map((task) => ({ ...task, statusLabel: labelOf(task) }))}
+                renderActivity={(id) => <ActivityTimeline entries={state.history.filter((entry) => entry.taskId === id)} />}
+                onOpen={(id) => openIssueDialog({ issueId: id })} />
               {!ordering && <p className="px-1 text-[10.5px] text-fg-subtle">
                 Showing {pluralize(visible.length, 'issue')}
                 {visible.length !== scoped.length ? ` of ${scoped.length}` : ''}. Drag rows to
-                reorder · click a row to edit · click the circle to complete.
+                reorder · click the circle to complete.
               </p>}
             </div>
           )}

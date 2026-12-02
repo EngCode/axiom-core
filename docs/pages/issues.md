@@ -15,19 +15,16 @@ and priority filters. Project selection in workspace Issues opens the correspond
 
 ## Triage
 
-Open **Blocked** on project Overview to see blocked tasks in Triage, or choose
-**Triage** in the task view picker. Blocked means an open task with a workflow
-status named Blocked. Personal also recognizes a Blocked label.
+Click an issue in the project Overview or in the Personal Issues list to select
+it and open its preview. Click another row to switch issues. Choose **Inspect**
+to see the description and activity, then **Open editor** to make changes.
+Choose **Blocked** in Overview to open the same Issues list filtered to open
+issues with a Blocked status or label.
 
-Tab into the list and use Up and Down to select a task. Space opens or closes
-a preview that follows selection. Enter expands the inspector and moves focus
-to it. Escape restores the preview and focuses the selected row. The expanded
-inspector shows the task description and activity. **Open task** opens the
-existing detail dialog.
-
-The same interaction works in Personal and Team. Team shows assignees and uses
-the signed-in user's permissions. Reduced motion switches the inspector width
-instantly.
+With a row focused, Up and Down move selection, Space opens or closes the
+preview, and Enter expands and focuses the inspector. Escape restores the
+preview and returns focus to the selected row. Reduced motion switches the
+panel width instantly. In Team, use the **Triage** task view.
 
 ## Status order
 
@@ -52,7 +49,7 @@ metadata edits appear under the project's own Activity tab.
 | --- | --- |
 | Status circle | toggles done/todo without opening the dialog |
 | Key | monospace `WEB-4`, hidden below 640 px |
-| Title | truncates; clicking opens the issue dialog |
+| Title | truncates; clicking selects and previews the issue |
 | Labels | first two, hidden below 768 px |
 | Due chip | “Today”, “Tomorrow”, weekday, date, or `Nd overdue` (danger colours) |
 | Priority | bar indicator; tooltip carries the label |
@@ -91,8 +88,8 @@ link). Notes and documents can also be linked to a task; the task dialog shows t
 
 ## Footer line
 
-Shows `Showing N issues` (and `of total` when filtered), plus a reminder that rows edit and
-circles complete.
+Shows `Showing N issues` (and `of total` when filtered), plus a reminder about reordering and
+completing issues.
 
 ## Known gaps
 

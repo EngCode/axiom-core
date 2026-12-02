@@ -14,6 +14,7 @@ import { issueMenu, type IssueActions } from '@/lib/actions'
 import type { PointerSortHandleProps } from '@/lib/use-pointer-sort'
 import { PRIORITY_META } from '@/lib/meta'
 import { TaskCompletion, TaskRow, TaskTitle } from '@/components/tasks/task-row-controls'
+import type { TriageRowProps } from '@/components/tasks/task-triage'
 import { useApp } from '@/lib/store'
 import type { Issue } from '@/lib/types'
 import { useUI } from '@/lib/ui'
@@ -33,6 +34,7 @@ export function IssueRow({
   dropTarget = false,
   depth = 0,
   handleProps,
+  selection,
 }: {
   issue: Issue
   showProject?: boolean
@@ -44,6 +46,7 @@ export function IssueRow({
   /** 0 for a root task, 1 for a direct subtask. */
   depth?: number
   handleProps?: PointerSortHandleProps
+  selection?: TriageRowProps
 }) {
   //===> Read State & UI <===//
   const { state, toggleIssueDone, deleteIssue } = useApp()
@@ -80,20 +83,24 @@ export function IssueRow({
   return (
     <>
       <TaskRow
-        onClick={() => actions.edit()}
+        {...selection}
+        role={selection ? 'group' : undefined}
+        aria-label={selection ? `${issue.key} ${issue.title}` : undefined}
+        onClick={selection?.onClick ?? actions.edit}
         onContextMenu={(event) => {
           event.preventDefault()
           event.stopPropagation()
           setMenu({ x: event.clientX, y: event.clientY })
         }}
         onKeyDown={(event) => {
+          selection?.onKeyDown?.(event)
           //===> Keyboard Menu (Shift+F10) <===//
           if (!event.shiftKey || event.key !== 'F10') return
           event.preventDefault()
           const rect = event.currentTarget.getBoundingClientRect()
           setMenu({ x: rect.left + 32, y: rect.top + 16 })
         }}
-        tabIndex={0}
+        tabIndex={selection?.tabIndex ?? 0}
         data-issue-row
         data-sort-id={issue.id}
         data-depth={depth}
@@ -102,6 +109,8 @@ export function IssueRow({
           depth > 0 && 'bg-surface-2/20',
           dragging && 'opacity-40',
           dropTarget && 'bg-accent-soft/15',
+          selection && 'cursor-pointer',
+          selection?.['aria-current'] && 'bg-accent-soft hover:bg-accent-soft focus-visible:bg-accent-soft',
           className,
         )}
       >
@@ -137,7 +146,7 @@ export function IssueRow({
           {issue.key}
         </span>
 
-        <TaskTitle title={issue.title} done={done} onOpen={actions.edit} />
+        <TaskTitle title={issue.title} done={done} onOpen={selection ? undefined : actions.edit} />
 
         {issue.labels.length > 0 ? (
           <span className="hidden shrink-0 items-center gap-1 md:flex">
