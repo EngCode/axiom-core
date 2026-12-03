@@ -272,10 +272,10 @@ closed items. Each is deliberately deferred rather than forgotten.
 - Connect one shared project and task board. Add assignments, comments, author-attributed activity, and revision checks for overlapping edits.
 - Pilot self-hosted internal deployment. Choose project visibility, then add invitations, explicit project sharing, backups, and recovery before expanding shared content.
 
-### Personal sync and mobile
+### Personal sync across desktops
 
-- Add an optional private hosted workspace for one person using multiple devices.
-- Start mobile with quick capture, due tasks, status updates, and comments. Decide on offline write behavior after testing the connected workflow.
+- Add an optional private hosted workspace for one person using multiple desktop devices.
+- Review the data scope, offline writes, and conflict handling in the [Personal sync design](../features/personal-sync.md).
 
 ## 13. Open questions for the next planning round
 

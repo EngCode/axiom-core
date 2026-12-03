@@ -2,10 +2,11 @@
  * ===> 01 - Project Detail Page
  */
 
-import { Archive, ArchiveRestore, ArrowLeft, ListTodo, Pencil, Plus } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowLeft, Copy, ListTodo, Pencil, Plus } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { ActivityTimeline } from '@/components/activity/activity-timeline'
+import { ProjectCopyDialog } from '@/components/projects/project-copy-dialog'
 import { ProjectDialog } from '@/components/projects/project-dialog'
 import { Button, Card, EmptyState, PageHeader } from '@/components/ui'
 import { PROJECT_STATUS_META } from '@/lib/meta'
@@ -16,7 +17,8 @@ import { ProjectSectionNav } from '@/components/projects/project-section-nav'
 import { ProjectMilestones } from '@/components/projects/project-milestones'
 import { ProjectStats } from '@/components/projects/project-overview-panels'
 import { ProjectOverview } from '@/components/projects/project-overview'
-import { ProjectDocuments, ProjectIssues } from '@/components/projects/project-records'
+import { PersonalIssuesView } from '@/components/issues/personal-issues-view'
+import { ProjectDocuments } from '@/components/projects/project-records'
 
 //=====> Project Detail Page <=====//
 
@@ -37,6 +39,7 @@ export default function ProjectDetailPage() {
   const { openIssueDialog } = useUI()
   const [searchParams] = useSearchParams()
   const [editing, setEditing] = useState(false)
+  const [copying, setCopying] = useState(false)
 
   //===> Resolve Project <===//
   const project = state.projects.find((candidate) => candidate.id === projectId)
@@ -97,10 +100,14 @@ export default function ProjectDetailPage() {
               {archived ? <ArchiveRestore className="size-3.5" /> : <Archive className="size-3.5" />}
               {archived ? 'Restore' : 'Archive'}
             </Button>
-            <Button variant="primary" onClick={() => openIssueDialog({ projectId: project.id })}>
+            <Button variant="secondary" onClick={() => setCopying(true)}>
+              <Copy className="size-3.5" />
+              Copy to Team
+            </Button>
+            {tab !== 'issues' && <Button variant="primary" onClick={() => openIssueDialog({ projectId: project.id })}>
               <Plus className="size-3.5" />
               New issue
-            </Button>
+            </Button>}
           </>
         }
       />
@@ -117,7 +124,7 @@ export default function ProjectDetailPage() {
       <ProjectSectionNav sections={TABS} current={tab} href={(id) => `/projects/${project.id}?tab=${id}`} />
 
       {tab === 'overview' ? <ProjectOverview projectId={project.id} /> : null}
-      {tab === 'issues' ? <ProjectIssues projectId={project.id} /> : null}
+      {tab === 'issues' ? <PersonalIssuesView key={project.id} projectId={project.id} /> : null}
       {tab === 'milestones' ? <ProjectMilestones projectId={project.id} /> : null}
       {tab === 'documents' ? <ProjectDocuments projectId={project.id} /> : null}
 
@@ -133,6 +140,7 @@ export default function ProjectDetailPage() {
         </Card>
       ) : null}
 
+      {copying && <ProjectCopyDialog project={project} state={state} onClose={() => setCopying(false)} />}
       <ProjectDialog open={editing} project={project} onClose={() => setEditing(false)} />
     </div>
   )

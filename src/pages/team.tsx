@@ -11,6 +11,7 @@ import { ArrowLeft, LogOut, Plus, Users } from 'lucide-react'
 import { ProjectStats } from '@/components/projects/project-overview-panels'
 import { ProjectSectionNav } from '@/components/projects/project-section-nav'
 import { AppShell } from '@/components/app-shell'
+import { TeamInvitations, TeamInviteClaim } from '@/components/team/team-invitations'
 import { TeamMembersDialog } from '@/components/team/team-members-dialog'
 import { TeamProjectDialog } from '@/components/team/team-project-dialog'
 import { WorkflowStatusDialog } from '@/components/tasks/workflow-status-dialog'
@@ -19,6 +20,9 @@ import { TeamMilestones } from '@/components/team/team-milestones'
 import { TeamActivityPanel } from '@/components/team/team-activity'
 import { TeamProjectOverview, TeamProjectSummary } from '@/components/team/team-project-overview'
 import { TeamWriting } from '@/components/team/team-writing'
+import { TaskTriage } from '@/components/tasks/task-triage'
+import { isBlockedTask } from '@/lib/task-triage'
+import { STATUS_META } from '@/lib/meta'
 import { TeamTaskFilters, TeamTaskView } from '@/components/team/team-task-view'
 import { Button, Card, Field, Input, PageHeader, Select } from '@/components/ui'
 import { Link, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router-dom'
@@ -44,6 +48,7 @@ export default function TeamPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const location = useLocation()
+  const invitation = new URLSearchParams(location.hash.slice(1)).get('invite')
   const projectRoute = useMatch('/team/projects/:projectId')
   const projectId = projectRoute?.params.projectId ?? ''
   const taskView = location.pathname === '/team/tasks'
@@ -54,7 +59,9 @@ export default function TeamPage() {
   const legacyProjectId = location.pathname === '/team' ? searchParams.get('project') : null
   const requestedSection = searchParams.get('tab')
   const section = PROJECT_SECTIONS.find(({ id }) => id === requestedSection)?.id ?? 'tasks'
-  const boardView = searchParams.get('view') !== 'list'
+  const triageView = searchParams.get('view') === 'triage'
+  const boardView = !!projectId && !triageView && searchParams.get('view') !== 'list'
+  const blockedOnly = searchParams.get('signal') === 'blocked'
   const [taskQuery, setTaskQuery] = useState('')
   const [boardSort, setBoardSort] = useState<TaskBoardSort>('task-order')
   const [taskFilter, setTaskFilter] = useState('all')
@@ -74,9 +81,13 @@ export default function TeamPage() {
   const boardReady = !!project && data?.taskProjectId === project.id
 
   const columns = teamColumns(data)
+  const columnsById = new Map(columns.map(({ id, label }) => [id, label]))
+  const labelOf = (task: Task) => columnsById.get(teamColumnId(task)) ?? STATUS_META[task.status].label
+  const blocked = (task: Task) => isBlockedTask(task.status, labelOf(task))
   const activeFilter = columns.some(({ id }) => id === taskFilter) ? taskFilter : 'all'
   const workspaceTasksReady = taskView && data?.taskScope === 'workspace'
   const taskList = (boardReady || workspaceTasksReady ? data?.tasks ?? [] : []).filter((task) =>
+    (!blockedOnly || blocked(task)) &&
     (activeFilter === 'all' || teamColumnId(task) === activeFilter) &&
     (!taskView || projectFilter === 'all' || task.projectId === projectFilter) &&
     [task.key, task.title].some((value) => value?.toLowerCase().includes(taskQuery.trim().toLowerCase()))
@@ -94,6 +105,12 @@ export default function TeamPage() {
     setTaskQuery('')
     clearError()
   }, [location.pathname, clearError])
+
+  useEffect(() => {
+    if (!blockedOnly) return
+    setTaskFilter('all')
+    setTaskQuery('')
+  }, [blockedOnly])
 
   useEffect(() => {
     if (!accessLost) return
@@ -235,14 +252,14 @@ export default function TeamPage() {
             <TeamProjectOverview projects={data.projects} canWrite={canWrite} onAddTask={(id) => openTask(undefined, 'todo', id)} />
           )}
           {data && ((boardReady && projectTasksActive) || workspaceTasksReady) && (
-            <TeamTaskFilters projects={data.projects} columns={columns} boardReady={boardReady} boardView={boardView}
+            <TeamTaskFilters projects={data.projects} columns={columns} boardReady={boardReady} boardView={boardView} triageView={triageView}
               workspaceTasksReady={workspaceTasksReady} taskQuery={taskQuery} taskFilter={activeFilter} projectFilter={projectFilter}
               boardSort={boardSort} setTaskQuery={setTaskQuery} setTaskFilter={setTaskFilter}
               setProjectFilter={setProjectFilter} setBoardSort={setBoardSort}
-              onViewChange={(isBoard) => {
+              onViewChange={(view) => {
                 const params = new URLSearchParams(searchParams)
-                if (isBoard) params.delete('view')
-                else params.set('view', 'list')
+                if (view === 'board') params.delete('view')
+                else params.set('view', view)
                 setSearchParams(params)
               }} />
           )}
@@ -257,7 +274,7 @@ export default function TeamPage() {
             }} />
           )}
           {project && boardReady && data && workspace && section === 'overview' && (
-            <TeamProjectSummary project={project} tasks={data.tasks} openTask={openTask} />
+            <TeamProjectSummary project={project} tasks={data.tasks} openTask={openTask} blockedCount={data.tasks.filter(blocked).length} />
           )}
           {project && boardReady && data && workspace && section === 'milestones' && (
             <TeamMilestones key={project.id} session={session} workspaceId={workspace.id}
@@ -269,7 +286,28 @@ export default function TeamPage() {
             </Card>
           )}
           {project && !boardReady && !refreshError && <p role="status" className="text-sm text-fg-muted">Loading project board…</p>}
-          {data && ((boardReady && projectTasksActive) || workspaceTasksReady) && (
+          {blockedOnly && ((boardReady && projectTasksActive) || workspaceTasksReady) && (
+            <div className="flex items-center gap-2 text-xs text-fg-muted">Blocked tasks
+              <Button size="sm" variant="ghost" onClick={() => {
+                const params = new URLSearchParams(searchParams)
+                params.delete('signal')
+                setSearchParams(params)
+              }}>Clear blocked filter</Button>
+            </div>
+          )}
+          {data && workspace && triageView && ((boardReady && projectTasksActive) || workspaceTasksReady) && (
+            <TaskTriage key={workspace.id + ':' + projectId} showAssignee
+              tasks={taskList.map((task) => ({
+                ...task, statusLabel: labelOf(task), assignee: data.people.find(({ id }) => id === task.assigneeId)?.name ?? 'Unassigned',
+              }))}
+              emptyMessage={blockedOnly ? 'No open tasks have a Blocked status.' : undefined}
+              renderActivity={(id) => <TeamActivityPanel session={session} workspaceId={workspace.id} kind="tasks" id={id} />}
+              onOpen={(id) => {
+                const task = taskList.find((candidate) => candidate.id === id)
+                if (task) openTask(task)
+              }} />
+          )}
+          {data && !triageView && ((boardReady && projectTasksActive) || workspaceTasksReady) && (
             <TeamTaskView data={data} boardView={boardReady && boardView} workspaceTasksReady={workspaceTasksReady}
               taskList={taskList} taskFilter={activeFilter} boardSort={boardSort} canWrite={canWrite}
               openTask={openTask} moveTask={moveTask} addTaskInStatus={(status, id) => openTask(undefined, status, undefined, id)} />
@@ -284,9 +322,10 @@ export default function TeamPage() {
               }}
               onClose={() => { setManageStatuses(false); clearError() }} />
           )}
-          {data?.role === 'admin' && membersOpen && (
+          {data?.role === 'admin' && membersOpen && workspace && (
             <TeamMembersDialog key={workspace?.id} members={data.members} accountId={session.account.id} pending={pending}
-              onRoleChange={team.changeMemberRole} onRemove={team.removeMember} onClose={() => setMembersOpen(false)} />
+              onRoleChange={team.changeMemberRole} onRemove={team.removeMember}
+              invitations={<TeamInvitations session={session} workspaceId={workspace.id} />} onClose={() => setMembersOpen(false)} />
           )}
           {canWrite && projectDialog && (
             <TeamProjectDialog key={projectDialog} project={projectDialog === 'edit' ? project : undefined}
@@ -303,6 +342,11 @@ export default function TeamPage() {
               onClose={() => { setTaskDraft(null); clearError() }} />
           )}
         </>
+      )}
+      {invitation && !isTauri() && (
+        <TeamInviteClaim token={invitation} origin={window.location.origin}
+          onClaimed={(acceptedEmail, acceptedPassword) => team.signIn(window.location.origin, acceptedEmail, acceptedPassword)}
+          onClose={() => navigate({ pathname: location.pathname, search: location.search, hash: '' }, { replace: true })} />
       )}
     </div>
     </AppShell>

@@ -4,6 +4,7 @@
  * ===> 03 - Projects Page
  */
 
+import { projectIssuesPath } from '@/lib/personal/issues-route'
 import { useState } from 'react'
 import { ArchiveRestore, ArrowUpRight, FolderKanban, FolderPlus, GripVertical, MoreHorizontal, Plus, Trash2 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -203,7 +204,7 @@ function PersonalProjectCard({
   //===> Expose Project Actions <===//
   const actions: ProjectActions = {
     open: (target) => navigate(`/projects/${target.id}`),
-    openIssues: (target) => navigate(`/issues?project=${target.id}`),
+    openIssues: (target) => navigate(projectIssuesPath(target.id)),
     newIssue: () => onNewTask(),
     edit: () => onEdit(),
     archive: () => onArchive(),
@@ -271,7 +272,7 @@ function PersonalProjectCard({
             </Link>
             <span className="text-fg-subtle/40">/</span>
             <Link
-              to={`/issues?project=${project.id}`}
+              to={projectIssuesPath(project.id)}
               className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11.5px] text-fg-subtle transition-colors hover:text-fg"
             >
               Tasks

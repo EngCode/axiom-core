@@ -4,7 +4,7 @@
 
 import { ArrowUpRight, Plus } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ProjectOverviewPanels, ProjectProgressPanel } from '@/components/projects/project-overview-panels'
+import { BlockedTasksLink, ProjectOverviewPanels, ProjectProgressPanel } from '@/components/projects/project-overview-panels'
 import { TaskCompletion, TaskRow, TaskTitle } from '@/components/tasks/task-row-controls'
 import { ProjectCard } from '@/components/projects/project-card'
 import { Button, Card } from '@/components/ui'
@@ -63,9 +63,10 @@ export function TeamProjectOverview({ projects, canWrite, onAddTask }: TeamProje
   )
 }
 
-export function TeamProjectSummary({ project, tasks, openTask }: {
+export function TeamProjectSummary({ project, tasks, openTask, blockedCount }: {
   project: TeamProject
   tasks: Task[]
+  blockedCount: number
   openTask: (task: Task) => void
 }) {
   const open = tasks.filter(({ status }) => status !== 'done')
@@ -74,7 +75,10 @@ export function TeamProjectSummary({ project, tasks, openTask }: {
     <ProjectOverviewPanels
       openCount={open.length}
       taskName="task"
-      taskAction={<Link to="?tab=tasks" className="text-[11px] text-fg-subtle hover:text-fg">All tasks</Link>}
+      taskAction={<div className="flex items-center gap-2">
+        <BlockedTasksLink count={blockedCount} to="?tab=tasks&view=triage&signal=blocked" />
+        <Link to="?tab=tasks" className="text-[11px] text-fg-subtle hover:text-fg">All tasks</Link>
+      </div>}
       progressPanel={<ProjectProgressPanel done={project.doneCount} total={project.taskCount}
         targetDate={project.targetDate} details={[{ label: 'Created by', value: project.createdBy }]} />}
       rows={open.slice(0, 6).map((task) => (

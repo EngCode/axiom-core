@@ -54,10 +54,24 @@ clears links to the original project's milestones. Unlink subtasks before moving
 parent. Attachments allow up to 20 files per task and 8 MiB per file. Activity records
 new changes and shows the most recent 100 entries for the selected task or project.
 
+## Copy from Personal
+
+Open a Personal project and choose **Copy to Team** while signed in as a Team
+Member or Admin. Review the destination, project name and target date, then
+select the tasks and optional content you want to share. When both a parent
+and child are selected, Team keeps their relationship and assigns new keys.
+
+Copy creates an independent project in one server transaction. Retrying the
+same request returns the original result. Each task, note, document, milestone and desktop attachment is opt-in. Selecting
+a task also enables its attachments in the review form. Up to 8 MiB of selected
+files can be sent in a copy. Team keeps task and document parent relationships and
+writing and milestone links when the related records are also selected. A missing
+selected file stops the copy before any data is sent.
+
 ## Next milestones
 
 - Test the project and task workflows with Admin, Member and Viewer accounts before expanding the Team deployment.
-- Company deployment with HTTPS, a production database, invitations, access administration, and backup/restore.
-- Private hosted workspaces for personal sync and a mobile companion.
+- For an internal rollout, use the [self-hosted deployment guide](team-deployment.md).
+- Private hosted workspaces for [Personal sync across desktops](personal-sync.md).
 
 Keep device-local preferences and the personal Library local. Sharing or copying personal project data into a team workspace requires an explicit action.

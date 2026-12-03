@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
+import { access, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
+import { request as httpRequest } from 'node:http'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 import { openTeamDatabase } from './db.mjs'
 
 test('team access follows current workspace membership for all existing sessions', async () => {
@@ -111,6 +113,7 @@ test('team access follows current workspace membership for all existing sessions
 
     await verifyWriting(call, workspace, tokens, created.data.id, task.data.id, folder, member.id)
     await verifyTaskParity(call, workspace, tokens, created.data.id, task.data.id)
+    await verifyProjectCopy(call, workspace, tokens)
     const overview = await call(workspace, { token: tokens.member })
     assert.equal(overview.data.projects.find(project => project.id === created.data.id).doneCount, 1)
 
@@ -316,5 +319,147 @@ test('older pilot tasks and their writing links gain stable keys and keep their 
     } finally {
       migrated.close()
     }
+  }
+})
+
+
+async function verifyProjectCopy(call, workspace, tokens) {
+  const path = workspace + '/project-copies'
+  const send = (token, body) => call(path, { method: 'POST', token, body })
+  const project = { name: 'Selected project copy', description: 'Shared brief', targetDate: '2027-05-12' }
+  const task = { title: 'Selected parent', status: 'todo', priority: 'high', ref: 1, parentRef: null }
+  const payload = { operationId: 'example-copy', project, tasks: [
+    { ...task, title: 'Selected child', status: 'done', ref: 2, parentRef: 1 },
+    task,
+  ], notes: [{ ref: 1, parentRef: null, taskRef: 1, title: 'Selected note', content: 'Team note', tags: [], pinned: false }],
+    documents: [
+      { ref: 2, parentRef: 1, taskRef: 2, title: 'Child page', content: '', tags: [], pinned: false },
+      { ref: 1, parentRef: null, taskRef: null, title: 'Parent page', content: '', tags: [], pinned: false },
+    ],
+    milestones: [{ title: 'Shared checkpoint', dueDate: null, status: 'open', taskRefs: [1, 2] }],
+    attachments: [{ taskRef: 2, name: 'copy.txt', data: 'aGk=' }],
+  }
+  assert.equal((await send(tokens.viewer, payload)).status, 403)
+  const attempts = await Promise.all([send(tokens.member, payload), send(tokens.member, payload)])
+  assert.deepEqual(attempts.map(({ status }) => status).sort(), [200, 201])
+  assert.deepEqual(attempts[0].data, attempts[1].data)
+  const { projectId, taskCount } = attempts[0].data
+  assert.equal(taskCount, 2)
+  const shared = await call(workspace + '?project=' + projectId, { token: tokens.viewer })
+  const parent = shared.data.tasks.find(({ title }) => title === 'Selected parent')
+  const child = shared.data.tasks.find(({ title }) => title === 'Selected child')
+  assert.match(parent.key, /^TEAM-\d+$/)
+  assert.equal(child.parentId, parent.id)
+  assert.equal(child.assigneeId, null)
+  const notes = await call(workspace + '/writing/notes', { token: tokens.viewer })
+  assert.equal(notes.data.entries.find(({ title }) => title === 'Selected note').taskId, parent.id)
+  const documents = await call(workspace + '/writing/documents', { token: tokens.viewer })
+  const childPage = documents.data.entries.find(({ title }) => title === 'Child page')
+  assert.equal(childPage.parentId, documents.data.entries.find(({ title }) => title === 'Parent page').id)
+  assert.equal(childPage.taskId, child.id)
+  const taskDetails = await call(workspace + '/tasks/' + child.id + '/details', { token: tokens.viewer })
+  const attachment = taskDetails.data.attachments[0]
+  assert.equal(attachment.name, 'copy.txt')
+  assert.deepEqual((await call(workspace + '/tasks/' + child.id + '/attachments/' + attachment.id, { token: tokens.viewer })).data, Buffer.from('hi'))
+  const milestones = await call(workspace + '/projects/' + projectId + '/milestones', { token: tokens.viewer })
+  assert.deepEqual(new Set(milestones.data[0].taskIds), new Set([parent.id, child.id]))
+  assert.equal(shared.data.projects.find(({ id }) => id === projectId).targetDate, project.targetDate)
+  const invalid = { ...payload, operationId: 'bad-copy', project: { ...project, name: 'Rollback check' }, tasks: [
+    task,
+    { ...task, ref: 2, title: '' },
+  ] }
+  assert.equal((await send(tokens.member, invalid)).status, 400)
+  const rest = (await call(workspace, { token: tokens.member })).data
+  assert.equal(rest.projects.filter(({ name }) => name === project.name).length, 1)
+  assert.equal(rest.projects.some(({ name }) => name === 'Rollback check'), false)
+  assert.equal((await send(tokens.member, { ...invalid, tasks: [task], documents: [], milestones: [], attachments: [] })).status, 201)
+}
+
+
+test('company deployment provisions by invitation and restores without active access tokens', async (t) => {
+  const folder = await mkdtemp(join(tmpdir(), 'axiom-team-company-'))
+  const probe = createServer()
+  await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve))
+  const { port } = probe.address()
+  await new Promise((resolve) => probe.close(resolve))
+  const host = 'team.example.test'
+  const publicOrigin = 'https://' + host
+  const env = { ...process.env, AXIOM_TEAM_DATA_DIR: join(folder, 'company'),
+    AXIOM_TEAM_PORT: String(port), AXIOM_TEAM_PUBLIC_ORIGIN: publicOrigin }
+  const file = (name) => fileURLToPath(new URL(name, import.meta.url))
+  const command = (...args) => promisify(execFile)(process.execPath, [file('./admin.mjs'), ...args], { env })
+  const endpoint = 'http://127.0.0.1:' + port + '/api/team'
+  let server
+  t.after(async () => {
+    if (server && server.exitCode === null) {
+      const exited = once(server, 'exit')
+      server.kill()
+      await exited
+    }
+    const canonical = await realpath(folder)
+    if (dirname(canonical) === await realpath(tmpdir()) && basename(canonical).startsWith('axiom-team-company-')) {
+      await rm(canonical, { recursive: true, force: true })
+    }
+  })
+
+  const bootstrap = await command('bootstrap', 'Engineering', 'admin@example.test')
+  const link = new URL(bootstrap.stdout.trim())
+  const token = new URLSearchParams(link.hash.slice(1)).get('invite')
+  assert.equal(link.origin, publicOrigin)
+  await assert.rejects(access(join(env.AXIOM_TEAM_DATA_DIR, 'credentials.json')))
+  server = spawn(process.execPath, [file('./server.mjs')], { env, stdio: ['ignore', 'pipe', 'inherit'] })
+  await Promise.race([once(server.stdout, 'data'), once(server, 'exit').then(() => { throw new Error('Company server exited') })])
+
+  function request(path, method = 'GET', data, bearer, headers = {}) {
+    return new Promise((resolve, reject) => {
+      const body = data ? JSON.stringify(data) : undefined
+      const result = httpRequest(endpoint + path, {
+        method, headers: { Host: host, 'X-Forwarded-Proto': 'https', Origin: publicOrigin,
+          ...(bearer ? { Authorization: 'Bearer ' + bearer } : {}),
+          ...(body ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } : {}),
+          ...headers },
+      }, (response) => {
+        const payload = []
+        response.on('data', (chunk) => payload.push(chunk))
+        response.on('error', reject)
+        response.on('end', () => resolve({ status: response.statusCode, data: JSON.parse(Buffer.concat(payload)) }))
+      })
+      result.on('error', reject)
+      result.end(body)
+    })
+  }
+
+  const pass = 'long isolated test password'
+  assert.equal((await request('/me', 'GET', undefined, undefined, { 'X-Forwarded-Proto': 'http' })).status, 403)
+  assert.equal((await request('/me', 'GET', undefined, undefined, { Origin: 'https://other.example.test' })).status, 403)
+  assert.equal((await request('/invitations/accept', 'POST', { token, name: 'Company Admin', password: pass })).status, 201)
+  assert.equal((await request('/invitations/accept', 'POST', { token, name: 'Other Admin', password: pass })).status, 404)
+  const signIn = (email) => request('/sessions', 'POST', { email, password: pass })
+  const admin = (await signIn('admin@example.test')).data.token
+  const identity = (await request('/me', 'GET', undefined, admin)).data
+  assert.equal(identity.workspaces[0].role, 'admin')
+  const workspace = '/workspaces/' + identity.workspaces[0].id
+  const invites = workspace + '/invitations'
+  const createInvite = (email) => request(invites, 'POST', { email, role: 'viewer' }, admin)
+  const invite = (await createInvite('viewer@example.test')).data
+  const viewerToken = new URLSearchParams(new URL(invite.url).hash.slice(1)).get('invite')
+  assert.equal((await request('/invitations/accept', 'POST', { token: viewerToken, name: 'Company Viewer', password: pass })).status, 201)
+  const viewer = (await signIn('viewer@example.test')).data.token
+  assert.equal((await request(invites, 'GET', undefined, viewer)).status, 403)
+  const removed = (await createInvite('revoke@example.test')).data
+  assert.equal((await request(invites + '/' + removed.id, 'DELETE', undefined, admin)).status, 200)
+  await createInvite('pending@example.test')
+  const output = join(folder, 'backup.db')
+  const restored = join(folder, 'restore')
+  await command('backup', output)
+  await command('restore', output, restored)
+  await assert.rejects(command('restore', output, restored))
+  const recovered = new DatabaseSync(join(restored, 'team.db'), { readOnly: true })
+  try {
+    assert.equal(recovered.prepare('SELECT COUNT(*) AS count FROM memberships').get().count, 2)
+    assert.equal(recovered.prepare('SELECT COUNT(*) AS count FROM team_invitations').get().count, 0)
+    assert.equal(recovered.prepare('SELECT COUNT(*) AS count FROM sessions').get().count, 0)
+  } finally {
+    recovered.close()
   }
 })

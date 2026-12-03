@@ -623,7 +623,7 @@ fn openapi() -> Value {
             "/v1/library/roots": { "get": { "summary": "List scan roots" } },
             "/v1/library/runs": { "get": { "summary": "Recent scan runs" } },
             "/v1/library/items": {
-                "get": { "summary": "Paginated titles, filter with ?kind=&category=&status=&search=&sort=&page=&pageSize=" }
+                "get": { "summary": "Paginated titles, filter with ?kind=&category=&genre=&status=&search=&sort=&page=&pageSize=" }
             },
             "/v1/library/items/{id}": { "get": { "summary": "One title with its seasons and files" } }
         }

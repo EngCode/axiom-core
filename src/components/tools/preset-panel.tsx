@@ -77,6 +77,8 @@ export function PresetPanel({
         <Input
           value={name}
           onChange={(event) => setName(event.target.value)}
+          aria-label="Preset name"
+          maxLength={80}
           placeholder="Preset name"
           className="h-8"
         />

@@ -5,16 +5,17 @@
 
 //=====> Imports & Contract <=====//
 
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 
 import { DragOverlay } from '@/components/drag-overlay'
 import { StatusIcon } from '@/components/issues/issue-bits'
+import { useStatusSort } from '@/components/tasks/status-order-grip'
 import { TaskStatusSection } from '@/components/tasks/task-status-section'
+import type { TriageRowProps } from '@/components/tasks/task-triage'
 import { Button, Card, EmptyState } from '@/components/ui'
-import { STATUS_META, STATUS_ORDER } from '@/lib/meta'
 import { useApp } from '@/lib/store'
-import type { Issue, Status } from '@/lib/types'
+import type { Issue, Status, WorkflowStatus } from '@/lib/types'
 import { usePointerSort } from '@/lib/use-pointer-sort'
 import { cn } from '@/lib/utils'
 
@@ -22,29 +23,34 @@ import { IssueRow } from './issue-row'
 
 export function IssueList({
   issues,
+  statuses,
+  statusOf,
+  onStatusReorder,
   onAdd,
   showProject = true,
   emptyTitle = 'No issues yet',
   emptyDescription = 'Create the first task and it will show up here, grouped by status.',
   className,
+  rowSelection,
 }: {
   issues: Issue[]
+  statuses: WorkflowStatus[]
+  statusOf: (issue: Issue) => string
+  onStatusReorder?: (id: string, targetId: string) => void
   onAdd: (status: Status, workflowStatusId?: string) => void
   showProject?: boolean
   emptyTitle?: string
   emptyDescription?: string
   className?: string
+  rowSelection?: (id: string) => TriageRowProps
 }) {
   //===> Read Hierarchy <===//
   const { state, reorderIssues, updateIssue } = useApp()
-  const statuses = [
-    ...STATUS_ORDER.map((role) => ({ id: role, role, label: STATUS_META[role].label })),
-    ...(state.workflowStatuses ?? []),
-  ]
-  function statusOf(issue: Issue) {
-    const id = state.issueExtras[issue.id]?.workflowStatusId
-    return statuses.find((status) => status.id === id && status.role === issue.status)?.id ?? issue.status
-  }
+  const listId = useId()
+  const order = useStatusSort(statuses, {
+    selector: `[data-issue-list="${listId}"] [data-status-section]`,
+    onReorder: onStatusReorder,
+  })
   const visibleIds = new Set(issues.map((issue) => issue.id))
   const parentOf = (issue: Issue) => state.issueExtras[issue.id]?.parentId ?? null
 
@@ -78,11 +84,11 @@ export function IssueList({
       if (!dragged || !target) return false
       return parentOf(dragged) === parentOf(target)
     },
-    itemSelector: '[data-issue-row]',
+    itemSelector: `[data-issue-list="${listId}"] [data-issue-row]`,
   })
 
   //===> Empty State <===//
-  if (issues.length === 0) {
+  if (issues.length === 0 && !onStatusReorder) {
     return (
       <Card className={className}>
         <EmptyState
@@ -108,11 +114,12 @@ export function IssueList({
         <IssueRow
           issue={issue}
           showProject={showProject && depth === 0}
-          draggable
+          draggable={!onStatusReorder}
           depth={depth}
           dragging={draggingId === issue.id}
           dropTarget={overId === issue.id}
           handleProps={handleProps(issue.id)}
+          selection={rowSelection?.(issue.id)}
         />
         {children.map((child) => renderBranch(child, depth + 1))}
       </div>
@@ -128,7 +135,7 @@ export function IssueList({
 
   return (
     <>
-      <div className={cn('space-y-3', className)}>
+      <div data-issue-list={listId} className={cn('space-y-3', className)}>
         {statuses.map((status) => {
           const group = roots.filter((issue) => statusOf(issue) === status.id)
           const total = group.reduce((sum, issue) => sum + branchSize(issue), 0)
@@ -138,7 +145,10 @@ export function IssueList({
               status={status}
               count={total}
               subtasks={total - group.length}
-              onAdd={() => onAdd(status.role, status.id === status.role ? undefined : status.id)}
+              onAdd={onStatusReorder ? undefined : () => onAdd(status.role, status.id === status.role ? undefined : status.id)}
+              orderGrip={order.grip(status)}
+              orderTarget={order.overId === status.id}
+              orderDragging={order.draggingId === status.id}
             >
               {group.map((issue) => renderBranch(issue, 0))}
             </TaskStatusSection>
@@ -146,6 +156,7 @@ export function IssueList({
         })}
       </div>
 
+      {onStatusReorder && <DragOverlay pointer={order.pointer} label={order.label} />}
       <DragOverlay
         pointer={pointer}
         label={dragged ? `${dragged.key} · ${dragged.title}` : 'Issue'}

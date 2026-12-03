@@ -1355,6 +1355,11 @@ pub fn set_cover(connection: &Connection, id: &str, path: Option<&str>) -> SqlRe
 /// category and title/year overrides are captured by a rebuild and restored by
 /// item id; only scanned paths and counts are re-derived.
 pub fn update_item(connection: &Connection, id: &str, patch: &LibraryItemPatch) -> SqlResult<()> {
+    if patch.genre.as_deref().is_some_and(|genre| genre.trim().chars().count() > 80) {
+        return Err(rusqlite::Error::InvalidParameterName(
+            "Genre must be 80 characters or fewer".into(),
+        ));
+    }
     let exists: bool = connection.query_row(
         "SELECT EXISTS(SELECT 1 FROM media_items WHERE id = ?1)",
         params![id],

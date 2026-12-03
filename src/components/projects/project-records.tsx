@@ -1,32 +1,12 @@
 /**======> Reference By Comment <======
- * ===> 01 - Personal Project Issues & Documents
+ * ===> 01 - Personal Project Documents
  */
 
 import { useNavigate } from 'react-router-dom'
 import { DocumentList } from '@/components/documents/document-list'
-import { IssueList } from '@/components/issues/issue-list'
 import { useApp } from '@/lib/store'
-import { useUI } from '@/lib/ui'
 
-//=====> Personal Project Issues & Documents <=====//
-
-export function ProjectIssues({ projectId }: { projectId: string }) {
-  //===> Read Scoped Issues <===//
-  const { state } = useApp()
-  const { openIssueDialog } = useUI()
-  const issues = state.issues.filter((issue) => issue.projectId === projectId)
-
-  //===> Render Shared Issue List <===//
-  return (
-    <IssueList
-      issues={issues}
-      showProject={false}
-      onAdd={(status, workflowStatusId) => openIssueDialog({ projectId, status, workflowStatusId })}
-      emptyDescription="Add the first issue from the header to start the project."
-    />
-  )
-}
-//=====> Documents & Milestones <=====//
+//=====> Personal Project Documents <=====//
 
 export function ProjectDocuments({ projectId }: { projectId: string }) {
   //===> Read Documents <===//

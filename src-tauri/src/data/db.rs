@@ -629,6 +629,9 @@ pub fn load_state(connection: &Connection) -> Result<Option<AppState>> {
         workflow_statuses: meta_value(connection, "workflowStatuses")?
             .and_then(|value| serde_json::from_str(&value).ok())
             .unwrap_or_default(),
+        workflow_status_order: meta_value(connection, "workflowStatusOrder")?
+            .and_then(|value| serde_json::from_str(&value).ok())
+            .unwrap_or_default(),
         task_links,
         activity,
         history: meta_value(connection, "history")?
@@ -753,6 +756,11 @@ pub fn save_state(connection: &mut Connection, state: &AppState) -> Result<()> {
         &transaction,
         "workflowStatuses",
         &serde_json::to_string(&state.workflow_statuses).unwrap_or_else(|_| "[]".to_string()),
+    )?;
+    set_meta(
+        &transaction,
+        "workflowStatusOrder",
+        &serde_json::to_string(&state.workflow_status_order).unwrap_or_else(|_| "[]".to_string()),
     )?;
     set_meta(
         &transaction,

@@ -35,6 +35,7 @@ export type Task = {
   checklist?: ChecklistItem[]
   assigneeId: string | null
   updatedBy: string
+  updatedAt: string
   revision: number
 }
 export type TeamMilestone = {
@@ -134,6 +135,15 @@ export async function downloadTeamFile(session: Session, path: string, name: str
   } finally {
     window.setTimeout(() => URL.revokeObjectURL(url), 3000)
   }
+}
+
+export function teamFileData(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('Could not read this file'))
+    reader.onload = () => resolve(String(reader.result).split(',', 2)[1])
+    reader.readAsDataURL(file)
+  })
 }
 
 export function errorText(error: unknown) {

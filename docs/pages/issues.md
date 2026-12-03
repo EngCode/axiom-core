@@ -1,37 +1,47 @@
 # Issues
 
-**Route:** `/issues` · **Scoped route:** `/issues?project=<id>` ·
-**Status:** shipped · **Source:** [`src/pages/issues.tsx`](../../src/pages/issues.tsx)
+Open **Issues** for all Personal tasks. Open a project through **Projects → Project → Issues**
+or use its shortcut under **Issues** in the sidebar. Both reach the project's Issues tab.
+Older project issue links open the same tab.
 
-The complete task list, grouped by status. This is the page where triage and editing happen.
+## Views and filters
 
-## Header
+Use **Task view** to switch between List, Board, and Activity. List groups tasks by status
+and shows subtasks under their parents. Board displays a column per status and lets you
+sort cards by task order, priority, due date, newest first, or title.
 
-- Without a project filter: eyebrow “Workspace”, title “Issues”, description with total and open
-  counts.
-- With `?project=<id>`: eyebrow `<KEY> · Project`, the project name as the title, and its
-  description. The page is otherwise identical.
-- Actions: *Clear filters* (only when a filter is active) and *New issue* (pre-fills the project).
+Search matches titles, keys, and labels. Status pills show counts after applying the search
+and priority filters. Project selection in workspace Issues opens the corresponding project tab.
 
-## Filters
+## Triage
 
-| Control | Behaviour |
-| --- | --- |
-| Status pills | All / Backlog / Todo / In progress / Done with live counts; clicking the active status clears it |
-| Text search | Matches title, issue key and labels, case-insensitive |
-| Project select | `all` or one project; written to the URL (`?project=`) so it is linkable |
-| Priority select | `all` or one priority |
+Click an issue in the project Overview or in the Personal Issues list to select
+it and open its preview. Click another row to switch issues. Choose **Inspect**
+to see the description and activity, then **Open editor** to make changes.
+Choose **Blocked** in Overview to open the same Issues list filtered to open
+issues with a Blocked status or label.
 
-Counts are computed **after** the project, priority and text filters, so the pills describe what
-you are currently looking at. Filter state other than project lives in memory and resets on reload.
+With a row focused, Up and Down move selection, Space opens or closes the
+preview, and Enter expands and focuses the inspector. Escape restores the
+preview and returns focus to the selected row. Reduced motion switches the
+panel width instantly. In Team, use the **Triage** task view.
 
-## Groups
+## Status order
 
-- Fixed group order: Backlog, Todo, In progress, Done.`n- Grab the grip handle on row hover to reorder inside a group; dropping on a row in another group`n  adopts that status.`n- The listing is the shared `IssueList` component, also used by the project detail Issues tab.
-- Each group shows a status icon, label, count, a one-line hint and a `+` that creates a task
-  directly in that status (and current project).
-- Empty groups disappear; the page shows one empty state when nothing matches.
-- Done tasks keep strikethrough titles but remain editable.
+Choose **Reorder statuses** in List or Board. Drag a status grip or focus it and use the
+arrow keys. The saved order applies to both views across the Personal workspace. Empty
+status sections are available while reordering. Choose **Done reordering** to return to
+normal task controls.
+
+In List, drag task rows to reorder them. Dropping a root task on a row in another group
+adopts that group's status. The Board has separate card drag handles and status selectors.
+
+## Activity
+
+Activity shows recorded task changes in reverse chronological order. Workspace Issues
+includes tasks across projects, while a project Issues tab includes changes associated
+with that project. A task moved between projects can appear in both timelines. Project
+metadata edits appear under the project's own Activity tab.
 
 ## Row anatomy
 
@@ -39,7 +49,7 @@ you are currently looking at. Filter state other than project lives in memory an
 | --- | --- |
 | Status circle | toggles done/todo without opening the dialog |
 | Key | monospace `WEB-4`, hidden below 640 px |
-| Title | truncates; clicking opens the issue dialog |
+| Title | truncates; clicking selects and previews the issue |
 | Labels | first two, hidden below 768 px |
 | Due chip | “Today”, “Tomorrow”, weekday, date, or `Nd overdue` (danger colours) |
 | Priority | bar indicator; tooltip carries the label |
@@ -78,12 +88,12 @@ link). Notes and documents can also be linked to a task; the task dialog shows t
 
 ## Footer line
 
-Shows `Showing N issues` (and `of total` when filtered), plus a reminder that rows edit and
-circles complete.
+Shows `Showing N issues` (and `of total` when filtered), plus a reminder about reordering and
+completing issues.
 
 ## Known gaps
 
-- No automatic sorting (priority / due date) or grouping switch; order is manual and persisted.
+- List row order is manual. Board card sorting is available separately from status ordering.
 - No bulk selection, multi-select or saved views.
 - Filter state is not persisted across reloads.
 - No task dependencies or recurring tasks.

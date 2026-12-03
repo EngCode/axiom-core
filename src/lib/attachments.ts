@@ -42,6 +42,11 @@ export async function deleteAttachmentFile(path: string): Promise<void> {
   await invoke('delete_issue_attachment', { path })
 }
 
+export function readAttachmentForCopy(path: string): Promise<ArrayBuffer> {
+  if (!isTauri()) return Promise.reject(new Error('Copy local files from the desktop app'))
+  return invoke<ArrayBuffer>('read_issue_attachment_for_copy', { path })
+}
+
 //=====> Preview Helpers <=====//
 
 /** Turns an absolute attachment path into a WebView-safe asset URL. */

@@ -6,21 +6,12 @@ import { useState } from 'react'
 import { Download, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button, Input } from '@/components/ui'
-import { downloadTeamFile, errorText, type Session, type TeamTaskDetails } from '@/lib/team/team-api'
+import { downloadTeamFile, errorText, teamFileData, type Session, type TeamTaskDetails } from '@/lib/team/team-api'
 import { useTeamResource } from '@/lib/team/use-team-resource'
 
 //=====> Shared Writing, Files and Comments <=====//
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024
-
-function fileData(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onerror = () => reject(new Error('Could not read this file'))
-    reader.onload = () => resolve(String(reader.result).split(',', 2)[1])
-    reader.readAsDataURL(file)
-  })
-}
 
 export function TeamTaskDetailsPanel({ session, workspaceId, taskId, canWrite, onNavigate }: {
   session: Session
@@ -45,7 +36,7 @@ export function TeamTaskDetailsPanel({ session, workspaceId, taskId, canWrite, o
     }
     setEncoding(true)
     try {
-      const data = await fileData(file)
+      const data = await teamFileData(file)
       await details.write('POST', path + '/attachments', { name: file.name, data })
     } catch (error) {
       setFileError(errorText(error))

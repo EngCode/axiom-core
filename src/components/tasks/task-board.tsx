@@ -8,6 +8,7 @@
 import { useId, type ReactNode } from 'react'
 import { GripVertical, Plus } from 'lucide-react'
 
+import { useStatusSort } from './status-order-grip'
 import { DragOverlay } from '@/components/drag-overlay'
 import { StatusIcon } from '@/components/issues/issue-bits'
 import { Card, IconButton, Select } from '@/components/ui'
@@ -38,7 +39,7 @@ export function TaskBoardSortPicker({ value, onChange, available }: {
 }
 
 export function TaskBoard<Task extends BoardTask>({
-  tasks, statuses, visibleStatus = 'all', statusOf, onOpen, onAdd, onMove, metadata, label,
+  tasks, statuses, visibleStatus = 'all', statusOf, onOpen, onAdd, onMove, onStatusReorder, metadata, label,
 }: {
   tasks: readonly Task[]
   statuses: readonly WorkflowStatus[]
@@ -46,6 +47,7 @@ export function TaskBoard<Task extends BoardTask>({
   statusOf: (task: Task) => string
   onOpen?: (task: Task) => void
   onAdd?: (status: WorkflowStatus) => void
+  onStatusReorder?: (id: string, targetId: string) => void
   onMove?: (task: Task, destination: WorkflowStatus) => void
   metadata?: (task: Task) => ReactNode
   label?: string
@@ -64,6 +66,11 @@ export function TaskBoard<Task extends BoardTask>({
       if (task && destination) onMove?.(task, destination)
     },
   })
+  const order = useStatusSort(statuses, {
+    selector: `[data-task-board="${boardId}"] [data-board-column]`,
+    horizontalScrollId: boardId,
+    onReorder: onStatusReorder,
+  })
   const dragged = tasks.find((task) => task.id === draggingId)
   const visibleColumns = visibleStatus === 'all' ? statuses : statuses.filter(({ id }) => id === visibleStatus)
 
@@ -74,12 +81,14 @@ export function TaskBoard<Task extends BoardTask>({
           const columnTasks = tasks.filter((task) => statusOf(task) === status.id)
           return (
             <Card key={status.id} data-board-column data-sort-id={status.id}
-              className={cn('w-64 shrink-0 p-3', overId === status.id && 'border-accent bg-accent/5')}>
+              className={cn('w-64 shrink-0 p-3', (overId === status.id || order.overId === status.id) && 'border-accent bg-accent/5',
+                order.draggingId === status.id && 'opacity-55')}>
               <div className="mb-3 flex items-center gap-2">
+                {order.grip(status)}
                 <StatusIcon status={status.role} />
                 <h2 className="flex-1 text-sm font-medium">{status.label}</h2>
                 <span className="text-[10px] text-fg-subtle tabular-nums">{columnTasks.length}</span>
-                {onAdd && <IconButton label={`New ${status.label} issue`} onClick={() => onAdd(status)}>
+                {onAdd && !onStatusReorder && <IconButton label={`New ${status.label} issue`} onClick={() => onAdd(status)}>
                   <Plus className="size-3.5" />
                 </IconButton>}
               </div>
@@ -90,7 +99,7 @@ export function TaskBoard<Task extends BoardTask>({
                   return (
                     <div key={task.id} className={cn('rounded-control border border-line bg-surface-2 p-2', draggingId === task.id && 'opacity-55')}>
                       <div className={cn('flex items-start gap-1.5', (onMove || metadata) && 'mb-2')}>
-                        {onMove && <IconButton label={`Drag ${identifier}`} className="size-7 touch-none cursor-grab active:cursor-grabbing" {...handleProps(task.id)}>
+                        {onMove && !onStatusReorder && <IconButton label={`Drag ${identifier}`} className="size-7 touch-none cursor-grab active:cursor-grabbing" {...handleProps(task.id)}>
                           <GripVertical className="size-4" />
                         </IconButton>}
                         {onOpen ? (
@@ -99,7 +108,7 @@ export function TaskBoard<Task extends BoardTask>({
                         ) : <p className="min-w-0 flex-1 text-[12px] leading-4">{heading}</p>}
                       </div>
                       {metadata?.(task)}
-                      {onMove && <Select className={cn('h-7 w-full text-[11px]', metadata && 'mt-2')}
+                      {onMove && !onStatusReorder && <Select className={cn('h-7 w-full text-[11px]', metadata && 'mt-2')}
                         aria-label={`Move ${identifier} to status`} value={status.id} onChange={(event) => {
                           const destination = statuses.find((option) => option.id === event.target.value)
                           if (destination && destination.id !== status.id) onMove(task, destination)
@@ -114,6 +123,7 @@ export function TaskBoard<Task extends BoardTask>({
           )
         })}
       </section>
+      {onStatusReorder && <DragOverlay pointer={order.pointer} label={order.label} />}
       <DragOverlay pointer={pointer} label={dragged ? [dragged.key, dragged.title].filter(Boolean).join(' · ') : 'Task'} />
     </>
   )

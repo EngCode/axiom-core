@@ -36,6 +36,7 @@ export interface BatchEntry {
 export interface BatchResult {
   error?: string
   dataUrl?: string
+  extension?: string
   palette?: string[]
 }
 
@@ -50,7 +51,18 @@ export interface ProcessSettings {
 
 //=====> Image Processing <=====//
 
+const MAX_DIMENSION = 8192
+const MAX_PIXELS = 32_000_000
+
+function checkDimensions(width: number, height: number) {
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 ||
+      width > MAX_DIMENSION || height > MAX_DIMENSION || width * height > MAX_PIXELS) {
+    throw new Error('Use dimensions up to 8,192 pixels per side and 32 megapixels')
+  }
+}
+
 function canvasFor(image: HTMLImageElement, width: number, height: number): HTMLCanvasElement {
+  checkDimensions(width, height)
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -124,12 +136,18 @@ export function processImage(
     context.globalCompositeOperation = 'source-over'
   }
 
-  const { mime } = formatMime(mode === 'convert' ? settings.format : 'png')
-  return { dataUrl: canvas.toDataURL(mime, settings.quality) }
+  const { mime, ext } = formatMime(mode === 'convert' ? settings.format : 'png')
+  const dataUrl = canvas.toDataURL(mime, settings.quality)
+  if (!dataUrl.startsWith(`data:${mime};base64,`)) throw new Error('Could not encode this image in the chosen format')
+  return { dataUrl, extension: ext }
 }
 
 export function loadBatchEntry(file: File): Promise<BatchEntry> {
   return new Promise((resolve, reject) => {
+    if (file.size > 32 * 1024 * 1024) {
+      reject(new Error('Choose an image file of up to 32 MiB'))
+      return
+    }
     const source = URL.createObjectURL(file)
     const image = new Image()
     image.onload = () =>

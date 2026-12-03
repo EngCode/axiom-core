@@ -52,7 +52,7 @@ export function createMilestoneHandler(database, { membershipFor, projectFor, re
     return { deleted: true }
   }
 
-  return async function handleMilestone(request, response, pathname, account) {
+  async function handleMilestone(request, response, pathname, account) {
     const route = /^\/api\/team\/workspaces\/([\w-]+)\/projects\/([\w-]+)\/milestones(?:\/([\w-]+))?$/.exec(pathname)
     if (!route) return false
     const [, workspace, project, id] = route
@@ -73,4 +73,6 @@ export function createMilestoneHandler(database, { membershipFor, projectFor, re
     json(response, method === 'POST' ? 201 : 200, result)
     return true
   }
+
+  return { handleMilestone, createMilestone: (workspace, project, body, account) => save(workspace, project, null, body, account) }
 }

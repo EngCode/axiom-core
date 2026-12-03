@@ -31,11 +31,12 @@ interface TeamTaskFiltersProps {
   setTaskFilter: (value: string) => void
   setProjectFilter: (value: string) => void
   setBoardSort: (value: TaskBoardSort) => void
-  onViewChange: (isBoard: boolean) => void
+  triageView: boolean
+  onViewChange: (view: 'board' | 'list' | 'triage') => void
 }
 
 export function TeamTaskFilters({
-  projects, columns, boardReady, boardView, workspaceTasksReady, taskQuery, taskFilter, projectFilter, boardSort,
+  projects, columns, boardReady, boardView, triageView, workspaceTasksReady, taskQuery, taskFilter, projectFilter, boardSort,
   setTaskQuery, setTaskFilter, setProjectFilter, setBoardSort, onViewChange,
 }: TeamTaskFiltersProps) {
   return (
@@ -55,10 +56,15 @@ export function TeamTaskFilters({
         <option value="all">All projects</option>
         {projects.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
       </Select>}
-      {boardReady && <Select className="h-8 w-24" aria-label="Team project task view" value={boardView ? 'board' : 'list'}
-        onChange={(event) => onViewChange(event.target.value === 'board')}>
-        <option value="board">Board</option>
+      {(boardReady || workspaceTasksReady) && <Select className="h-8 w-24" aria-label={boardReady ? 'Team project task view' : 'Team task view'}
+        value={triageView ? 'triage' : boardView ? 'board' : 'list'}
+        onChange={(event) => {
+          const value = event.target.value
+          onViewChange(value === 'triage' || value === 'board' ? value : 'list')
+        }}>
+        {boardReady && <option value="board">Board</option>}
         <option value="list">List</option>
+        <option value="triage">Triage</option>
       </Select>}
       {boardReady && boardView && <TaskBoardSortPicker value={boardSort} onChange={setBoardSort} available={['task-order', 'priority', 'due-date', 'title']} />}
     </div>

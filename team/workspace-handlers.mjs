@@ -23,6 +23,25 @@ export function createWorkspaceAccess(database) {
 
 //=====> Workspace Requests <=====//
 
+function projectFields({ name, description = '', targetDate = null }) {
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
+    throw new RequestError(400, 'Enter a project name of up to 100 characters')
+  }
+  if (typeof description !== 'string' || description.trim().length > 500) {
+    throw new RequestError(400, 'Keep the project brief to 500 characters or fewer')
+  }
+  return [name.trim(), description.trim(), dateField(targetDate, 'Target date')]
+}
+
+export function insertProject(database, workspace, account, body, activity) {
+  const fields = projectFields(body)
+  const id = randomUUID()
+  database.prepare('INSERT INTO projects (id, workspace_id, created_by, name, description, target_date) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(id, workspace, account.id, ...fields)
+  activity.record(workspace, { projectId: id, subject: fields[0], changes: ['Project created'] }, account)
+  return id
+}
+
 export function createWorkspaceHandler(database, { membershipFor, projectFor, requireWriter }, { tasksFor, tasksForWorkspace }, { activity, workflow }) {
   const projectsFor = database.prepare(`
     SELECT p.id, p.name, p.description, p.target_date AS targetDate, p.revision, a.name AS createdBy,
@@ -60,24 +79,14 @@ export function createWorkspaceHandler(database, { membershipFor, projectFor, re
     }
     if (collection === 'projects' && ((method === 'POST' && !target) || (method === 'PATCH' && target))) {
       requireWriter(workspace, account.id)
-      const { name, description = '', targetDate = null, revision } = await readBody(request)
+      const body = await readBody(request)
       requireWriter(workspace, account.id)
-      if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
-        throw new RequestError(400, 'Enter a project name of up to 100 characters')
-      }
-      if (typeof description !== 'string' || description.trim().length > 500) {
-        throw new RequestError(400, 'Keep the project brief to 500 characters or fewer')
-      }
-      const fields = [name.trim(), description.trim(), dateField(targetDate, 'Target date')]
       if (method === 'POST') {
-        const id = randomUUID()
-        inTeamTransaction(database, () => {
-          database.prepare('INSERT INTO projects (id, workspace_id, created_by, name, description, target_date) VALUES (?, ?, ?, ?, ?, ?)')
-            .run(id, workspace, account.id, ...fields)
-          activity.record(workspace, { projectId: id, subject: fields[0], changes: ['Project created'] }, account)
-        })
+        const id = inTeamTransaction(database, () => insertProject(database, workspace, account, body, activity))
         return json(response, 201, projectsFor.all(workspace).find(project => project.id === id))
       }
+      const fields = projectFields(body)
+      const { revision } = body
       if (!projectFor.get(workspace, target)) throw new RequestError(404, 'Project not found')
       if (!Number.isSafeInteger(revision) || revision < 1) throw new RequestError(400, 'A project revision is required')
       inTeamTransaction(database, () => {
