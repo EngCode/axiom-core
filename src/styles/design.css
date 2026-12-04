@@ -1,6 +1,12 @@
 /* Workspace navigation */
 .sidebar-frame {
   --sidebar-surface: color-mix(in oklab, var(--canvas) 70%, var(--surface));
+  --sidebar-control-radius: 8px;
+  --sidebar-row-height: 32px;
+  --sidebar-tray: color-mix(in oklab, var(--canvas) 80%, var(--line));
+  --sidebar-pressed: color-mix(in oklab, var(--surface) 65%, var(--canvas));
+  --sidebar-edge: color-mix(in oklab, var(--line) 85%, var(--fg));
+  --sidebar-light-shadow: color-mix(in oklab, var(--accent) 60%, transparent);
   background: var(--sidebar-surface);
 }
 
@@ -11,21 +17,26 @@
 .sidebar-nav-link,
 .sidebar-project-link {
   position: relative;
+  min-block-size: var(--sidebar-row-height);
+  border-radius: var(--sidebar-control-radius);
 }
 
 :is(.sidebar-nav-link, .sidebar-project-link)[aria-current='page'] {
-  background: linear-gradient(108deg, var(--surface-2) 35%, color-mix(in oklab, var(--accent) 16%, var(--surface-2)));
+  padding-inline-end: 22px;
+  background: var(--sidebar-pressed);
   color: var(--fg);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 10%, var(--line));
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 2px 4px var(--sidebar-tray);
 }
 
-.sidebar-nav-link[aria-current='page']::after {
+:is(.sidebar-nav-link, .sidebar-project-link)[aria-current='page']::after {
   position: absolute;
-  inset-block: 26%;
-  inset-inline-end: 0;
-  width: 2px;
-  border-radius: 4px;
+  inset-block-start: calc(50% - 2.5px);
+  inset-inline-end: 9px;
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
   background: var(--accent);
+  box-shadow: 0 0 6px var(--sidebar-light-shadow);
   content: '';
 }
 
@@ -306,42 +317,66 @@
 
 /* Workspace tabs */
 .workspace-tabs {
+  --tab-inset: 3px;
+  --tray-edge: 1px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3px;
-  padding: 3px;
-  border: 1px solid color-mix(in oklab, var(--line) 88%, var(--accent));
-  border-radius: 12px;
-  background: color-mix(in oklab, var(--canvas) 70%, var(--surface-2));
+  gap: var(--tab-inset);
+  padding: var(--tab-inset);
+  border: var(--tray-edge) solid var(--line);
+  border-radius: calc(var(--sidebar-control-radius) + var(--tab-inset) + var(--tray-edge));
+  background: var(--sidebar-tray);
+  box-shadow: inset 0 1px 5px color-mix(in oklab, var(--fg) 8%, transparent);
 }
 
 .workspace-tab {
   position: relative;
   display: flex;
-  min-height: 33px;
+  min-block-size: 42px;
   align-items: center;
   justify-content: center;
-  gap: 0.38rem;
-  border-radius: 8px;
+  gap: 6px;
+  padding: 2px 4px 9px;
+  border: 1px solid var(--sidebar-edge);
+  border-radius: var(--sidebar-control-radius);
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
   color: var(--fg-muted);
+  box-shadow: 0 1px 2px var(--canvas), inset 0 1px color-mix(in oklab, var(--fg) 7%, transparent);
   font-size: 11.5px;
   font-weight: 500;
-  transition: background-color 150ms, color 150ms;
+  transition: color 150ms, box-shadow 150ms;
 }
 
 .workspace-tab:hover {
-  background: var(--surface-2);
   color: var(--fg);
+}
+
+.workspace-tab::after {
+  position: absolute;
+  inset-block-end: 5px;
+  inset-inline-start: calc(50% - 2.5px);
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--line) 75%, var(--fg));
+  content: '';
 }
 
 .workspace-tab[data-checked] {
-  background: color-mix(in oklab, var(--accent) 11%, var(--surface-2));
+  border-color: var(--line);
+  background: var(--sidebar-pressed);
   color: var(--fg);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 20%, var(--line));
+  box-shadow: inset 0 2px 6px var(--sidebar-tray);
 }
 
-.workspace-tab[data-checked] svg {
-  color: var(--accent);
+.workspace-tab[data-checked]::after {
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--sidebar-light-shadow);
+}
+
+.workspace-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
 }
 
 .workspace-tab[data-disabled] {
@@ -349,6 +384,15 @@
 }
 
 @media (min-width: 1024px) {
+  .sidebar-frame[data-collapsed] .sidebar-nav-link[aria-current='page'] {
+    padding-inline: 0;
+  }
+
+  .sidebar-frame[data-collapsed] .sidebar-nav-link[aria-current='page']::after {
+    inset-block: auto 3px;
+    inset-inline-start: calc(50% - 2.5px);
+  }
+
   .workspace-tabs-collapsed {
     grid-template-columns: minmax(0, 1fr);
   }

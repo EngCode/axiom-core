@@ -70,7 +70,7 @@ function SidebarLink({ entry, collapsed, count, onNavigate }: {
   return (
     <NavLink to={to} end={end} aria-label={label} title={label} onClick={onNavigate}
       className={cn(
-        'sidebar-nav-link flex min-h-8 items-center gap-2.5 rounded-control px-2.5 py-1.5 text-[12.5px] text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg',
+        'sidebar-nav-link flex items-center gap-2.5 px-2.5 py-1.5 text-[12.5px] text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg',
         collapsed && 'lg:justify-center lg:px-0',
       )}>
       {({ isActive }) => (
@@ -108,7 +108,7 @@ function ProjectNavigation({ id, name, count, team, icon, onNavigate }: {
     <div className="min-w-0">
       <Link to={team ? `${base}?tab=overview` : base} onClick={onNavigate} title={name}
         aria-current={onProject && (team ? section === 'overview' : !section || section === 'overview') ? 'page' : undefined}
-        className="sidebar-project-link flex min-h-8 items-center gap-2 rounded-control px-2.5 py-1.5 text-[12px] text-fg-muted hover:bg-surface-2 hover:text-fg">
+        className="sidebar-project-link flex items-center gap-2 px-2.5 py-1.5 text-[12px] text-fg-muted hover:bg-surface-2 hover:text-fg">
         {icon}
         <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
         <span className="text-[10px] tabular-nums text-fg-subtle">{count}</span>
@@ -118,7 +118,7 @@ function ProjectNavigation({ id, name, count, team, icon, onNavigate }: {
         <div className="sidebar-project-children my-1 space-y-0.5">
           {links.map(({ to, label, icon: Icon, active }) => (
             <Link key={to} to={to} onClick={onNavigate} aria-current={active ? 'page' : undefined}
-              className="sidebar-nav-link flex items-center gap-2 rounded-control px-2.5 py-1.5 text-[12px] text-fg-muted hover:bg-surface-2 hover:text-fg">
+              className="sidebar-nav-link flex items-center gap-2 px-2.5 py-1.5 text-[12px] text-fg-muted hover:bg-surface-2 hover:text-fg">
               <Icon aria-hidden="true" className={cn('size-3.5 shrink-0', active ? 'text-accent' : 'text-fg-subtle')} /> {label}
             </Link>
           ))}
@@ -151,7 +151,7 @@ export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; on
   const owner = team?.accountName ?? identity.ownerName
 
   return (
-    <aside aria-label="Sidebar" className={cn(
+    <aside aria-label="Sidebar" data-collapsed={collapsed ? '' : undefined} className={cn(
       'sidebar-frame fixed bottom-0 start-0 top-[var(--desktop-title-bar-height,0px)] z-40 flex w-[252px] shrink-0 flex-col rounded-e-[22px] border-e border-line lg:rounded-none lg:border-e-0',
       'transition-[width,transform] duration-200 lg:visible lg:static lg:z-auto lg:translate-x-0 lg:rtl:translate-x-0',
       mobileOpen ? 'visible translate-x-0 shadow-2xl' : 'invisible -translate-x-full rtl:translate-x-full',
