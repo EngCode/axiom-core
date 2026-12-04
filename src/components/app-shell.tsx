@@ -41,7 +41,7 @@ export function AppShell({ team, children }: { team?: TeamNavigation; children?:
         <div className="workspace-content relative z-10 flex min-h-0 min-w-0 flex-1 flex-col">
           <Topbar team={team} onOpenMobileNav={() => setMobileNavOpen(true)} />
 
-          <main id="main-scroll" className="slim-scroll flex-1 overflow-y-auto">
+          <main id="main-scroll" className="slim-scroll min-h-0 flex-1 overflow-y-auto">
             <div className={cn("relative mx-auto w-full px-4 py-6 sm:px-6 sm:py-7 lg:px-8", wide ? "max-w-[1680px]" : "max-w-[1180px]")}>
               <AppBackground scope="content" />
               <div className="relative">

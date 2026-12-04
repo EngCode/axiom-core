@@ -263,7 +263,7 @@
   background: var(--danger-soft);
   color: var(--danger);
 }
-/* Workspace frame */
+/* Workspace surface */
 .workspace-shell {
   overflow: hidden;
 }
@@ -273,28 +273,30 @@
 }
 
 @media (min-width: 1024px) {
-  .workspace-shell {
-    padding: 10px;
-  }
-
   .workspace-frame {
-    overflow: hidden;
-    border: 1px solid color-mix(in oklab, var(--line) 84%, transparent);
-    border-radius: 23px;
     background: color-mix(in oklab, var(--surface) 42%, transparent);
-    box-shadow: 0 12px 36px color-mix(in oklab, var(--canvas) 72%, transparent);
   }
 
   .workspace-frame > .sidebar-frame {
+    padding-block: 2px;
     background: transparent;
   }
 
   .workspace-content {
-    margin-block: 7px;
-    margin-inline-end: 7px;
-    overflow: hidden;
+    --workspace-corner: 12px;
+    margin-block: 8px;
+    margin-inline-end: 8px;
     border: 1px solid var(--line);
-    border-radius: 17px;
+    border-radius: var(--workspace-corner);
+  }
+
+  .workspace-content > header {
+    border-start-start-radius: calc(var(--workspace-corner) - 1px);
+    border-start-end-radius: calc(var(--workspace-corner) - 1px);
+  }
+
+  .workspace-content > main {
+    margin-inline: 2px;
   }
 }
 
