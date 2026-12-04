@@ -3,11 +3,11 @@
  * ===> 02 - Dashboard Page
  */
 
-import { useState, type FormEvent } from 'react'
-import { Activity, CalendarClock, CircleCheck, CircleDashed, Layers, ListTodo, NotebookPen, Pin, Plus } from 'lucide-react'
+import { useState, type FormEvent, type PointerEvent } from 'react'
+import { Activity, CalendarClock, CircleCheck, CircleDashed, FileText, Layers, ListTodo, NotebookPen, Pin, Plus, Wrench } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import { CompletionWidget, DashboardBrief, DashboardMetric, DeadlineWidget, WidgetIcon, WidgetLink } from '@/components/dashboard/dashboard-widgets'
+import { CompletionWidget, DashboardBrief, DashboardMetric, DashboardResourceWidget, DeadlineWidget, WidgetIcon, WidgetLink } from '@/components/dashboard/dashboard-widgets'
 import { DashboardSchedule } from '@/components/dashboard/dashboard-schedule'
 import { IssueRow } from '@/components/issues/issue-row'
 import { ProjectDot } from '@/components/issues/issue-bits'
@@ -16,6 +16,7 @@ import { completionSeries, focusIssues, getStats, projectProgress, sortNotes } f
 import { PROJECT_COLORS, STATUS_META, STATUS_ORDER } from '@/lib/meta'
 import { projectIssuesPath } from '@/lib/personal/issues-route'
 import { useApp } from '@/lib/store'
+import { categoryLabel, TOOLS } from '@/lib/tools/tools'
 import type { Issue } from '@/lib/types'
 import { useUI } from '@/lib/ui'
 import { addDaysISO, daysFromToday, formatRelative, greeting, localISODate, pluralize, truncate } from '@/lib/utils'
@@ -23,6 +24,25 @@ import { addDaysISO, daysFromToday, formatRelative, greeting, localISODate, plur
 //=====> Dashboard Data <=====//
 
 const ACTIVITY_ICONS = { issue: ListTodo, note: NotebookPen, project: Layers }
+const DASHBOARD_CARD = '.material-panel, .dashboard-note'
+const TOOL_LINKS = TOOLS.map(({ id, name, category, icon }) => ({ to: `/tools/${id}`, name, detail: categoryLabel(category), icon }))
+
+function trackCardLight(event: PointerEvent<HTMLDivElement>) {
+  if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return
+  const card = event.target.closest<HTMLElement>(DASHBOARD_CARD)
+  if (!card || !event.currentTarget.contains(card)) return
+  const { left, top } = card.getBoundingClientRect()
+  card.style.setProperty('--card-light-x', `${event.clientX - left}px`)
+  card.style.setProperty('--card-light-y', `${event.clientY - top}px`)
+  card.dataset.lit = ''
+}
+
+function clearCardLight(event: PointerEvent<HTMLDivElement>) {
+  if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return
+  const card = event.target.closest<HTMLElement>(DASHBOARD_CARD)
+  if (!card || (event.relatedTarget instanceof Node && card.contains(event.relatedTarget))) return
+  delete card.dataset.lit
+}
 
 function isUpcoming(issue: Issue): issue is Issue & { dueDate: string } {
   if (issue.status === 'done' || !issue.dueDate) return false
@@ -45,6 +65,7 @@ export default function DashboardPage() {
     .map((project) => ({ project, progress: projectProgress(project.id, issues) }))
   const projectNames = new Map(state.projects.map(({ id, name }) => [id, name]))
   const recentNotes = sortNotes(state.notes).slice(0, 4)
+  const recentDocuments = [...state.documents].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5)
   const upcoming = issues.filter(isUpcoming).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 4)
   const statusCounts = STATUS_ORDER.map((status) => ({ status, count: issues.filter((issue) => issue.status === status).length }))
   const donePercent = stats.total === 0 ? 0 : Math.round((stats.done / stats.total) * 100)
@@ -75,7 +96,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="animate-fade-in space-y-4">
+    <div className="dashboard animate-fade-in space-y-4" onPointerMove={trackCardLight} onPointerOut={clearCardLight}>
       <DashboardBrief title={`${greeting()}, ${state.identity.ownerName}`} date={today} stats={stats} actions={
         <>
           <Button variant="primary" onClick={() => openIssueDialog()}><Plus aria-hidden="true" className="size-4" /> New issue</Button>
@@ -184,29 +205,39 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <Card aria-label="Recent activity" className="min-w-0">
-        <CardHeader title="Activity" icon={<WidgetIcon icon={Activity} />} />
-        {state.activity.length > 0 ? (
-          <ul className="mx-4 mb-4 divide-y divide-line/60">
-            {state.activity.slice(0, 6).map((entry) => {
-              const Icon = ACTIVITY_ICONS[entry.kind] ?? Activity
-              return (
-                <li key={entry.id} className="flex items-start gap-2.5 py-2">
-                  <span className="dashboard-inset grid size-7 shrink-0 place-items-center rounded-control border border-line text-fg-subtle">
-                    <Icon aria-hidden="true" className="size-3.5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="break-words text-[12px] leading-5 text-fg">{entry.message}</p>
-                    <time dateTime={entry.at} className="text-[10px] text-fg-subtle">{formatRelative(entry.at)}</time>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        ) : (
-          <p className="px-4 pb-4 text-[12px] text-fg-muted">Workspace activity will appear here.</p>
-        )}
-      </Card>
+      <div className="dashboard-resource-row grid gap-4">
+        <Card aria-label="Recent activity" className="min-w-0">
+          <CardHeader title="Activity" icon={<WidgetIcon icon={Activity} />} />
+          {state.activity.length > 0 ? (
+            <ul className="mx-4 mb-4 divide-y divide-line/60">
+              {state.activity.slice(0, 6).map((entry) => {
+                const Icon = ACTIVITY_ICONS[entry.kind] ?? Activity
+                return (
+                  <li key={entry.id} className="flex items-start gap-2.5 py-2">
+                    <span className="dashboard-inset grid size-7 shrink-0 place-items-center rounded-control border border-line text-fg-subtle">
+                      <Icon aria-hidden="true" className="size-3.5" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="break-words text-[12px] leading-5 text-fg">{entry.message}</p>
+                      <time dateTime={entry.at} className="text-[10px] text-fg-subtle">{formatRelative(entry.at)}</time>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="px-4 pb-4 text-[12px] text-fg-muted">Workspace activity will appear here.</p>
+          )}
+        </Card>
+        <DashboardResourceWidget title="Recent documents" icon={FileText} to="/documents" empty="No documents yet."
+          items={recentDocuments.map((document) => ({
+            to: `/documents?doc=${encodeURIComponent(document.id)}`,
+            name: document.title || 'Untitled document',
+            detail: formatRelative(document.updatedAt),
+            icon: FileText,
+          }))} />
+        <DashboardResourceWidget title="Tools" icon={Wrench} to="/tools" items={TOOL_LINKS} />
+      </div>
     </div>
   )
 }

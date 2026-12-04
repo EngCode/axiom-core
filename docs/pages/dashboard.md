@@ -13,10 +13,14 @@ The Personal Dashboard brings together the work that needs attention and the wor
 | Upcoming | Up to four open tasks due in the next seven days, sorted by date. Select a task to open it. |
 | Recent notes | Up to four gradient cards, sorted by pinned status and last edit |
 | Activity | Up to six recent issue, note, and project events |
+| Recent documents | Up to five documents, sorted by last edit, with direct links to each document |
+| Tools | Shortcuts to tools from the workspace catalog |
 
 Focus queue sits beside Upcoming on wide screens, with Recent notes directly below. Weekly schedule occupies its own full-width row, followed by Completion trend and Project progress.
+Activity, Recent documents, and Tools share the final row on wide screens.
 The widgets stack on narrow screens, and the schedule can scroll horizontally inside its card.
 The metric cards use a matching full-width area chart that fades beneath text. The charts use task creation dates, due dates, completion dates, and open counts by project.
+Dashboard cards use translucent surfaces and a beveled gradient edge. A soft light follows a mouse within each card. The light is disabled with reduced motion or forced colors.
 The dashboard uses static icons and charts when reduced motion is enabled. The Focus queue
 uses the existing urgency ranking based on due date, priority, and in-progress status. Quick
 add creates a medium-priority To do task and clears the input. The lower widgets read the

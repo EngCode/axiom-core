@@ -1,4 +1,52 @@
 /* Dashboard surfaces and charts */
+.dashboard :is(.material-panel, .dashboard-note) {
+  --card-highlight: light-dark(rgb(255 255 255 / .9), rgb(255 255 255 / .23));
+  --card-edge-shadow: light-dark(rgb(70 48 30 / .2), rgb(0 0 0 / .64));
+  --card-light-tint: var(--accent);
+  position: relative;
+  isolation: isolate;
+  border-color: transparent;
+  background-clip: padding-box;
+  box-shadow: var(--material-panel-shadow);
+}
+
+.dashboard .material-panel {
+  background-color: color-mix(in oklab, var(--surface) 68%, transparent);
+}
+
+.dashboard :is(.material-panel, .dashboard-note)::after {
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(145deg, var(--card-highlight), var(--line) 46%, var(--card-edge-shadow));
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  content: '';
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dashboard :is(.material-panel, .dashboard-note)::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(ellipse 15rem 11rem at var(--card-light-x, 50%) var(--card-light-y, 50%),
+      color-mix(in oklab, var(--card-light-tint) 22%, transparent),
+      color-mix(in oklab, var(--card-light-tint) 7%, transparent) 58%, transparent);
+    opacity: 0;
+    transition: opacity 180ms ease-out;
+    pointer-events: none;
+    content: '';
+  }
+
+  .dashboard :is(.material-panel, .dashboard-note)[data-lit]:hover::before {
+    opacity: 1;
+  }
+}
+
 .dashboard-brief {
   background-image:
     var(--material-grain),
@@ -26,13 +74,17 @@
 
 .dashboard-metric {
   --metric-color: var(--accent);
-  position: relative;
-  isolation: isolate;
 }
+
+.dashboard .dashboard-metric { --card-light-tint: var(--metric-color); }
 
 @media (min-width: 1180px) {
   .dashboard-metrics, .dashboard-notes-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .dashboard-resource-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -277,14 +329,15 @@
   --note-light: light-dark(#c7e9f1, #26495b);
   --note-shade: light-dark(#91d4d4, #1e3a42);
   --note-badge: light-dark(#275460, #386475);
-  position: relative;
   min-block-size: 9.75rem;
   color: var(--note-ink);
-  border-color: color-mix(in oklab, var(--note-badge) 48%, transparent);
-  background: var(--material-grain), linear-gradient(145deg, var(--note-light), var(--note-shade));
+  background-image: var(--material-grain), linear-gradient(145deg,
+    color-mix(in oklab, var(--note-light) 85%, transparent),
+    color-mix(in oklab, var(--note-shade) 82%, transparent));
   background-blend-mode: soft-light, normal;
-  box-shadow: var(--material-panel-shadow);
 }
+
+.dashboard .dashboard-note { --card-light-tint: var(--note-badge); }
 
 .dashboard-note:nth-child(2) {
   --note-light: light-dark(#dddff7, #42435f);
@@ -318,13 +371,6 @@
 }
 
 .dashboard-note-icon svg { inline-size: .9rem; block-size: .9rem; }
-
-@media (hover: hover) {
-  .dashboard-note:hover {
-    border-color: var(--note-ink);
-    box-shadow: 0 13px 30px -10px var(--material-shadow), 0 25px 44px -21px var(--material-shadow);
-  }
-}
 
 .dashboard-companion-reply {
   position: absolute;
@@ -361,15 +407,10 @@
 }
 
 @media (hover: hover) {
-  .dashboard-widget-link:hover,
-  .dashboard-metric:hover {
+  .dashboard-widget-link:not(.dashboard-note):hover {
     background-color: var(--surface-2);
     border-color: var(--line-strong);
     color: var(--fg);
-  }
-
-  .dashboard-metric:hover {
-    box-shadow: var(--control-raised);
   }
 
   .dashboard-chart-track:hover .dashboard-chart-fill {
@@ -406,8 +447,15 @@
 }
 
 @media (forced-colors: active) {
-  .dashboard-brief, .dashboard-note {
+  .dashboard :is(.material-panel, .dashboard-note) {
     background-image: none;
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+
+  .dashboard :is(.material-panel, .dashboard-note)::before,
+  .dashboard :is(.material-panel, .dashboard-note)::after {
+    content: none;
   }
 
   .dashboard-chart-fill {

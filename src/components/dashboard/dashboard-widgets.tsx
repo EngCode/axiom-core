@@ -31,6 +31,36 @@ export function WidgetIcon({ icon: Icon }: { icon: LucideIcon }) {
   </span>
 }
 
+export function DashboardResourceWidget({ title, icon, to, items, empty }: {
+  title: string
+  icon: LucideIcon
+  to: string
+  items: { to: string; name: string; detail: string; icon: LucideIcon }[]
+  empty?: string
+}) {
+  return (
+    <Card aria-label={title} className="min-w-0">
+      <CardHeader title={title} icon={<WidgetIcon icon={icon} />} action={<WidgetLink to={to}>View all</WidgetLink>} />
+      {items.length ? (
+        <ul className="mx-3 mb-3 divide-y divide-line/60">
+          {items.map(({ to: itemPath, name, detail, icon: Icon }) => (
+            <li key={itemPath}>
+              <Link to={itemPath} className="dashboard-widget-link flex min-h-10 items-center gap-2.5 rounded-control px-2 py-1.5">
+                <Icon aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-medium text-fg" title={name}>{name}</span>
+                  <span className="block truncate text-[10px] text-fg-subtle">{detail}</span>
+                </span>
+                <ArrowUpRight aria-hidden="true" className="size-3 shrink-0 text-fg-subtle" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="px-4 pb-4 text-xs text-fg-muted">{empty}</p>}
+    </Card>
+  )
+}
+
 export function DashboardBrief({ title, date, stats, actions }: {
   title: string
   date: string
