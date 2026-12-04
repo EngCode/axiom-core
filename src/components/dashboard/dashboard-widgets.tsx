@@ -3,8 +3,8 @@
  * ===> 02 - Completion & Deadlines
  */
 
-import type { ReactNode } from 'react'
-import { ArrowUpRight, CalendarDays, ChartNoAxesColumn, CircleCheck, Clock3, type LucideIcon } from 'lucide-react'
+import { useId, type ReactNode } from 'react'
+import { ArrowUpRight, CalendarDays, ChartNoAxesColumn, CircleCheck, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { Button, Card, CardHeader } from '@/components/ui'
@@ -12,6 +12,7 @@ import type { DayBucket, WorkspaceStats } from '@/lib/derive'
 import { STATUS_META } from '@/lib/meta'
 import type { Issue, Status } from '@/lib/types'
 import { cn, formatDate, pluralize } from '@/lib/utils'
+import { DashboardMotionIcon, GreetingCompanion } from './dashboard-motion'
 
 //=====> Daily Brief & Metrics <=====//
 
@@ -37,61 +38,82 @@ export function DashboardBrief({ title, date, stats, actions }: {
   actions: ReactNode
 }) {
   return (
-    <Card className="dashboard-brief grid items-center gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,0.58fr)]">
+    <Card className="dashboard-brief grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 p-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:gap-6">
       <div className="min-w-0">
         <div className="flex items-center gap-2 text-xs font-medium text-fg-muted">
           <CalendarDays aria-hidden="true" className="size-4 text-accent" />
           <time dateTime={date}>{formatDate(date, 'long')}</time>
         </div>
-        <h1 className="mt-3 font-display text-[clamp(1.8rem,4vw,2.6rem)] leading-tight font-semibold tracking-[-0.045em] text-fg">{title}</h1>
-        <p className="mt-2 text-[13px] leading-6 text-fg-muted">
+        <h1 className="mt-2 font-display text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-semibold tracking-[-0.04em] text-fg">{title}</h1>
+        <p className="mt-1 text-[12px] leading-5 text-fg-muted">
           {stats.open > 0 ? `${pluralize(stats.open, 'task')} open across your workspace.` : 'Your task list is clear.'}
         </p>
-        <div className="mt-5 flex flex-wrap gap-2">{actions}</div>
       </div>
-      <section aria-label="Today’s priorities" className="dashboard-inset rounded-card border border-line p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[13px] font-semibold text-fg">Today’s priorities</h2>
-          <Clock3 aria-hidden="true" className="size-4 text-fg-subtle" />
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <div>
-            <p className="text-[10px] font-medium tracking-wide text-fg-muted uppercase">Due today</p>
-            <p className="mt-1 text-[30px] leading-none font-semibold text-fg tabular-nums">{stats.dueToday}</p>
-          </div>
-          <div className="border-s border-line ps-3">
-            <p className="text-[10px] font-medium tracking-wide text-fg-muted uppercase">Overdue</p>
-            <p className={cn('mt-1 text-[30px] leading-none font-semibold tabular-nums', stats.overdue > 0 ? 'text-danger' : 'text-fg')}>{stats.overdue}</p>
-          </div>
-        </div>
-        <div className="mt-3 border-t border-line pt-2">
-          <WidgetLink to="/calendar">Open calendar</WidgetLink>
-        </div>
-      </section>
+      <GreetingCompanion />
+      <div className="col-span-2 flex flex-wrap gap-2 lg:col-span-1">{actions}</div>
     </Card>
   )
 }
 
-export function DashboardMetric({ label, value, caption, icon, to }: {
+function MetricChart({ values, label, bars }: { values: number[]; label: string; bars?: boolean }) {
+  const gradient = useId()
+  const max = Math.max(1, ...values)
+  const points = values.map((value, index) => ({
+    x: 3 + index * 94 / Math.max(1, values.length - 1),
+    y: 40 - value / max * 34,
+  }))
+  const line = points.map(({ x, y }, index) => {
+    const prior = points[index - 1]
+    if (!prior) return `M${x},${y}`
+    const middle = (prior.x + x) / 2
+    return `C${middle},${prior.y} ${middle},${y} ${x},${y}`
+  }).join(' ')
+  return (
+    <svg viewBox="0 0 100 44" className="dashboard-metric-chart h-10 w-full" role="img" aria-label={`${label}: ${values.join(', ') || 'no data'}`}>
+      <defs>
+        <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="currentColor" stopOpacity=".32" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {bars ? values.map((value, index) => {
+        const width = 100 / Math.max(1, values.length)
+        const height = value / max * 31
+        return <rect key={index} className="dashboard-metric-bar" x={index * width + 1} y={40 - height} width={Math.max(1, width - 3)} height={height} rx="2" fill="currentColor" />
+      }) : points.length > 0 && (
+        <>
+          <path className="dashboard-metric-area" d={`${line} L${points.at(-1)?.x},43 L3,43 Z`} fill={`url(#${gradient})`} />
+          <path className="dashboard-metric-line" d={line} pathLength="1" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+        </>
+      )}
+    </svg>
+  )
+}
+
+export function DashboardMetric({ label, value, caption, icon, to, kind, series, chartLabel }: {
   label: string
   value: number
   caption: string
   icon: LucideIcon
   to: string
+  kind: 'tasks' | 'dates' | 'done' | 'projects'
+  series: number[]
+  chartLabel: string
 }) {
   return (
-    <Link to={to} className="dashboard-metric material-panel grid min-w-0 gap-3 rounded-card border border-line bg-surface/90 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <WidgetIcon icon={icon} />
-          <span className="text-[12px] font-medium text-fg-muted">{label}</span>
-        </div>
-        <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-fg-subtle" />
-      </div>
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="text-[29px] leading-none font-semibold tracking-tight text-fg tabular-nums">{value}</span>
-        <span className="text-[11px] text-fg-muted">{caption}</span>
-      </div>
+    <Link to={to} aria-label={`${label}, ${value}`} data-kind={kind}
+      className="dashboard-metric material-panel grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-2.5 rounded-card border border-line bg-surface/90 p-3.5">
+      <DashboardMotionIcon icon={icon} kind={kind} />
+      <span className="min-w-0">
+        <span className="flex items-center justify-between gap-1.5 text-[11px] font-medium text-fg-muted">
+          {label} <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0 text-fg-subtle" />
+        </span>
+        <span className="mt-1 block text-[25px] leading-none font-semibold tracking-tight text-fg tabular-nums">{value}</span>
+        <span className="mt-1.5 block text-[10px] leading-4 text-fg-muted">{caption}</span>
+      </span>
+      <span className="dashboard-metric-trend">
+        <MetricChart values={series} label={chartLabel} bars={kind === 'projects'} />
+      </span>
     </Link>
   )
 }

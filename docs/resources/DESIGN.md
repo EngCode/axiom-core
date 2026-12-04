@@ -115,6 +115,9 @@ Use a single primary heading, then group metrics, deadlines, and activity by pur
 Use shared cards with a consistent heading and inset content when a widget contains rows.
 Give graphs readable totals and labels. Keep dates, status, and progress text available
 alongside graphics, and let widgets stack on narrow screens.
+Base chart series on stored records and label the measured quantity. Show a due date as a marker
+when its record has no start date. Keep decorative animation local, play it briefly, and
+provide a static presentation for reduced motion.
 
 ## 4. Change recipes
 

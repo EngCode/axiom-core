@@ -4,8 +4,9 @@ The Personal Dashboard brings together the work that needs attention and the wor
 
 | Widget | What it shows |
 | --- | --- |
-| Daily brief | Local date, a greeting, new issue and note actions, and counts for due today and overdue |
-| Workspace metrics | Open tasks, due this week, and active projects, with links to the relevant screens |
+| Greeting | Local date, new issue and note actions, and a companion that follows the pointer and responds to a wave |
+| Workspace metrics | Open tasks, upcoming due dates, seven-day completions, and active projects, with locally rendered Lottie icons and charts |
+| Weekly schedule | Real task due dates in a seven-day grid. Change weeks with the arrows, or select a marker to open the task. |
 | Focus queue | The six highest-priority open tasks, with a quick-add field that sets the due date to today |
 | Completion trend | Completions for the last seven calendar days, percentage of all tasks done, and current status totals |
 | Project progress | Active projects with task counts and progress bars using their project colors |
@@ -13,7 +14,10 @@ The Personal Dashboard brings together the work that needs attention and the wor
 | Recent notes | Up to three notes, sorted by pinned status and last edit |
 | Activity | Up to six recent issue, note, and project events |
 
-The widgets stack on narrow screens and use two columns when there is room. The Focus queue
+The schedule sits beside Upcoming on wide screens, above the completion, project, and notes widgets.
+The widgets stack on narrow screens, and the schedule can scroll horizontally inside its card.
+The sparklines use task creation dates, due dates, completion dates, and open counts by project.
+The dashboard uses static icons and charts when reduced motion is enabled. The Focus queue
 uses the existing urgency ranking based on due date, priority, and in-progress status. Quick
 add creates a medium-priority To do task and clears the input. The lower widgets read the
 same Personal workspace data as their full screens.

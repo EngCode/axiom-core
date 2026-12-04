@@ -24,6 +24,236 @@
     color var(--control-motion), box-shadow var(--control-motion);
 }
 
+.dashboard-metric {
+  --metric-color: var(--accent);
+  grid-template-columns: auto minmax(0, 1fr) minmax(2.6rem, .65fr);
+  align-items: start;
+}
+
+@media (min-width: 1180px) {
+  .dashboard-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.dashboard-metric[data-kind='dates'] { --metric-color: var(--warn); }
+.dashboard-metric[data-kind='done'] { --metric-color: var(--ok); }
+.dashboard-metric[data-kind='projects'] { --metric-color: var(--info); }
+
+.dashboard-metric .dashboard-widget-icon {
+  color: var(--metric-color);
+  background-color: color-mix(in oklab, var(--metric-color) 13%, var(--surface));
+}
+
+.dashboard-lottie svg path[stroke] {
+  stroke: currentColor;
+}
+
+.dashboard-metric-trend {
+  align-self: end;
+  color: var(--metric-color);
+}
+
+.dashboard-metric-line {
+  stroke-dasharray: 1;
+  animation: dashboard-trace 850ms ease-out both;
+}
+
+.dashboard-metric-area {
+  animation: dashboard-fill 800ms 120ms ease-out both;
+}
+
+.dashboard-metric-bar,
+.dashboard-chart-fill {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: dashboard-grow 680ms ease-out both;
+}
+
+@keyframes dashboard-trace {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes dashboard-fill {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dashboard-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+.dashboard-schedule-grid {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.dashboard-schedule-grid :is(th, td) {
+  border-block-end: 1px solid var(--line);
+}
+
+.dashboard-schedule-grid tbody tr:last-child > * {
+  border-block-end: 0;
+}
+
+.dashboard-schedule-grid :is(th, td):not(:first-child) {
+  border-inline-start: 1px solid var(--line);
+}
+
+.dashboard-schedule-grid [data-today] {
+  background-color: color-mix(in oklab, var(--accent) 7%, transparent);
+  box-shadow: inset 1px 0 color-mix(in oklab, var(--accent) 40%, transparent);
+}
+
+.dashboard-schedule-grid thead [data-today] time {
+  color: var(--accent);
+}
+
+.dashboard-schedule-name {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  inline-size: 10.5rem;
+  padding: .45rem .55rem;
+  background-color: var(--surface);
+}
+
+.dashboard-schedule-event {
+  --schedule-color: var(--info);
+  border: 1px solid color-mix(in oklab, var(--schedule-color) 24%, var(--line));
+  background-color: color-mix(in oklab, var(--schedule-color) 12%, var(--surface));
+  color: var(--fg);
+  transition: background-color var(--control-motion);
+}
+
+.dashboard-schedule-event svg { color: var(--schedule-color); }
+.dashboard-schedule-event[data-tone='done'] { --schedule-color: var(--ok); }
+.dashboard-schedule-event[data-tone='in_progress'] { --schedule-color: var(--warn); }
+.dashboard-schedule-event[data-tone='overdue'] { --schedule-color: var(--danger); }
+.dashboard-schedule-event[data-tone='backlog'] { --schedule-color: var(--fg-subtle); }
+
+.dashboard-companion-wrap {
+  position: relative;
+  display: grid;
+  inline-size: 6rem;
+  place-items: center;
+}
+
+.dashboard-companion {
+  position: relative;
+  display: grid;
+  inline-size: 100%;
+  block-size: 5rem;
+  place-items: center;
+  cursor: pointer;
+}
+
+.dashboard-companion::before {
+  position: absolute;
+  inset: .5rem .25rem;
+  display: block;
+  border: 1px solid color-mix(in oklab, var(--accent) 33%, transparent);
+  border-radius: 50%;
+  transform: rotate(-22deg) scaleY(.76);
+  content: '';
+}
+
+.dashboard-companion-body {
+  position: relative;
+  display: grid;
+  inline-size: 4rem;
+  block-size: 2.9rem;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 42% 42% 38% 38%;
+  background: linear-gradient(145deg, var(--surface-3), var(--surface) 72%);
+  box-shadow: var(--control-raised), .32rem 0 var(--surface-2), -.32rem 0 var(--surface-2);
+  animation: dashboard-companion-float 2.1s ease-in-out 2;
+}
+
+.dashboard-companion-antenna {
+  position: absolute;
+  inset-block-start: -.47rem;
+  inset-inline-start: 50%;
+  inline-size: 2px;
+  block-size: .5rem;
+  background-color: var(--line-strong);
+}
+
+.dashboard-companion-antenna::before {
+  position: absolute;
+  inset-block-start: -.2rem;
+  inset-inline-start: -.1rem;
+  inline-size: .28rem;
+  block-size: .28rem;
+  border-radius: 50%;
+  background-color: var(--accent);
+  content: '';
+}
+
+.dashboard-companion-visor {
+  position: relative;
+  display: grid;
+  inline-size: 3rem;
+  block-size: 1.85rem;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: .63rem;
+  background: var(--control-pressed-face);
+  box-shadow: var(--control-recess);
+}
+
+.dashboard-companion-eyes {
+  display: flex;
+  gap: .65rem;
+  translate: var(--companion-x, 0) var(--companion-y, 0);
+  transition: translate 100ms ease-out;
+}
+
+.dashboard-companion-eyes i {
+  inline-size: .37rem;
+  block-size: .62rem;
+  border-radius: 1rem;
+  background-color: var(--accent);
+  box-shadow: 0 0 .38rem color-mix(in oklab, var(--accent) 42%, transparent);
+}
+
+.dashboard-companion-smile {
+  position: absolute;
+  inset-block-end: .34rem;
+  inline-size: .42rem;
+  block-size: .22rem;
+  border-block-end: 1px solid var(--fg-muted);
+  border-radius: 0 0 100% 100%;
+}
+
+.dashboard-companion[data-waving] .dashboard-companion-body {
+  animation: dashboard-companion-wave 440ms ease-out;
+}
+
+.dashboard-companion-reply {
+  position: absolute;
+  inset-block-end: -.15rem;
+  padding: .15rem .45rem;
+  border: 1px solid var(--line);
+  border-radius: var(--theme-radius-control);
+  background-color: var(--surface);
+  color: var(--fg);
+  font-size: 10px;
+  pointer-events: none;
+}
+
+@keyframes dashboard-companion-float {
+  50% { transform: translateY(-.2rem); }
+}
+
+@keyframes dashboard-companion-wave {
+  25% { transform: rotate(-12deg) translateY(-.2rem); }
+  65% { transform: rotate(10deg); }
+}
+
 .dashboard-chart-track {
   background-color: color-mix(in oklab, var(--surface-2), transparent 25%);
 }
@@ -52,11 +282,33 @@
   .dashboard-chart-track:hover .dashboard-chart-fill {
     background-color: var(--accent);
   }
+
+  .dashboard-schedule-event:hover {
+    background-color: color-mix(in oklab, var(--schedule-color) 23%, var(--surface));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .dashboard-widget-link,
   .dashboard-metric {
+    transition: none;
+  }
+
+  .dashboard-metric-line,
+  .dashboard-metric-area,
+  .dashboard-metric-bar,
+  .dashboard-chart-fill,
+  .dashboard-companion-body,
+  .dashboard-companion[data-waving] .dashboard-companion-body {
+    animation: none;
+  }
+
+  .dashboard-companion-eyes {
+    translate: none;
+    transition: none;
+  }
+
+  .dashboard-schedule-event {
     transition: none;
   }
 }
