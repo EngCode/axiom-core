@@ -11,7 +11,7 @@ Team is an opt-in collaboration pilot with separate accounts and shared records.
 [Try the Team pilot](#try-the-team-pilot) ·
 [Develop from source](#develop-from-source)
 
-![Axiom Core dashboard in Classic showing work in progress and organized project shortcuts](docs/assets/screens/preview-dashboard.png)
+![Axiom Core dashboard in Classic showing task metrics, the Focus queue, and tool shortcuts](docs/assets/screens/dashboard-classic.webp)
 
 ## Workspace
 
@@ -25,6 +25,14 @@ Start with **Classic**, or choose Graphite, Paper, or Mist in **Appearance**. Th
 shows changes to the theme and background before you leave settings.
 
 ![Appearance showing the Classic theme and live workspace preview](docs/assets/screens/preview-appearance.png)
+
+| Classic | Graphite | Paper | Mist |
+| --- | --- | --- | --- |
+| ![Dashboard in Classic](docs/assets/screens/dashboard-classic.webp) | ![Dashboard in Graphite](docs/assets/screens/dashboard-graphite.webp) | ![Dashboard in Paper](docs/assets/screens/dashboard-paper.webp) | ![Dashboard in Mist](docs/assets/screens/dashboard-mist.webp) |
+
+Open **User settings** from the sidebar to edit your profile, back up your workspace, manage the Local API, or check for updates.
+
+![User settings showing profile and workspace controls alongside appearance, updates, and Local API](docs/assets/screens/preview-settings.png)
 
 ## Install and update
 
