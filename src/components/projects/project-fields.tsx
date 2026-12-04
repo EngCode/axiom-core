@@ -7,6 +7,7 @@
 
 import { Field, Input } from '@/components/ui'
 import { RichTextEditor } from '@/lib/rich-text'
+import { Textarea } from '@/components/sdk-controls'
 
 //=====> Project Fields <=====//
 
@@ -25,7 +26,7 @@ export function ProjectFields({ name, description, onNameChange, onDescriptionCh
       </Field>
       <Field label={plainBrief ? 'Brief' : 'Description'}>
         {plainBrief ? (
-          <textarea aria-label="Project brief" rows={3} maxLength={500} value={description}
+          <Textarea aria-label="Project brief" rows={3} maxLength={500} value={description}
             onChange={(event) => onDescriptionChange(event.target.value)}
             className="w-full rounded-control border border-line bg-surface-2 p-2.5 text-sm outline-none focus:border-accent" />
         ) : (

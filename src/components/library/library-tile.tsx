@@ -6,6 +6,7 @@ import { memo, useState } from 'react'
 import { coverSrc } from '@/lib/library/covers'
 import type { LibraryCard } from '@/lib/library/library-types'
 import { formatBytes } from '@/lib/library/library-display'
+import { ActionButton } from '@/components/sdk-controls'
 
 //=====> Poster & Library Tile <=====//
 
@@ -58,10 +59,10 @@ export const LibraryTile = memo(function LibraryTile({
   const meta = itemCounts(card)
 
   return (
-    <button
+    <ActionButton
       type="button"
       onClick={() => onOpen(card.id)}
-      className="group overflow-hidden rounded-card border border-line bg-surface text-start transition-colors hover:border-line-strong"
+      className="material-panel group overflow-hidden rounded-card border border-line bg-surface/90 text-start transition-colors hover:border-line-strong"
     >
       <div className="relative aspect-[2/3] overflow-hidden bg-surface-2">
         <PosterArt path={card.coverPath} title={card.title} />
@@ -89,6 +90,6 @@ export const LibraryTile = memo(function LibraryTile({
           {formatBytes(card.totalSizeBytes)}
         </p>
       </div>
-    </button>
+    </ActionButton>
   )
 })

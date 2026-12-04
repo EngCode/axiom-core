@@ -5,13 +5,16 @@
 
 //=====> Imports & Types <=====//
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, LogOut, Plus, Users } from 'lucide-react'
 
 import { ProjectStats } from '@/components/projects/project-overview-panels'
 import { ProjectSectionNav } from '@/components/projects/project-section-nav'
 import { AppShell } from '@/components/app-shell'
+import { WorkspaceCalendar } from '@/components/calendar/workspace-calendar'
+import type { CalendarEntry } from '@/lib/calendar'
 import { TeamInvitations, TeamInviteClaim } from '@/components/team/team-invitations'
+import { TeamSignInDialog } from '@/components/team/team-sign-in-dialog'
 import { TeamMembersDialog } from '@/components/team/team-members-dialog'
 import { TeamProjectDialog } from '@/components/team/team-project-dialog'
 import { WorkflowStatusDialog } from '@/components/tasks/workflow-status-dialog'
@@ -24,7 +27,7 @@ import { TaskTriage } from '@/components/tasks/task-triage'
 import { isBlockedTask } from '@/lib/task-triage'
 import { STATUS_META } from '@/lib/meta'
 import { TeamTaskFilters, TeamTaskView } from '@/components/team/team-task-view'
-import { Button, Card, Field, Input, PageHeader, Select } from '@/components/ui'
+import { Button, Card, PageHeader, Select } from '@/components/ui'
 import { Link, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router-dom'
 import { type TaskBoardSort } from '@/lib/derive'
 import { sanitizeSharedRichText } from '@/lib/rich-text'
@@ -32,7 +35,8 @@ import { formatDate } from '@/lib/utils'
 import { isTauri } from '@/lib/tauri'
 
 import { ROLES, TEAM_STATUS_ORDER, teamColumnId, teamColumns } from '@/lib/team/team-workflow'
-import { PILOT_ORIGIN, savedSession, type Task, type TaskStatus } from '@/lib/team/team-api'
+import { type Task, type TaskStatus } from '@/lib/team/team-api'
+import { useTeamSession } from '@/lib/team/team-session'
 import { useTeamWorkspace, type TeamTaskDraft } from '@/lib/team/use-team-workspace'
 
 //=====> Team Workspace Page <=====//
@@ -51,10 +55,11 @@ export default function TeamPage() {
   const invitation = new URLSearchParams(location.hash.slice(1)).get('invite')
   const projectRoute = useMatch('/team/projects/:projectId')
   const projectId = projectRoute?.params.projectId ?? ''
-  const taskView = location.pathname === '/team/tasks'
+  const taskView = /^\/team\/tasks\/?$/.test(location.pathname)
+  const calendarView = /^\/team\/calendar\/?$/.test(location.pathname)
   const writingView = /^\/team\/(notes|documents)\/?$/.exec(location.pathname)?.[1]
   const writingKind = writingView === 'notes' || writingView === 'documents' ? writingView : null
-  const projectOverview = !projectId && !taskView && !writingKind
+  const projectOverview = !projectId && !taskView && !calendarView && !writingKind
   const writingTitle = writingKind === 'notes' ? 'Notes' : 'Documents'
   const legacyProjectId = location.pathname === '/team' ? searchParams.get('project') : null
   const requestedSection = searchParams.get('tab')
@@ -67,14 +72,15 @@ export default function TeamPage() {
   const [taskFilter, setTaskFilter] = useState('all')
   const [manageStatuses, setManageStatuses] = useState(false)
   const [projectFilter, setProjectFilter] = useState('all')
-  const [server, setServer] = useState(() => savedSession()?.origin ?? (isTauri() || import.meta.env.DEV ? PILOT_ORIGIN : window.location.origin))
+  const [signInOpen, setSignInOpen] = useState(true)
+  const signInAction = useRef<HTMLDivElement>(null)
   const [projectDialog, setProjectDialog] = useState<'new' | 'edit' | null>(null)
   const [taskDraft, setTaskDraft] = useState<TeamTaskDraft | null>(null)
   const [membersOpen, setMembersOpen] = useState(false)
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const team = useTeamWorkspace({ projectId, taskIndex: taskView || !!writingKind })
-  const { session, restoring, workspace, data, pending, error, refreshError, clearError, accessLost } = team
+  const auth = useTeamSession()
+  const team = useTeamWorkspace({ projectId, taskIndex: taskView || calendarView || !!writingKind, calendar: calendarView })
+  const { session, restoring, workspace, data, error, refreshError, clearError, accessLost } = team
+  const pending = team.pending || auth.authPending
   const project = data?.projects.find((entry) => entry.id === projectId)
   const canWrite = !!data && data.role !== 'viewer'
   const projectTasksActive = section === 'tasks'
@@ -119,13 +125,9 @@ export default function TeamPage() {
     setMembersOpen(false)
   }, [accessLost])
 
-  async function signIn(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (await team.signIn(server, email, password)) setPassword('')
-  }
-
   async function signOut() {
-    await team.signOut()
+    await auth.signOut()
+    setSignInOpen(false)
     setTaskDraft(null)
     setProjectDialog(null)
     setMembersOpen(false)
@@ -138,11 +140,11 @@ export default function TeamPage() {
     navigate(id ? `/team/projects/${encodeURIComponent(id)}` : '/team')
   }
 
-  function openTask(task?: Task, status: TaskStatus = 'todo', fromProject?: string, workflowStatusId?: string | null) {
+  function openTask(task?: Task, status: TaskStatus = 'todo', fromProject?: string, workflowStatusId?: string | null, dueDate?: string) {
     clearError()
     setTaskDraft(task
       ? { ...task, sourceProjectId: task.projectId, description: sanitizeSharedRichText(task.description ?? ''), priority: task.priority ?? 'none', dueDate: task.dueDate ?? null }
-      : { projectId: fromProject ?? project?.id ?? (projectFilter !== 'all' ? projectFilter : data?.projects[0]?.id ?? ''), title: '', description: '', priority: 'none', dueDate: null, status, workflowStatusId, assigneeId: null })
+      : { projectId: fromProject ?? project?.id ?? (projectFilter !== 'all' ? projectFilter : data?.projects[0]?.id ?? ''), title: '', description: '', priority: 'none', dueDate: dueDate ?? null, status, workflowStatusId, assigneeId: null })
   }
 
   function moveTask(task: Task, status: TaskStatus, workflowStatusId?: string | null) {
@@ -155,8 +157,8 @@ export default function TeamPage() {
     <AppShell team={{
       name: workspace?.name ?? 'Team',
       accountName: session?.account.name,
-      title: !session ? 'Connect' : project?.name ?? (writingKind ? writingTitle : taskView ? 'Tasks' : 'Projects'),
-      view: writingKind ?? (projectId ? 'project' : taskView ? 'tasks' : 'projects'),
+      title: !session ? 'Connect' : project?.name ?? (writingKind ? writingTitle : calendarView ? 'Calendar' : taskView ? 'Tasks' : 'Projects'),
+      view: writingKind ?? (projectId ? 'project' : calendarView ? 'calendar' : taskView ? 'tasks' : 'projects'),
       projectId,
       projects: data?.projects ?? [],
     }}>
@@ -164,9 +166,9 @@ export default function TeamPage() {
       {project && (
         <Button size="sm" variant="ghost" onClick={() => openProject('')}><ArrowLeft className="size-3.5" /> All projects</Button>
       )}
-      {!(writingKind && session && workspace && data) ? <PageHeader
+      {!((writingKind || calendarView) && session && workspace && data) ? <PageHeader
         eyebrow={workspace?.name ?? 'Team workspace'}
-        title={project?.name ?? (taskView && session ? 'Tasks' : workspace ? 'Projects' : 'Team workspaces')}
+        title={project?.name ?? (calendarView && session ? 'Calendar' : taskView && session ? 'Tasks' : workspace ? 'Projects' : 'Team workspaces')}
         description={project ? [project.description || `Created by ${project.createdBy}`, project.targetDate && `Target ${formatDate(project.targetDate, 'long')}`].filter(Boolean).join(' · ') :
           session ? `Signed in as ${session.account.name}${data ? ` · ${ROLES[data.role]}` : ''}` :
           'Connect to your team and work on shared projects.'}
@@ -215,27 +217,28 @@ export default function TeamPage() {
         </div>
       )}
       {restoring ? <p role="status" className="text-sm text-fg-muted">Restoring your session…</p> : !session ? (
-        <Card className="max-w-lg p-5">
-          <form className="space-y-3" onSubmit={signIn}>
-            <Field label="Team server">
-              <Input aria-label="Team server" type="url" required value={server} onChange={(event) => setServer(event.target.value)} />
-            </Field>
-            <Field label="Email">
-              <Input aria-label="Email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
-            </Field>
-            <Field label="Password">
-              <Input aria-label="Password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
-            </Field>
-            {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-            <Button type="submit" variant="primary" size="sm" disabled={pending}>Sign in</Button>
-          </form>
+        <Card className="flex max-w-lg items-start gap-3 p-5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-control bg-accent-soft text-accent">
+            <Users aria-hidden="true" className="size-4" />
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold">Team access</h2>
+            {auth.authError && !signInOpen && <p className="mt-1 text-[12px] text-fg-muted" role="status">{auth.authError}</p>}
+            <div ref={signInAction}>
+              <Button size="sm" variant="primary" className="mt-2" onClick={() => setSignInOpen(true)}>Sign in to Team</Button>
+            </div>
+          </div>
+          {signInOpen && !invitation && (
+            <TeamSignInDialog onClose={() => setSignInOpen(false)} onSignedIn={() => setSignInOpen(false)}
+              returnFocus={() => signInAction.current?.querySelector('button')} />
+          )}
         </Card>
       ) : (
         <>
           {session.workspaces.length > 1 && (
-            <Select className="w-auto" aria-label="Team workspace" value={workspace?.id ?? ''} onChange={(event) => {
+            <Select className="w-auto" aria-label="Team workspace" value={workspace?.id ?? ''} onValueChange={(selectedValue) => {
               navigate('/team', { replace: true })
-              team.selectWorkspace(event.target.value)
+              team.selectWorkspace(selectedValue)
             }}>
               {session.workspaces.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
             </Select>
@@ -247,6 +250,48 @@ export default function TeamPage() {
           {workspace && data?.taskScope === 'workspace' && writingKind && (
             <TeamWriting key={workspace.id + ':' + writingKind} session={session} workspace={workspace}
               kind={writingKind} projectId={searchParams.get('project')} projects={data.projects} tasks={data.tasks} canWrite={canWrite} />
+          )}
+          {calendarView && data?.taskScope === 'workspace' && (
+            <WorkspaceCalendar
+              key={workspace?.id + ':' + (searchParams.get('project') ?? '')}
+              entries={[
+                ...data.tasks.map((task): CalendarEntry => ({
+                  id: task.id, title: task.title, date: task.dueDate, kind: 'issue', projectId: task.projectId,
+                  key: task.key, status: labelOf(task), completed: task.status === 'done', checklist: task.checklist,
+                  assignee: data.people.find(({ id }) => id === task.assigneeId)?.name,
+                })),
+                ...(data.calendarMilestones ?? []).map((entry): CalendarEntry => ({
+                  id: 'milestone:' + entry.id, title: entry.title, date: entry.dueDate,
+                  kind: 'milestone', projectId: entry.projectId, status: entry.status === 'done' ? 'Complete' : 'Milestone',
+                  completed: entry.status === 'done',
+                })),
+                ...data.projects.map((entry): CalendarEntry => ({
+                  id: `target:${entry.id}`, title: entry.name, date: entry.targetDate,
+                  kind: 'target', projectId: entry.id, status: 'Project target',
+                })),
+              ]}
+              projects={data.projects}
+              initialProject={searchParams.get('project') ?? undefined}
+              createLabel="New task"
+              actions={<>
+                <span className="px-1 text-[11px] text-fg-muted">{ROLES[data.role]}</span>
+                <Button size="sm" variant="ghost" disabled={pending} onClick={() => void signOut()}>
+                  <LogOut aria-hidden="true" className="size-3.5" /> Sign out
+                </Button>
+              </>}
+              onCreate={canWrite && data.projects.length ? (date, id) => openTask(undefined, 'todo', id, undefined, date) : undefined}
+              onOpen={(entry) => {
+                if (entry.kind !== 'issue' && entry.projectId) {
+                  navigate('/team/projects/' + encodeURIComponent(entry.projectId) + '?tab=' + (entry.kind === 'milestone' ? 'milestones' : 'overview'))
+                  return
+                }
+                const task = data.tasks.find((candidate) => candidate.id === entry.id)
+                if (task) openTask(task)
+              }}
+            />
+          )}
+          {calendarView && data && data.taskScope !== 'workspace' && !refreshError && (
+            <p role="status" className="text-sm text-fg-muted">Loading calendar…</p>
           )}
           {data && projectOverview && (
             <TeamProjectOverview projects={data.projects} canWrite={canWrite} onAddTask={(id) => openTask(undefined, 'todo', id)} />
@@ -265,7 +310,7 @@ export default function TeamPage() {
           )}
           {taskView && !workspaceTasksReady && !refreshError && <p role="status" className="text-sm text-fg-muted">Loading team tasks…</p>}
           {data && projectId && !project && <Card className="p-4 text-sm text-fg-muted">This project is unavailable in the selected workspace.</Card>}
-          {project && boardReady && data && <ProjectStats tasks={data.tasks} />}
+          {project && boardReady && data && section !== 'milestones' && <ProjectStats tasks={data.tasks} />}
           {project && (
             <ProjectSectionNav sections={PROJECT_SECTIONS} current={section} href={(id) => {
               const params = new URLSearchParams(searchParams)
@@ -278,7 +323,7 @@ export default function TeamPage() {
           )}
           {project && boardReady && data && workspace && section === 'milestones' && (
             <TeamMilestones key={project.id} session={session} workspaceId={workspace.id}
-              projectId={project.id} tasks={data.tasks} canWrite={canWrite} />
+              projectId={project.id} tasks={data.tasks} canWrite={canWrite} onOpenTask={openTask} />
           )}
           {project && workspace && section === 'activity'  && (
             <Card className="px-4 py-2">
@@ -345,7 +390,7 @@ export default function TeamPage() {
       )}
       {invitation && !isTauri() && (
         <TeamInviteClaim token={invitation} origin={window.location.origin}
-          onClaimed={(acceptedEmail, acceptedPassword) => team.signIn(window.location.origin, acceptedEmail, acceptedPassword)}
+          onClaimed={(acceptedEmail, acceptedPassword) => auth.signIn(window.location.origin, acceptedEmail, acceptedPassword)}
           onClose={() => navigate({ pathname: location.pathname, search: location.search, hash: '' }, { replace: true })} />
       )}
     </div>

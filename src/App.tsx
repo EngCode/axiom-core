@@ -13,6 +13,9 @@ import { ErrorBoundary } from '@/components/error-boundary'
 import { IssueDialog } from '@/components/issues/issue-dialog'
 import { AppProvider } from '@/lib/store'
 import { UIProvider } from '@/lib/ui'
+import { TeamSessionProvider } from '@/lib/team/team-session'
+import AppearancePage from '@/pages/appearance'
+import CalendarPage from '@/pages/calendar'
 import DashboardPage from '@/pages/dashboard'
 import DocumentsPage from '@/pages/documents'
 const DocsPage = lazy(() => import('@/pages/docs'))
@@ -46,6 +49,7 @@ export default function App() {
     <BrowserRouter>
       <AppProvider>
         <UIProvider>
+          <TeamSessionProvider>
 {/*=====> Route Table <=====*/}
 
           <Routes>
@@ -53,6 +57,8 @@ export default function App() {
             <Route element={<AppShell />}>
               <Route index element={<DashboardPage />} />
               <Route path="issues" element={<IssuesPage />} />
+              <Route path="calendar" element={<CalendarPage />} />
+              <Route path="appearance" element={<AppearancePage />} />
               <Route path="projects" element={<ProjectsPage />} />
               <Route path="projects/:projectId" element={<ProjectDetailPage />} />
               <Route path="notes" element={<NotesPage />} />
@@ -78,6 +84,7 @@ export default function App() {
 
           {/* Global overlays — mounted once, opened from anywhere. */}
           <PersonalOverlays />
+          </TeamSessionProvider>
         </UIProvider>
       </AppProvider>
     </BrowserRouter>

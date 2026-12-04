@@ -12,6 +12,7 @@ import { Link } from 'react-router-dom'
 import { Card, EmptyState, Input, PageHeader } from '@/components/ui'
 import { TOOLS, TOOL_CATEGORIES, categoryLabel, type ToolCategoryId } from '@/lib/tools/tools'
 import { cn } from '@/lib/utils'
+import { ToggleButton } from '@/components/sdk-controls'
 
 type Filter = 'all' | ToolCategoryId
 
@@ -62,10 +63,9 @@ export default function ToolsPage() {
           />
         </div>
         <div className="flex flex-wrap items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setFilter('all')}
-            aria-pressed={filter === 'all'}
+          <ToggleButton
+            onPressedChange={() => setFilter('all')}
+            pressed={filter === 'all'}
             className={cn(
               'rounded-control border px-2 py-1 text-[10.5px] transition-colors',
               filter === 'all'
@@ -75,15 +75,14 @@ export default function ToolsPage() {
           >
             All
             <span className="ms-1 text-fg-subtle">{TOOLS.length}</span>
-          </button>
+          </ToggleButton>
           {TOOL_CATEGORIES.map((category) => {
             const count = TOOLS.filter((tool) => tool.category === category.id).length
             return (
-              <button
+              <ToggleButton
                 key={category.id}
-                type="button"
-                onClick={() => setFilter(category.id)}
-                aria-pressed={filter === category.id}
+                onPressedChange={() => setFilter(category.id)}
+                pressed={filter === category.id}
                 className={cn(
                   'rounded-control border px-2 py-1 text-[10.5px] transition-colors',
                   filter === category.id
@@ -93,7 +92,7 @@ export default function ToolsPage() {
               >
                 {category.label}
                 <span className="ms-1 text-fg-subtle">{count}</span>
-              </button>
+              </ToggleButton>
             )
           })}
         </div>
@@ -133,7 +132,7 @@ export default function ToolsPage() {
             <Link
               key={tool.id}
               to={`/tools/${tool.id}`}
-              className="group flex flex-col rounded-card border border-line bg-surface p-4 transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lg hover:shadow-black/20"
+              className="material-panel group flex flex-col rounded-card border border-line bg-surface/90 p-4 transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lg hover:shadow-black/20"
             >
               <div className="flex items-start gap-3">
                 <span className="grid size-9 shrink-0 place-items-center rounded-control border border-line bg-surface-2 text-fg-muted transition-colors group-hover:text-accent">

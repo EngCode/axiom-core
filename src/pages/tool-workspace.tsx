@@ -22,6 +22,7 @@ import {
   loadBatchEntry, processImage, stripExtension, triggerDownload,
   type BatchEntry, type BatchResult, type OutputFormat, type ProcessSettings,
 } from '@/lib/tools/image-processing'
+import { ActionButton, TextControl } from '@/components/sdk-controls'
 
 //=====> Tool Workspace Page <=====//
 
@@ -347,7 +348,7 @@ function ToolWorkspace({ toolId }: { toolId?: string }) {
             <label className="mt-4 inline-flex h-9 cursor-pointer items-center gap-2 rounded-control bg-accent-strong px-3 text-[12px] font-medium text-accent-fg">
               <Upload className="size-3.5" />
               Choose images
-              <input
+              <TextControl
                 type="file"
                 accept="image/*"
                 disabled={busy}
@@ -370,7 +371,7 @@ function ToolWorkspace({ toolId }: { toolId?: string }) {
               action={
                 <label className="cursor-pointer text-[10.5px] text-accent underline decoration-accent/30 underline-offset-2">
                   Replace
-                  <input
+                  <TextControl
                     type="file"
                     accept="image/*"
                   disabled={busy}
@@ -457,7 +458,7 @@ function ToolWorkspace({ toolId }: { toolId?: string }) {
           <CardHeader title="Palette" hint="click to copy" />
           <div className="grid grid-cols-5 gap-2 px-3 pb-3 sm:grid-cols-10">
             {palette.map((hex) => (
-              <button
+              <ActionButton
                 key={hex}
                 type="button"
                 onClick={() => copyColor(hex)}
@@ -468,7 +469,7 @@ function ToolWorkspace({ toolId }: { toolId?: string }) {
                 <span className="block px-1 py-1 font-mono text-[9px] text-fg-subtle group-hover:text-fg">
                   {hex}
                 </span>
-              </button>
+              </ActionButton>
             ))}
           </div>
         </Card>

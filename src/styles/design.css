@@ -1,0 +1,402 @@
+/* Workspace navigation */
+.sidebar-frame {
+  --sidebar-surface: color-mix(in oklab, var(--canvas) 70%, var(--surface));
+  --sidebar-control-radius: 8px;
+  --sidebar-row-height: 32px;
+  --sidebar-tray: light-dark(
+    color-mix(in oklab, var(--canvas), black 6%),
+    color-mix(in oklab, var(--canvas), black 18%)
+  );
+  --sidebar-face: light-dark(
+    color-mix(in oklab, var(--surface-2), white 15%),
+    color-mix(in oklab, var(--surface-2), white 5%)
+  );
+  --sidebar-mold: light-dark(
+    color-mix(in oklab, var(--surface-2), black 4%),
+    color-mix(in oklab, var(--surface-2), black 8%)
+  );
+  --sidebar-contact-shadow: light-dark(rgb(59 45 29 / 0.15), rgb(0 0 0 / 0.44));
+  --sidebar-rim: light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.10));
+  --sidebar-reflection: light-dark(rgb(255 255 255 / 0.31), rgb(255 255 255 / 0.065));
+  --sidebar-pressed:
+    var(--material-grain),
+    linear-gradient(155deg, var(--sidebar-mold), var(--surface-3));
+  --sidebar-pressed-shadow:
+    inset 0 1px 3px var(--sidebar-contact-shadow),
+    inset 0 -1px var(--sidebar-rim);
+  background: var(--sidebar-surface);
+}
+
+.sidebar-frame a {
+  text-decoration: none;
+}
+
+.sidebar-nav-link,
+.sidebar-project-link {
+  min-block-size: var(--sidebar-row-height);
+  border-radius: var(--sidebar-control-radius);
+}
+
+:is(.sidebar-nav-link, .sidebar-project-link)[aria-current='page'] {
+  background: var(--sidebar-pressed);
+  background-blend-mode: soft-light, normal;
+  color: var(--fg);
+  font-weight: 500;
+  box-shadow: var(--sidebar-pressed-shadow);
+}
+
+.sidebar-section-title {
+  color: var(--fg-subtle);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.sidebar-project-children {
+  margin-inline-start: 1rem;
+  padding-inline-start: 0.5rem;
+  border-inline-start: 1px solid var(--line);
+}
+
+/* Calendar */
+.calendar-surface,
+.calendar-toolbar {
+  background: color-mix(in oklab, var(--surface) 88%, var(--canvas));
+}
+
+.calendar-mode {
+  background: var(--canvas);
+}
+
+.calendar-mode-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: var(--theme-radius-control);
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+
+.calendar-mode-option:hover,
+.calendar-mode-option[aria-pressed='true'] {
+  color: var(--fg);
+  background: var(--surface-2);
+}
+
+.calendar-board {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-width: 44rem;
+  background: var(--line);
+  gap: 1px;
+}
+
+.calendar-board-detailed {
+  min-width: 64rem;
+}
+
+.calendar-weekday {
+  padding: 0.6rem 0.75rem;
+  background: var(--surface);
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+.calendar-day {
+  min-width: 0;
+  min-height: 6.4rem;
+  padding: 0.4rem;
+  background: var(--surface);
+}
+
+.calendar-board-detailed .calendar-day {
+  min-height: 27rem;
+  padding: 0.6rem;
+}
+
+.calendar-day-selected {
+  background: color-mix(in oklab, var(--surface) 90%, var(--accent-soft));
+}
+
+.calendar-day-adjacent {
+  background: color-mix(in oklab, var(--surface) 55%, var(--canvas));
+}
+
+.calendar-day-adjacent .calendar-day-number {
+  color: var(--fg-subtle);
+}
+
+.calendar-day-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 1.6rem;
+  min-height: 1.6rem;
+  padding-inline: 0.375rem;
+  border-radius: var(--theme-radius-control);
+  color: var(--fg-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.calendar-day-number:hover {
+  background: var(--surface-3);
+  color: var(--fg);
+}
+
+.calendar-day-number-selected {
+  background: var(--surface-3);
+  color: var(--fg);
+}
+
+.calendar-day-number[aria-current='date'] {
+  background: var(--accent-strong);
+  color: var(--accent-fg);
+}
+
+.calendar-day-items {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+}
+
+.calendar-board-detailed .calendar-day-items {
+  gap: 0.65rem;
+  margin-top: 0.65rem;
+}
+
+.calendar-event {
+  --event-accent: var(--calendar-color, var(--accent));
+  display: block;
+  padding: 0.3rem 0.45rem;
+  border-inline-start: 2px solid var(--event-accent);
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--event-accent) 13%, var(--surface-2));
+  color: var(--fg);
+  font-size: 11px;
+}
+
+.calendar-event:hover {
+  background: color-mix(in oklab, var(--event-accent) 22%, var(--surface-2));
+}
+
+.calendar-event-detail {
+  padding: 0.8rem 0.7rem;
+  border-radius: var(--theme-radius-control);
+  font-size: 13px;
+  box-shadow: var(--shadow-sm);
+}
+
+.calendar-status {
+  color: var(--fg);
+  background: color-mix(in oklab, var(--event-accent) 18%, var(--surface-3));
+}
+
+/* Appearance */
+.appearance-preview {
+  background: var(--canvas);
+  color: var(--fg);
+}
+
+.appearance-swatch {
+  background: var(--canvas);
+  border-color: var(--line);
+  color: var(--accent);
+}
+
+.appearance-swatch [data-swatch-dot] {
+  background: var(--accent);
+}
+
+.appearance-preview-cover {
+  background:
+    radial-gradient(ellipse at 32% 8%, color-mix(in oklab, var(--accent) 17%, transparent), transparent 55%),
+    linear-gradient(155deg, var(--surface-2), var(--surface));
+}
+
+/* Project milestones */
+.milestone-summary {
+  background:
+    radial-gradient(ellipse at 12% 0%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 72%),
+    var(--surface);
+}
+
+.milestone-rail {
+  margin-inline-start: 0.45rem;
+  padding-inline-start: 0.95rem;
+  border-inline-start: 1px solid var(--line-strong);
+}
+
+.milestone-rail-item {
+  position: relative;
+}
+
+.milestone-rail-item::before {
+  position: absolute;
+  inset-block-start: 1.3rem;
+  inset-inline-start: -1.25rem;
+  width: 0.57rem;
+  height: 0.57rem;
+  border: 2px solid var(--canvas);
+  border-radius: 50%;
+  background: var(--line-strong);
+  content: '';
+}
+
+.milestone-rail-item[data-checkpoint='next']::before {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.milestone-rail-item[data-checkpoint='complete']::before {
+  background: var(--ok);
+}
+
+.milestone-card-next {
+  border-color: color-mix(in oklab, var(--accent) 30%, var(--line));
+  background: linear-gradient(150deg, color-mix(in oklab, var(--accent-soft) 48%, var(--surface)), var(--surface) 60%);
+}
+
+.milestone-status {
+  background: var(--surface-3);
+  color: var(--fg-muted);
+}
+
+.milestone-card-next .milestone-status {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.milestone-status.milestone-status-done {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.milestone-status.milestone-status-overdue {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+/* Workspace surface */
+:root:has([data-axiom-title-bar]) {
+  --desktop-title-bar-height: 2rem;
+}
+
+.workspace-shell {
+  overflow: hidden;
+}
+
+.workspace-content {
+  background: color-mix(in oklab, var(--canvas) 52%, transparent);
+}
+
+@media (min-width: 1024px) {
+  .workspace-frame {
+    background: color-mix(in oklab, var(--surface) 42%, transparent);
+  }
+
+  .workspace-frame > .sidebar-frame {
+    padding-block: 2px;
+    background: transparent;
+  }
+
+  .workspace-content {
+    --workspace-corner: 12px;
+    margin-block: 8px;
+    margin-inline-end: 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--workspace-corner);
+  }
+
+  .workspace-content > header {
+    border-start-start-radius: calc(var(--workspace-corner) - 1px);
+    border-start-end-radius: calc(var(--workspace-corner) - 1px);
+  }
+
+  .workspace-content > main {
+    margin-inline: 2px;
+  }
+}
+
+/* Workspace tabs */
+.workspace-tabs {
+  --tab-inset: 3px;
+  --tray-edge: 1px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tab-inset);
+  padding: var(--tab-inset);
+  border: var(--tray-edge) solid var(--line);
+  border-radius: calc(var(--sidebar-control-radius) + var(--tab-inset) + var(--tray-edge));
+  background: var(--material-grain), linear-gradient(150deg, var(--sidebar-tray), var(--sidebar-mold));
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 0 1px 4px var(--sidebar-contact-shadow);
+}
+
+.workspace-tab {
+  display: flex;
+  min-block-size: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 4px;
+  border: 1px solid var(--sidebar-tray);
+  border-radius: var(--sidebar-control-radius);
+  background:
+    var(--material-grain),
+    radial-gradient(ellipse at 93% 116%, var(--sidebar-reflection), transparent 62%),
+    linear-gradient(142deg, var(--sidebar-mold), var(--sidebar-face) 73%);
+  background-blend-mode: soft-light, normal, normal;
+  color: var(--fg-muted);
+  box-shadow:
+    inset 0 1px var(--sidebar-rim),
+    0 1px 2px var(--sidebar-contact-shadow);
+  font-size: 11.5px;
+  font-weight: 500;
+  transition: color 150ms, box-shadow 150ms;
+}
+
+.workspace-tab:hover {
+  color: var(--fg);
+}
+
+.workspace-tab[data-checked] {
+  background: var(--sidebar-pressed);
+  background-blend-mode: soft-light, normal;
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: var(--sidebar-pressed-shadow);
+}
+
+.workspace-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.workspace-tab[data-disabled] {
+  opacity: 0.55;
+}
+
+@media (min-width: 1024px) {
+  .workspace-tabs-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspace-tabs-collapsed .workspace-tab span {
+    display: none;
+  }
+}
+
+.team-sign-in {
+  border-radius: 19px;
+}
+
+.command-search-row:has(input:focus-visible) {
+  border-bottom-color: var(--accent);
+}
+
+.command-search-row input:focus-visible {
+  outline: none;
+}

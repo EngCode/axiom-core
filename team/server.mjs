@@ -68,7 +68,7 @@ function web(request, response, pathname) {
     response.writeHead(302, { Location: '/team' })
     return response.end()
   }
-  const teamRoute = /^\/team(?:\/(?:tasks|notes|documents)|\/projects\/[\w-]+)?\/?$/.test(pathname)
+  const teamRoute = /^\/team(?:\/(?:tasks|calendar|notes|documents)|\/projects\/[\w-]+)?\/?$/.test(pathname)
   const file = resolve(dist, teamRoute ? 'index.html' : '.' + decodeURIComponent(pathname))
   if (!file.startsWith(dist + sep) || !existsSync(file) || !statSync(file).isFile() ||
       !realpathSync(file).startsWith(realpathSync(dist) + sep)) {

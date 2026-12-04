@@ -159,8 +159,8 @@ export function RootsDialog({
             <Field label="Kind">
               <Select
                 value={kind}
-                onChange={(event) => {
-                  setKind(event.target.value as ScanRootKind)
+                onValueChange={(selectedValue) => {
+                  setKind(selectedValue as ScanRootKind)
                   setCategoryId('')
                 }}
                 className="h-8 text-[11.5px]"
@@ -175,7 +175,7 @@ export function RootsDialog({
             <Field label="Default category">
               <Select
                 value={categoryId}
-                onChange={(event) => setCategoryId(event.target.value)}
+                onValueChange={(selectedValue) => setCategoryId(selectedValue)}
                 className="h-8 text-[11.5px]"
                 disabled={applicable.length === 0}
               >

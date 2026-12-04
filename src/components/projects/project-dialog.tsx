@@ -13,6 +13,7 @@ import { ProjectFields } from '@/components/projects/project-fields'
 import { useApp } from '@/lib/store'
 import type { Project, ProjectColor, ProjectInput } from '@/lib/types'
 import { cn, projectKeyFromName } from '@/lib/utils'
+import { ActionButton } from '@/components/sdk-controls'
 
 //=====> Project Dialog <=====//
 
@@ -88,7 +89,7 @@ export function ProjectDialog({
               <Field label="Colour">
                 <div className="flex h-9 items-center gap-2">
                   {PROJECT_COLOR_ORDER.map((option) => (
-                    <button
+                    <ActionButton
                       key={option}
                       type="button"
                       aria-label={PROJECT_COLORS[option].label}

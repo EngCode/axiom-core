@@ -39,7 +39,9 @@ export function createMilestoneHandler(database, { membershipFor, projectFor, re
     }
     const link = database.prepare('INSERT INTO team_milestone_tasks (milestone_id, task_id) VALUES (?, ?)')
     for (const taskId of new Set(taskIds)) link.run(target, taskId)
-    activity.record(workspace, { projectId: project, subject: title, changes: [current ? 'Milestone updated' : 'Milestone created'] }, account)
+    const change = !current ? 'Milestone created' : current.status === status ? 'Milestone updated'
+      : status === 'done' ? 'Milestone completed' : 'Milestone reopened'
+    activity.record(workspace, { projectId: project, subject: title, changes: [change] }, account)
     return present(get.get(project, target))
   }
 

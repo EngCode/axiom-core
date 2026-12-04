@@ -24,6 +24,7 @@ export interface IssueDialogConfig {
   status?: Status
   workflowStatusId?: string
   projectId?: string | null
+  dueDate?: string
 }
 
 interface IssueDialogState {
@@ -32,13 +33,15 @@ interface IssueDialogState {
   status?: Status
   workflowStatusId?: string
   projectId?: string | null
+  dueDate?: string
 }
 
 //=====> Provider & Shortcuts <=====//
 
 interface UIContextValue {
-  paletteOpen: boolean
-  openPalette: () => void
+  paletteQuery: string | null
+  openPalette: (query?: string) => void
+  setPaletteQuery: (query: string) => void
   closePalette: () => void
   issueDialog: IssueDialogState
   openIssueDialog: (config?: IssueDialogConfig) => void
@@ -49,16 +52,20 @@ const UIContext = createContext<UIContextValue | null>(null)
 
 const CLOSED_DIALOG: IssueDialogState = { open: false, issueId: null }
 
+export const PALETTE_SHORTCUT = typeof navigator !== 'undefined' && /Macintosh|iPad|iPhone/.test(navigator.userAgent)
+  ? '⌘K'
+  : 'Ctrl K'
+
 //=====> UI Hook <=====//
 
 export function UIProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const teamMode = pathname === '/team' || pathname.startsWith('/team/')
-  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [paletteQuery, setPaletteQuery] = useState<string | null>(null)
   const [issueDialog, setIssueDialog] = useState<IssueDialogState>(CLOSED_DIALOG)
 
-  const openPalette = useCallback(() => setPaletteOpen(true), [])
-  const closePalette = useCallback(() => setPaletteOpen(false), [])
+  const openPalette = useCallback((query = '') => setPaletteQuery(query), [])
+  const closePalette = useCallback(() => setPaletteQuery(null), [])
 
   const openIssueDialog = useCallback((config?: IssueDialogConfig) => {
     setIssueDialog({
@@ -67,6 +74,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
       status: config?.status,
       workflowStatusId: config?.workflowStatusId,
       projectId: config?.projectId,
+      dueDate: config?.dueDate,
     })
   }, [])
 
@@ -74,7 +82,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (teamMode) {
-      setPaletteOpen(false)
+      setPaletteQuery(null)
       setIssueDialog(CLOSED_DIALOG)
       return
     }
@@ -82,7 +90,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
       const modifier = event.metaKey || event.ctrlKey
       if (modifier && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        setPaletteOpen((open) => !open)
+        setPaletteQuery((query) => query === null ? '' : null)
         return
       }
       if (modifier && event.key.toLowerCase() === 'j') {
@@ -107,15 +115,16 @@ export function UIProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<UIContextValue>(
     () => ({
-      paletteOpen,
+      paletteQuery,
       openPalette,
+      setPaletteQuery,
       closePalette,
       issueDialog,
       openIssueDialog,
       closeIssueDialog,
     }),
     [
-      paletteOpen,
+      paletteQuery,
       openPalette,
       closePalette,
       issueDialog,

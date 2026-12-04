@@ -9,6 +9,7 @@ import { StatusIcon } from '@/components/issues/issue-bits'
 import { RichContent, plainText } from '@/lib/rich-text'
 import type { Status } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { ActionButton } from '@/components/sdk-controls'
 
 //=====> Triage Records and Layout <=====//
 
@@ -165,7 +166,7 @@ export function TaskTriage({ tasks, showAssignee = false, emptyMessage = 'No tas
   const metadata = cn('hidden', activeDepth !== 'inspect' && 'md:block')
 
   return (
-    <div className={cn(!renderList && 'rounded-card border border-line bg-surface')}>
+    <div className={cn(!renderList && 'material-panel rounded-card border border-line bg-surface/90')}>
       {renderList && <p className="px-3 py-2 text-xs text-fg-muted">Select an issue to view its details.</p>}
       <div className={cn('grid lg:motion-safe:transition-[grid-template-columns] lg:motion-safe:duration-200 motion-reduce:transition-none',
         activeDepth === 'inspect' ? 'lg:grid-cols-[minmax(0,1fr)_52%]' :
@@ -182,7 +183,7 @@ export function TaskTriage({ tasks, showAssignee = false, emptyMessage = 'No tas
               const current = selected?.id === task.id
               const date = new Date(task.updatedAt)
               return (
-                <button key={task.id} type="button" {...rowProps(task.id)}
+                <ActionButton key={task.id} type="button" {...rowProps(task.id)}
                   className={cn(columns, 'w-full px-3 py-2 text-start text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
                     current ? 'bg-accent-soft text-fg' : 'hover:bg-surface-2')}>
                   <span className="truncate font-mono text-fg-subtle">{task.key}</span>
@@ -192,7 +193,7 @@ export function TaskTriage({ tasks, showAssignee = false, emptyMessage = 'No tas
                   <time className={cn(metadata, 'text-fg-muted tabular-nums')} dateTime={task.updatedAt}>
                     {Number.isNaN(date.getTime()) ? '—' : updatedFormat.format(date)}
                   </time>
-                </button>
+                </ActionButton>
               )
             })}
             {!tasks.length && <p className="px-4 py-6 text-sm text-fg-muted">{emptyMessage}</p>}
@@ -209,7 +210,7 @@ export function TaskTriage({ tasks, showAssignee = false, emptyMessage = 'No tas
           className={cn('min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
             !renderList && 'overflow-hidden',
             activeDepth !== 'list' && (renderList
-              ? 'mt-3 rounded-card border border-line bg-surface lg:sticky lg:top-4 lg:ms-3 lg:mt-0 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto'
+              ? 'mt-3 material-panel rounded-card border border-line bg-surface/90 lg:sticky lg:top-4 lg:ms-3 lg:mt-0 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto'
               : 'border-t border-line lg:border-s lg:border-t-0'))}>
           {selected && activeDepth !== 'list' && <div className="space-y-3 p-4">
             <div className="flex flex-wrap gap-2">

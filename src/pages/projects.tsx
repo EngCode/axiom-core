@@ -30,6 +30,7 @@ import { usePointerSort, type PointerSortHandleProps } from '@/lib/use-pointer-s
 import type { Project } from '@/lib/types'
 import { useUI } from '@/lib/ui'
 import { cn, formatDate } from '@/lib/utils'
+import { ActionButton } from '@/components/sdk-controls'
 
 export default function ProjectsPage() {
   const { state, updateProject, reorderProjects } = useApp()
@@ -244,7 +245,7 @@ function PersonalProjectCard({
           >
             <GripVertical className="size-3.5" />
           </span>
-          <button
+          <ActionButton
             type="button"
             aria-label="Project actions"
             title="Project actions"
@@ -256,7 +257,7 @@ function PersonalProjectCard({
             className="grid size-7 shrink-0 place-items-center rounded-control text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
           >
             <MoreHorizontal className="size-3.5" />
-          </button>
+          </ActionButton>
         </>}
         actions={<>
           <Button variant="secondary" size="sm" onClick={onNewTask}>

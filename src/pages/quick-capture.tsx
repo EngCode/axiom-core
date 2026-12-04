@@ -5,6 +5,9 @@ import { CornerDownLeft } from 'lucide-react'
 import { AppProvider, useApp } from '@/lib/store'
 import { isTauri } from '@/lib/tauri'
 import { localISODate } from '@/lib/utils'
+import { Select } from '@/components/ui'
+
+import { TextControl } from '@/components/sdk-controls'
 
 async function closeCaptureWindow() {
   if (!isTauri()) return
@@ -84,7 +87,7 @@ function QuickCapture() {
   }
 
   return (
-    <div className="flex h-full flex-col justify-center gap-2 border border-line bg-surface px-3 py-3">
+    <div className="material-panel flex h-full flex-col justify-center gap-2 border border-line bg-surface/90 px-3 py-3">
       <form
         onSubmit={handleSubmit}
         className="flex items-center gap-2.5 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 transition-colors focus-within:border-accent/50"
@@ -92,7 +95,7 @@ function QuickCapture() {
         <span className="grid size-6 shrink-0 place-items-center rounded-md bg-accent/15 text-accent">
           <CornerDownLeft className="size-3.5" />
         </span>
-        <input
+        <TextControl
           ref={inputRef}
           autoFocus
           value={title}
@@ -101,9 +104,9 @@ function QuickCapture() {
           aria-label="Capture a task"
           className="h-6 min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-subtle"
         />
-        <select
+        <Select
           value={projectId}
-          onChange={(event) => setProjectId(event.target.value)}
+          onValueChange={(selectedValue) => setProjectId(selectedValue)}
           aria-label="Project"
           className="h-6 max-w-[128px] shrink-0 rounded border border-line bg-surface px-1.5 text-[10.5px] text-fg-muted outline-none focus:border-accent/50"
         >
@@ -115,7 +118,7 @@ function QuickCapture() {
                 {project.name}
               </option>
             ))}
-        </select>
+        </Select>
         <kbd className="inline-flex h-5 min-w-[22px] items-center justify-center rounded border border-line bg-surface px-1 font-mono text-[10px] text-fg-subtle">
           ↵
         </kbd>

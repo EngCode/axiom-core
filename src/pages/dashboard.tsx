@@ -35,6 +35,7 @@ import {
   pluralize,
   truncate,
 } from '@/lib/utils'
+import { TextControl } from '@/components/sdk-controls'
 
 export default function DashboardPage() {
   const { state, addIssue } = useApp()
@@ -109,7 +110,7 @@ export default function DashboardPage() {
 
   return (
     <div className="animate-fade-in space-y-4">
-      <section className="relative overflow-hidden rounded-2xl border border-line bg-surface">
+      <section className="material-panel relative overflow-hidden rounded-2xl border border-line bg-surface/90">
         <div className="grid-wash pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
         <div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
           <div className="min-w-0">
@@ -136,7 +137,7 @@ export default function DashboardPage() {
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {statCards.map((card) => (
-          <div key={card.label} className="rounded-xl border border-line bg-surface p-4">
+          <div key={card.label} className="material-panel rounded-xl border border-line bg-surface/90 p-4">
             <div className="flex items-start justify-between gap-2">
               <span className="text-[11.5px] font-medium text-fg-muted">{card.label}</span>
               <span className={cn('grid size-6 place-items-center rounded-md bg-surface-2', card.tone)}>
@@ -172,7 +173,7 @@ export default function DashboardPage() {
               className="flex items-center gap-2 rounded-lg border border-line bg-surface-2/60 px-2.5 py-1.5 transition-colors focus-within:border-accent/40"
             >
               <Plus className="size-3.5 shrink-0 text-fg-subtle" />
-              <input
+              <TextControl
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder="Add a task for today…"

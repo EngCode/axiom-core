@@ -9,6 +9,7 @@ import { deleteCategory, reorderCategories, saveCategory } from '@/lib/library/l
 import type { LibraryCategoryCount, LibraryOverview } from '@/lib/library/library-types'
 import { cn } from '@/lib/utils'
 import { errorMessage } from '@/lib/library/library-display'
+import { Checkbox } from '@/components/sdk-controls'
 
 //=====> Categories Dialog <=====//
 
@@ -182,10 +183,9 @@ export function CategoriesDialog({
                           key={kind.key}
                           className="flex items-center gap-1.5 text-[11px] text-fg-muted"
                         >
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={editingKinds.includes(kind.key)}
-                            onChange={() => toggle(editingKinds, setEditingKinds, kind.key)}
+                            onCheckedChange={() => toggle(editingKinds, setEditingKinds, kind.key)}
                             className="size-3.5 accent-[var(--accent)]"
                           />
                           {kind.name}
@@ -298,10 +298,9 @@ export function CategoriesDialog({
                 key={kind.key}
                 className="flex items-center gap-1.5 text-[11px] text-fg-muted"
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={appliesTo.includes(kind.key)}
-                  onChange={() => toggle(appliesTo, setAppliesTo, kind.key)}
+                  onCheckedChange={() => toggle(appliesTo, setAppliesTo, kind.key)}
                   className="size-3.5 accent-[var(--accent)]"
                 />
                 {kind.name}

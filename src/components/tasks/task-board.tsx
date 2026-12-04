@@ -16,6 +16,7 @@ import { TASK_BOARD_SORTS, type TaskBoardSort } from '@/lib/derive'
 import type { WorkflowStatus } from '@/lib/types'
 import { usePointerSort } from '@/lib/use-pointer-sort'
 import { cn } from '@/lib/utils'
+import { ActionButton } from '@/components/sdk-controls'
 
 type BoardTask = { id: string; title: string; key?: string }
 
@@ -29,8 +30,8 @@ export function TaskBoardSortPicker({ value, onChange, available }: {
   const choices = available ? TASK_BOARD_SORTS.filter(option => available.includes(option.value)) : TASK_BOARD_SORTS
   return (
     <Select className="h-8 w-32 text-[12.5px]" aria-label="Sort board cards" value={value}
-      onChange={(event) => {
-        const sort = choices.find(option => option.value === event.target.value)
+      onValueChange={(selectedValue) => {
+        const sort = choices.find(option => option.value === selectedValue)
         if (sort) onChange(sort.value)
       }}>
       {choices.map((sort) => <option key={sort.value} value={sort.value}>{sort.label}</option>)}
@@ -103,14 +104,14 @@ export function TaskBoard<Task extends BoardTask>({
                           <GripVertical className="size-4" />
                         </IconButton>}
                         {onOpen ? (
-                          <button type="button" className="min-w-0 flex-1 rounded-control text-start text-[12px] leading-4 focus-visible:outline-2 focus-visible:outline-accent"
-                            onClick={() => onOpen(task)}>{heading}</button>
+                          <ActionButton type="button" className="min-w-0 flex-1 rounded-control text-start text-[12px] leading-4 focus-visible:outline-2 focus-visible:outline-accent"
+                            onClick={() => onOpen(task)}>{heading}</ActionButton>
                         ) : <p className="min-w-0 flex-1 text-[12px] leading-4">{heading}</p>}
                       </div>
                       {metadata?.(task)}
                       {onMove && !onStatusReorder && <Select className={cn('h-7 w-full text-[11px]', metadata && 'mt-2')}
-                        aria-label={`Move ${identifier} to status`} value={status.id} onChange={(event) => {
-                          const destination = statuses.find((option) => option.id === event.target.value)
+                        aria-label={`Move ${identifier} to status`} value={status.id} onValueChange={(selectedValue) => {
+                          const destination = statuses.find((option) => option.id === selectedValue)
                           if (destination && destination.id !== status.id) onMove(task, destination)
                         }}>
                         {statuses.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}

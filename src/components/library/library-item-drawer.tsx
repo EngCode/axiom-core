@@ -11,6 +11,7 @@ import type { LibraryCategoryCount, LibraryItemDetail, LibraryOverview } from '@
 import { cn } from '@/lib/utils'
 import { PosterArt } from './library-tile'
 import { STATUS_OPTIONS, errorMessage, formatBytes } from '@/lib/library/library-display'
+import { Textarea } from '@/components/sdk-controls'
 
 //=====> Item Drawer <=====//
 
@@ -267,7 +268,7 @@ export function ItemDrawer({
                 <Field label="Status">
                   <Select
                     value={draftStatus}
-                    onChange={(event) => setDraftStatus(event.target.value)}
+                    onValueChange={(selectedValue) => setDraftStatus(selectedValue)}
                     className="h-8 text-[11.5px]"
                   >
                     {STATUS_OPTIONS.map((option) => (
@@ -299,7 +300,7 @@ export function ItemDrawer({
                 <Field label="Category">
                   <Select
                     value={draftCategory}
-                    onChange={(event) => setDraftCategory(event.target.value)}
+                    onValueChange={(selectedValue) => setDraftCategory(selectedValue)}
                     className="h-8 text-[11.5px]"
                   >
                     <option value="">Uncategorised</option>
@@ -312,7 +313,7 @@ export function ItemDrawer({
                 </Field>
               </div>
               <Field label="Notes" className="mt-3">
-                <textarea
+                <Textarea
                   value={draftNotes}
                   onChange={(event) => setDraftNotes(event.target.value)}
                   rows={3}

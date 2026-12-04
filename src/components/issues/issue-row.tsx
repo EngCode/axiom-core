@@ -21,6 +21,7 @@ import { useUI } from '@/lib/ui'
 import { cn } from '@/lib/utils'
 
 import { DueChip, PriorityIcon, ProjectChip } from './issue-bits'
+import { ActionButton } from '@/components/sdk-controls'
 
 //=====> Issue Row <=====//
 
@@ -204,7 +205,7 @@ export function IssueRow({
           )
         ) : null}
 
-        <button
+        <ActionButton
           type="button"
           aria-label="Issue actions"
           title="Issue actions"
@@ -216,7 +217,7 @@ export function IssueRow({
           className="grid size-5 shrink-0 place-items-center rounded text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
         >
           <MoreHorizontal className="size-3.5" />
-        </button>
+        </ActionButton>
       </TaskRow>
 
       {menu ? (

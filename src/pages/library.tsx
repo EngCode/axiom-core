@@ -279,8 +279,8 @@ export default function LibraryPage() {
               </div>
               <Select
                 value={sort}
-                onChange={(event) => {
-                  setSort(event.target.value as LibrarySort)
+                onValueChange={(selectedValue) => {
+                  setSort(selectedValue as LibrarySort)
                   setPage(1)
                 }}
                 aria-label="Sort library"
@@ -293,8 +293,8 @@ export default function LibraryPage() {
               </Select>
               <Select
                 value={status}
-                onChange={(event) => {
-                  setStatus(event.target.value)
+                onValueChange={(selectedValue) => {
+                  setStatus(selectedValue)
                   setPage(1)
                 }}
                 aria-label="Filter by status"

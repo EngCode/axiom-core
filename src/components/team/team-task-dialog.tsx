@@ -117,14 +117,14 @@ export function TeamTaskDialog({
         additionalFields={<>
           <Field label="Assignee">
             <Select aria-label="Task assignee" value={taskDraft.assigneeId ?? ''}
-              onChange={(event) => setTaskDraft({ ...taskDraft, assigneeId: event.target.value || null })}>
+              onValueChange={(selectedValue) => setTaskDraft({ ...taskDraft, assigneeId: selectedValue || null })}>
               <option value="">Unassigned</option>
               {people.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
             </Select>
           </Field>
           <Field label="Parent task">
             <Select aria-label="Parent task" value={taskDraft.parentId ?? ''}
-              onChange={(event) => setTaskDraft({ ...taskDraft, parentId: event.target.value || null })}>
+              onValueChange={(selectedValue) => setTaskDraft({ ...taskDraft, parentId: selectedValue || null })}>
               <option value="">No parent</option>
               {parents.map((task) => <option key={task.id} value={task.id}>{task.key} · {task.title}</option>)}
             </Select>

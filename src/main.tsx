@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 
 import App from './App'
+import { WindowTitleBar } from './components/window-title-bar'
 import { isTauri } from './lib/tauri'
 import { QuickCaptureApp } from './pages/quick-capture'
 import './index.css'
@@ -25,7 +26,18 @@ function isCaptureWindow(): boolean {
 
 const container = document.getElementById('root')
 if (!container) throw new Error('Root element #root was not found')
+const capture = isCaptureWindow()
+const windowsMain = !capture && isTauri() && /Windows/i.test(navigator.userAgent)
+  ? getCurrentWindow()
+  : null
 
 createRoot(container).render(
-  <StrictMode>{isCaptureWindow() ? <QuickCaptureApp /> : <App />}</StrictMode>,
+  <StrictMode>
+    {capture ? <QuickCaptureApp /> : windowsMain ? (
+      <div className="flex h-full min-h-0 flex-col">
+        <WindowTitleBar appWindow={windowsMain} />
+        <div className="min-h-0 flex-1"><App /></div>
+      </div>
+    ) : <App />}
+  </StrictMode>,
 )

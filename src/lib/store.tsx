@@ -45,6 +45,9 @@ import { localISODate, projectKeyFromName, uid } from './utils'
 
 //=====> Context & Provider <=====//
 
+type MilestoneInput = Pick<Milestone, 'projectId' | 'title'> &
+  Partial<Pick<Milestone, 'description' | 'dueDate' | 'status' | 'issueIds'>>
+
 interface AppContextValue {
   state: AppState
   addIssue: (input: IssueInput, workflowStatusId?: string) => string
@@ -80,11 +83,7 @@ interface AppContextValue {
   updateFolder: (id: string, patch: Partial<FolderRecord>) => void
   deleteFolder: (id: string) => void
   setNoteFolder: (noteId: string, folderId: string | null) => void
-  addMilestone: (input: {
-    projectId: string
-    title: string
-    dueDate?: string | null
-  }) => string
+  addMilestone: (input: MilestoneInput) => string
   updateMilestone: (id: string, patch: Partial<Milestone>) => void
   deleteMilestone: (id: string) => void
   toggleMilestone: (id: string) => void
@@ -374,7 +373,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'noteFolder/set', noteId, folderId })
   }, [])
   const addMilestone = useCallback(
-    (input: { projectId: string; title: string; dueDate?: string | null }) => {
+    (input: MilestoneInput) => {
       const id = uid()
       dispatch({
         type: 'milestone/add',
@@ -382,10 +381,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           id,
           projectId: input.projectId,
           title: input.title.trim() || 'Untitled milestone',
-          description: '',
+          description: input.description ?? '',
           dueDate: input.dueDate ?? null,
-          status: 'open',
-          issueIds: [],
+          status: input.status ?? 'open',
+          issueIds: input.issueIds ?? [],
           createdAt: new Date().toISOString(),
         },
       })

@@ -34,6 +34,7 @@ import { uid } from '@/lib/utils'
 import { useUI } from '@/lib/ui'
 
 import { Button, Input, Modal } from '@/components/ui'
+import { ActionButton } from '@/components/sdk-controls'
 
 export function IssueDialog() {
   const { state } = useApp()
@@ -57,6 +58,7 @@ export function IssueDialog() {
         defaultStatus={issueDialog.status ?? 'todo'}
         defaultWorkflowStatusId={issueDialog.workflowStatusId}
         defaultProjectId={issueDialog.projectId ?? null}
+        defaultDueDate={issueDialog.dueDate ?? null}
         onClose={closeIssueDialog}
       />
     </Modal>
@@ -145,21 +147,21 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
         <div className="mt-2 space-y-1">
           {subtasks.map((task) => (
             <div key={task.id} className="group flex items-center gap-2 text-[11.5px]">
-              <button
+              <ActionButton
                 type="button"
                 aria-label={task.status === 'done' ? 'Reopen subtask' : 'Complete subtask'}
                 onClick={() => toggleIssueDone(task.id)}
                 className="grid size-4 place-items-center rounded border border-line text-[9px] text-fg-subtle"
               >
                 {task.status === 'done' ? '✓' : ''}
-              </button>
-              <button
+              </ActionButton>
+              <ActionButton
                 type="button"
                 onClick={() => openIssueDialog({ issueId: task.id })}
                 className="min-w-0 flex-1 truncate text-start text-fg-muted hover:text-fg"
               >
                 {task.key} · {task.title}
-              </button>
+              </ActionButton>
               <ExternalLink className="size-3 text-fg-subtle" />
             </div>
           ))}
@@ -219,7 +221,7 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
                 key={file.id}
                 className="group flex items-center gap-2.5 rounded-control border border-line/70 bg-surface-2/40 p-1.5 text-[11px]"
               >
-                <button
+                <ActionButton
                   type="button"
                   onClick={() => void runAttachmentAction(() => openAttachment(file.path))}
                   aria-label={`Open ${file.name}`}
@@ -227,18 +229,18 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
                   className="shrink-0 rounded-control transition-opacity hover:opacity-80"
                 >
                   <AttachmentThumb name={file.name} path={file.path} />
-                </button>
-                <button
+                </ActionButton>
+                <ActionButton
                   type="button"
                   onClick={() => void runAttachmentAction(() => openAttachment(file.path))}
                   className="min-w-0 flex-1 truncate text-start text-fg-muted hover:text-fg"
                   title={file.name}
                 >
                   {file.name}
-                </button>
+                </ActionButton>
                 <span className="shrink-0 text-[10px] text-fg-subtle">{formatBytes(file.size)}</span>
                 <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-                  <button
+                  <ActionButton
                     type="button"
                     aria-label={`Open ${file.name} with another app`}
                     title="Open with…"
@@ -246,8 +248,8 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
                     className="grid size-6 place-items-center rounded text-fg-subtle transition-colors hover:bg-surface-3 hover:text-fg"
                   >
                     <AppWindow className="size-3" />
-                  </button>
-                  <button
+                  </ActionButton>
+                  <ActionButton
                     type="button"
                     aria-label={`Show ${file.name} in its folder`}
                     title="Show in folder"
@@ -255,8 +257,8 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
                     className="grid size-6 place-items-center rounded text-fg-subtle transition-colors hover:bg-surface-3 hover:text-fg"
                   >
                     <FolderOpen className="size-3" />
-                  </button>
-                  <button
+                  </ActionButton>
+                  <ActionButton
                     type="button"
                     aria-label={`Remove ${file.name}`}
                     title="Remove attachment"
@@ -264,7 +266,7 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
                     className="grid size-6 place-items-center rounded text-fg-subtle transition-colors hover:bg-danger/10 hover:text-danger"
                   >
                     <X className="size-3" />
-                  </button>
+                  </ActionButton>
                 </div>
               </div>
             ))
@@ -300,12 +302,14 @@ function IssueForm({
   defaultStatus,
   defaultWorkflowStatusId,
   defaultProjectId,
+  defaultDueDate,
   onClose,
 }: {
   issue?: Issue
   defaultStatus: Status
   defaultWorkflowStatusId?: string
   defaultProjectId: string | null
+  defaultDueDate: string | null
   onClose: () => void
 }) {
   const { state, addIssue, updateIssue, deleteIssue } = useApp()
@@ -322,7 +326,7 @@ function IssueForm({
     statusId: issue ? savedWorkflow?.id ?? issue.status : initialWorkflow?.id ?? defaultStatus,
     priority: issue?.priority ?? 'none',
     projectId: issue?.projectId ?? defaultProjectId ?? '',
-    dueDate: issue?.dueDate ?? null,
+    dueDate: issue ? issue.dueDate : defaultDueDate,
   })
 
   function handleSubmit() {

@@ -2,168 +2,64 @@
  * ===> 01 - Personal Project Milestones
  */
 
-import { CheckCircle2, Circle, Flag, Plus, Trash2, X } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
-import { MilestoneCard } from './milestone-card'
-import { Button, Card, EmptyState, IconButton, Input } from '@/components/ui'
+import { useState } from 'react'
+import { ActivityTimeline } from '@/components/activity/activity-timeline'
 import { useApp } from '@/lib/store'
+import { useUI } from '@/lib/ui'
+import { MilestoneEditor, type MilestoneDraft } from './milestone-editor'
+import { MilestoneRoadmap } from './milestone-roadmap'
 
 //=====> Personal Project Milestones <=====//
 
 export function ProjectMilestones({ projectId }: { projectId: string }) {
-  //===> Read & Mutate <===//
   const { state, addMilestone, updateMilestone, deleteMilestone, toggleMilestone } = useApp()
-  const [title, setTitle] = useState('')
-  const [dueDate, setDueDate] = useState('')
-
+  const { openIssueDialog } = useUI()
+  const [draft, setDraft] = useState<MilestoneDraft | null>(null)
   const milestones = state.milestones.filter((milestone) => milestone.projectId === projectId)
   const issues = state.issues.filter((issue) => issue.projectId === projectId)
+  const entries = state.history.filter((entry) => entry.projectIds.includes(projectId)).slice(0, 5)
 
-  //===> Create <===//
-  function createMilestone(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!title.trim()) return
-    addMilestone({ projectId, title, dueDate: dueDate || null })
-    setTitle('')
-    setDueDate('')
+  function editMilestone(id: string) {
+    const milestone = milestones.find((entry) => entry.id === id)
+    if (!milestone) return
+    const { title, description, dueDate, status, issueIds } = milestone
+    setDraft({ id, title, description, dueDate, status, taskIds: issueIds })
   }
 
-  //===> Delete <===//
-  function removeMilestone(id: string, name: string) {
-    if (!window.confirm(`Delete milestone “${name}”?`)) return
-    deleteMilestone(id)
+  function saveMilestone() {
+    if (!draft?.title.trim()) return
+    const fields = {
+      title: draft.title.trim(), description: draft.description?.trim() ?? '', dueDate: draft.dueDate,
+      status: draft.status, issueIds: draft.taskIds,
+    }
+    if (draft.id) updateMilestone(draft.id, fields)
+    else addMilestone({ ...fields, projectId })
+    setDraft(null)
   }
 
-  //===> Render Tab <===//
+  function removeMilestone() {
+    if (!draft?.id || !window.confirm(`Delete milestone “${draft.title}”?`)) return
+    deleteMilestone(draft.id)
+    setDraft(null)
+  }
+
   return (
-    <div className="space-y-3">
-      <Card>
-        <form onSubmit={createMilestone} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-end">
-          <div className="flex-1">
-            <label className="text-[10px] font-medium tracking-[0.12em] text-fg-subtle uppercase">
-              New milestone
-            </label>
-            <Input
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="e.g. Documents and milestones"
-              className="mt-1"
-            />
-          </div>
-          <div className="sm:w-40">
-            <label className="text-[10px] font-medium tracking-[0.12em] text-fg-subtle uppercase">
-              Due
-            </label>
-            <Input
-              type="date"
-              value={dueDate}
-              onChange={(event) => setDueDate(event.target.value)}
-              className="mt-1"
-            />
-          </div>
-          <Button type="submit" variant="primary" size="sm" disabled={!title.trim()}>
-            <Plus className="size-3.5" />
-            Add
-          </Button>
-        </form>
-      </Card>
-
-      {milestones.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={<Flag className="size-4" />}
-            title="No milestones yet"
-            description="A milestone is a checkpoint with a due date and a rollup of linked issues."
-          />
-        </Card>
-      ) : (
-        milestones.map((milestone) => {
-          const linked = issues.filter((issue) => milestone.issueIds.includes(issue.id))
-          const done = linked.filter((issue) => issue.status === 'done').length
-          const unlinked = issues.filter((issue) => !milestone.issueIds.includes(issue.id))
-
-          return (
-            <MilestoneCard key={milestone.id} completed={done} total={linked.length}
-              statusControl={
-                <button type="button"
-                  aria-label={milestone.status === 'done' ? 'Reopen milestone' : 'Complete milestone'}
-                  onClick={() => toggleMilestone(milestone.id)}
-                  className="mt-0.5 grid size-5 shrink-0 place-items-center rounded transition-colors hover:bg-surface-3"
-                >
-                  {milestone.status === 'done' ? (
-                    <CheckCircle2 className="size-[15px] text-accent" />
-                  ) : <Circle className="size-[15px] text-fg-subtle" />}
-                </button>
-              }
-              title={
-                <input value={milestone.title}
-                  onChange={(event) => updateMilestone(milestone.id, { title: event.target.value })}
-                  aria-label="Milestone title"
-                  className={`w-full bg-transparent outline-none ${milestone.status === 'done' ? 'text-fg-subtle line-through decoration-fg-subtle/40' : 'text-fg'}`}
-                />
-              }
-              actions={<IconButton label="Delete milestone" className="text-danger hover:bg-danger/10"
-                onClick={() => removeMilestone(milestone.id, milestone.title)}>
-                <Trash2 className="size-3.5" />
-              </IconButton>}
-              details={<label className="inline-flex items-center gap-1.5">
-                Due
-                <input type="date" value={milestone.dueDate ?? ''}
-                  onChange={(event) => updateMilestone(milestone.id, { dueDate: event.target.value || null })}
-                  className="h-6 rounded border border-line bg-surface-2 px-1 text-[10.5px] text-fg-muted outline-none"
-                />
-              </label>}
-            >
-              {milestone.description && <p className="text-[11px] leading-5 text-fg-muted">{milestone.description}</p>}
-              {linked.length > 0 ? (
-                <div className="flex flex-wrap gap-1">
-                  {linked.map((issue) => (
-                    <span
-                      key={issue.id}
-                      className="inline-flex items-center gap-1 rounded border border-line bg-surface-2 px-1.5 py-0.5 text-[10px] text-fg-muted"
-                    >
-                      <span className="font-mono text-[9.5px] text-fg-subtle">{issue.key}</span>
-                      <button
-                        type="button"
-                        aria-label={`Unlink ${issue.key}`}
-                        onClick={() =>
-                          updateMilestone(milestone.id, {
-                            issueIds: milestone.issueIds.filter((id) => id !== issue.id),
-                          })
-                        }
-                        className="text-fg-subtle transition-colors hover:text-danger"
-                      >
-                        <X className="size-2.5" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-
-              {unlinked.length > 0 ? (
-                <select
-                  value=""
-                  onChange={(event) => {
-                    if (!event.target.value) return
-                    updateMilestone(milestone.id, {
-                      issueIds: [...milestone.issueIds, event.target.value],
-                    })
-                  }}
-                  aria-label="Link issue to milestone"
-                  className="h-7 max-w-[240px] rounded-control border border-line bg-surface-2 px-1.5 text-[10.5px] text-fg-muted outline-none"
-                >
-                  <option value="">Link an issue…</option>
-                  {unlinked.map((issue) => (
-                    <option key={issue.id} value={issue.id}>
-                      {issue.key} · {issue.title}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-            </MilestoneCard>
-          )
-        })
+    <>
+      <MilestoneRoadmap
+        milestones={milestones.map((milestone) => ({
+          ...milestone, tasks: issues.filter(({ id }) => milestone.issueIds.includes(id)),
+        }))}
+        activity={<ActivityTimeline entries={entries} showSubject />}
+        activityPath="?tab=history"
+        onCreate={() => setDraft({ title: '', description: '', dueDate: null, status: 'open', taskIds: [] })}
+        onEdit={editMilestone}
+        onToggle={toggleMilestone}
+        onOpenTask={(issueId) => openIssueDialog({ issueId })}
+      />
+      {draft && (
+        <MilestoneEditor draft={draft} tasks={issues} onChange={setDraft} onClose={() => setDraft(null)}
+          onSave={saveMilestone} onDelete={draft.id ? removeMilestone : undefined} />
       )}
-    </div>
+    </>
   )
 }

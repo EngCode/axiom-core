@@ -9,6 +9,7 @@ import { contrastRatio, contrastRating, normalizeHex, readableOn } from '@/lib/t
 import { PresetPanel } from './preset-panel'
 import { listPresets, removePreset, savePreset } from '@/lib/tools/tool-presets'
 import { cn } from '@/lib/utils'
+import { TextControl } from '@/components/sdk-controls'
 
 //=====> Contrast Tool <=====//
 
@@ -29,7 +30,7 @@ function ColorField({
     <label className="block text-[10px] font-medium tracking-[0.12em] text-fg-subtle uppercase">
       {label}
       <div className="mt-1 flex items-center gap-2">
-        <input
+        <TextControl
           type="color"
           value={value}
           aria-label={`${label} colour picker`}

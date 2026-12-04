@@ -7,7 +7,7 @@ sessions, roles, projects, tasks, notes and documents live in a separate SQLite 
 
 Use Node 24. Build the app with `pnpm build`, then start the service with `pnpm team:pilot`.
 Open [Team sign-in](http://127.0.0.1:47616/team) in separate browsers or browser profiles.
-In the separate Axiom desktop QA build, select **Team** in the workspace switch and enter `http://127.0.0.1:47616`.
+In the separate Axiom desktop QA build, select the **Team** workspace tab to open the sign-in popup over Personal. Enter `http://127.0.0.1:47616` for the local pilot. After sign-in, the **Personal** and **Team** tabs restore the last view in each workspace.
 
 On first start the server saves randomly generated test login details in
 `.axiom-data/team-pilot/credentials.json`. Use the Admin, Member, and Viewer accounts.

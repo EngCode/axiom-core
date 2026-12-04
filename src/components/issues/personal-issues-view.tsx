@@ -30,6 +30,7 @@ import { useApp } from '@/lib/store'
 import type { Priority, Status, WorkflowStatus } from '@/lib/types'
 import { useUI } from '@/lib/ui'
 import { cn, pluralize, uid } from '@/lib/utils'
+import { ToggleButton } from '@/components/sdk-controls'
 
 type PriorityFilter = Priority | 'all'
 export function PersonalIssuesView({ projectId }: { projectId?: string }) {
@@ -121,7 +122,7 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
     <section aria-label={projectId ? 'Project issues' : 'Workspace issues'} className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <Select className="h-8 w-28 text-[12.5px]" aria-label="Task view" value={view}
-          onChange={(event) => setView(event.target.value)}>
+          onValueChange={(selectedValue) => setView(selectedValue)}>
           <option value="list">List</option>
           <option value="board">Board</option>
           <option value="activity">Activity</option>
@@ -193,8 +194,8 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
                 <SlidersHorizontal className="size-3.5 shrink-0 text-fg-subtle" />
                 {!projectId && <Select
                   value="all"
-                  onChange={(event) => {
-                    if (event.target.value !== 'all') navigate(projectIssuesPath(event.target.value, searchParams))
+                  onValueChange={(selectedValue) => {
+                    if (selectedValue !== 'all') navigate(projectIssuesPath(selectedValue, searchParams))
                   }}
                   aria-label="Filter by project"
                   className="h-8 w-[140px] text-[12px]"
@@ -208,7 +209,7 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
                 </Select>}
                 <Select
                   value={priorityFilter}
-                  onChange={(event) => setPriorityFilter(event.target.value as PriorityFilter)}
+                  onValueChange={(selectedValue) => setPriorityFilter(selectedValue as PriorityFilter)}
                   aria-label="Filter by priority"
                   className="h-8 w-[130px] text-[12px]"
                 >
@@ -301,10 +302,9 @@ function FilterPill({
   children: ReactNode
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
+    <ToggleButton
+      onPressedChange={onClick}
+      pressed={active}
       disabled={disabled}
       className={cn(
         'inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] font-medium transition-colors',
@@ -314,7 +314,7 @@ function FilterPill({
       )}
     >
       {children}
-    </button>
+    </ToggleButton>
   )
 }
 

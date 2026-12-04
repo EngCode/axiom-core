@@ -12,6 +12,7 @@ import { Markdown } from '@/components/markdown'
 import { Card, Input, PageHeader } from '@/components/ui'
 import { DOCS, DOC_SECTIONS, getDoc } from '@/lib/docs'
 import { cn } from '@/lib/utils'
+import { ActionButton } from '@/components/sdk-controls'
 
 export default function DocsPage() {
   const [params, setParams] = useSearchParams()
@@ -76,7 +77,7 @@ export default function DocsPage() {
                     {group.entries.map((entry) => {
                       const active = entry.slug === doc.slug
                       return (
-                        <button
+                        <ActionButton
                           key={entry.slug}
                           type="button"
                           onClick={() => setParams({ doc: entry.slug })}
@@ -89,7 +90,7 @@ export default function DocsPage() {
                           )}
                         >
                           {entry.title}
-                        </button>
+                        </ActionButton>
                       )
                     })}
                   </div>
