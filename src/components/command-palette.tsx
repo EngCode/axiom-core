@@ -251,7 +251,7 @@ export function CommandPalette() {
       <DialogContent
         aria-label="Command palette"
         initialFocus="[data-slot='command-input']"
-        className="animate-pop-in fixed inset-auto top-[12vh] left-1/2 z-[60] m-0 block h-fit w-[calc(100%-2rem)] max-w-[560px] -translate-x-1/2 overflow-hidden rounded-xl border border-line bg-surface p-0 text-fg shadow-[0_32px_90px_-24px_rgba(0,0,0,0.6)]"
+        className="material-dialog animate-pop-in fixed inset-auto top-[12vh] left-1/2 z-[60] m-0 block h-fit w-[calc(100%-2rem)] max-w-[560px] -translate-x-1/2 overflow-hidden rounded-xl border border-line bg-surface p-0 text-fg shadow-[0_32px_90px_-24px_rgba(0,0,0,0.6)]"
       >
         <Command
           data-axiom-control=""

@@ -44,7 +44,7 @@ export function ContextMenu({ x, y, items, onClose }: {
         sideOffset={0}
         collisionPadding={8}
         aria-label="Actions"
-        className="menu-pop z-[70] w-56 max-w-[calc(100vw-1rem)] rounded-card border border-line bg-surface p-1 shadow-2xl"
+        className="material-dialog menu-pop z-[70] w-56 max-w-[calc(100vw-1rem)] rounded-card border border-line bg-surface p-1 shadow-2xl"
       >
         {items.map((item) => {
           const Icon = item.icon

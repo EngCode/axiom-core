@@ -4,6 +4,7 @@
 @import './styles/themes/classic.css';
 @import './styles/themes/presets.css';
 @import './styles/design.css';
+@import './styles/material.css';
 
 /* Only scan the app source — prose in docs/ should not generate utilities. */
 @source './';

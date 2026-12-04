@@ -44,7 +44,7 @@ export function Topbar({ onOpenMobileNav, team }: { onOpenMobileNav: () => void;
   const title = team?.title ?? project?.name ?? tool?.name ?? PAGE_TITLES[location.pathname] ?? 'Not found'
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface/80 px-3 backdrop-blur-md sm:px-4">
+    <header className="workspace-topbar sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface/80 px-3 backdrop-blur-md sm:px-4">
       <IconButton label="Open navigation" className="lg:hidden" onClick={onOpenMobileNav}>
         <Menu className="size-4" />
       </IconButton>

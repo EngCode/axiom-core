@@ -9,15 +9,15 @@
 
 [data-theme='graphite'] {
   color-scheme: dark;
-  --canvas: #111116;
-  --surface: #191920;
-  --surface-2: #22232c;
-  --surface-3: #2b2c38;
+  --canvas: #121119;
+  --surface: #1a1924;
+  --surface-2: #232331;
+  --surface-3: #303043;
   --line: #323340;
   --line-strong: #484a5d;
   --fg: #f2f1f7;
   --fg-muted: #b0afc1;
-  --fg-subtle: #8f91a5;
+  --fg-subtle: #9b9db2;
   --accent: #b4a9ff;
   --accent-strong: #6147c1;
   --accent-soft: #30244f;
@@ -46,10 +46,10 @@
 }
 
 [data-theme='paper'] {
-  --canvas: #f4f0e9;
-  --surface: #fffcf5;
-  --surface-2: #eee8de;
-  --surface-3: #e6ddcf;
+  --canvas: #f1ece4;
+  --surface: #fdfaf4;
+  --surface-2: #f1e9dd;
+  --surface-3: #e9decf;
   --line: #d8cfc0;
   --line-strong: #b9aa96;
   --fg: #28221c;
@@ -62,10 +62,10 @@
 }
 
 [data-theme='mist'] {
-  --canvas: #edf1f6;
-  --surface: #fbfcff;
-  --surface-2: #e5ebf4;
-  --surface-3: #dbe4f0;
+  --canvas: #eaf0f6;
+  --surface: #f9fbff;
+  --surface-2: #e6edf6;
+  --surface-3: #dce7f3;
   --line: #ccd6e4;
   --line-strong: #a6b7cc;
   --fg: #202b3b;

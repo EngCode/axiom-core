@@ -19,13 +19,15 @@ export function AppShell({ team, children }: { team?: TeamNavigation; children?:
   const location = useLocation()
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const wide = location.pathname.endsWith('/calendar') || location.pathname === '/appearance'
+  const [, firstArea, teamArea] = location.pathname.split('/')
+  const area = firstArea === 'team' ? teamArea || 'projects' : firstArea || 'dashboard'
 
   useEffect(() => {
     setMobileNavOpen(false)
   }, [location.pathname, location.search])
 
   return (
-    <div className="workspace-shell relative flex h-full min-h-0">
+    <div data-area={area} className="workspace-shell relative flex h-full min-h-0">
       <AppBackground scope="window" />
       <div className="workspace-frame relative z-10 flex min-h-0 min-w-0 flex-1">
         <Sidebar team={team} mobileOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />

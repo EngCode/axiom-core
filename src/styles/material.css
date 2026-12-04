@@ -1,0 +1,131 @@
+/* Surface materials */
+:root {
+  --material-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='grain' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' seed='12' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='.2'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Cpath filter='url(%23grain)' d='M0 0h120v120H0z'/%3E%3C/svg%3E");
+  --material-highlight: light-dark(rgb(255 255 255 / 0.64), rgb(255 255 255 / 0.075));
+  --material-shadow: light-dark(rgb(36 27 20 / 0.10), rgb(0 0 0 / 0.28));
+  --material-cool: light-dark(#5477a5, #567cba);
+  --material-warm: light-dark(#a16f38, #b57c52);
+  --material-green: light-dark(#477965, #55968a);
+  --material-violet: light-dark(#765e9f, #8a6ab5);
+}
+
+.workspace-shell {
+  --area-tint: var(--accent);
+  --area-light: 82% 0%;
+  background-image: var(--material-grain), linear-gradient(145deg, var(--surface), var(--canvas) 65%);
+  background-blend-mode: soft-light, normal;
+}
+
+.workspace-shell[data-area='issues'],
+.workspace-shell[data-area='tasks'] {
+  --area-tint: var(--material-cool);
+  --area-light: 14% 0%;
+}
+
+.workspace-shell[data-area='projects'] {
+  --area-tint: var(--material-violet);
+  --area-light: 8% 12%;
+}
+
+.workspace-shell[data-area='calendar'] {
+  --area-tint: var(--material-cool);
+  --area-light: 64% 0%;
+}
+
+.workspace-shell[data-area='notes'],
+.workspace-shell[data-area='docs'] {
+  --area-tint: var(--material-warm);
+  --area-light: 20% 0%;
+}
+
+.workspace-shell[data-area='documents'],
+.workspace-shell[data-area='library'] {
+  --area-tint: var(--material-green);
+  --area-light: 72% 0%;
+}
+
+.workspace-shell[data-area='tools'] {
+  --area-tint: var(--material-cool);
+  --area-light: 90% 12%;
+}
+
+.workspace-shell[data-area='appearance'],
+.workspace-shell[data-area='user'] {
+  --area-tint: var(--material-violet);
+  --area-light: 92% 5%;
+}
+
+.workspace-content {
+  background-image:
+    var(--material-grain),
+    radial-gradient(ellipse at var(--area-light), color-mix(in oklab, var(--area-tint) 18%, transparent), transparent 68%),
+    linear-gradient(160deg, color-mix(in oklab, var(--surface-2) 48%, transparent), transparent 75%);
+  background-blend-mode: soft-light, normal, normal;
+}
+
+.workspace-frame > .sidebar-frame {
+  background-image:
+    var(--material-grain),
+    linear-gradient(165deg, color-mix(in oklab, var(--surface-2) 72%, transparent), transparent 58%);
+  background-blend-mode: soft-light, normal;
+}
+
+@media (min-width: 1024px) {
+  .workspace-frame > .sidebar-frame {
+    background-color: color-mix(in oklab, var(--sidebar-surface) 85%, transparent);
+  }
+}
+
+.workspace-topbar,
+[data-axiom-title-bar] {
+  background-image:
+    var(--material-grain),
+    linear-gradient(to bottom, color-mix(in oklab, var(--surface-2) 55%, transparent), transparent);
+  background-blend-mode: soft-light, normal;
+}
+
+/* Shared panels and controls */
+.material-panel,
+.material-dialog,
+.calendar-surface {
+  background-image:
+    var(--material-grain),
+    linear-gradient(150deg, color-mix(in oklab, var(--surface-2) 72%, transparent), transparent 72%);
+  background-blend-mode: soft-light, normal;
+}
+
+@layer components {
+  .material-panel {
+    box-shadow: inset 0 1px var(--material-highlight), 0 2px 6px var(--material-shadow);
+  }
+
+  .material-field {
+    box-shadow: inset 0 -1px var(--material-highlight);
+  }
+}
+
+.material-control,
+.material-field {
+  background-image: var(--material-grain), linear-gradient(to bottom, var(--material-highlight), transparent 68%);
+  background-blend-mode: soft-light, normal;
+}
+
+.material-field {
+  background-image: var(--material-grain), linear-gradient(to bottom, var(--material-shadow), transparent 60%);
+}
+
+@media (forced-colors: active) {
+  .workspace-shell,
+  .workspace-content,
+  .workspace-frame > .sidebar-frame,
+  .workspace-topbar,
+  [data-axiom-title-bar],
+  .material-panel,
+  .material-dialog,
+  .calendar-surface,
+  .material-control,
+  .material-field {
+    background-image: none;
+    box-shadow: none;
+  }
+}

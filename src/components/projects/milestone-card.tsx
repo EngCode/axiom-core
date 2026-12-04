@@ -32,7 +32,7 @@ export function MilestoneCard({ milestone, next, onEdit, onToggle, onOpenTask }:
   const overdue = !done && milestone.dueDate && daysFromToday(milestone.dueDate) < 0
 
   return (
-    <article className={cn('milestone-card rounded-card border border-line bg-surface p-4 sm:p-5', next && 'milestone-card-next')}>
+    <article className={cn('material-panel milestone-card rounded-card border border-line bg-surface p-4 sm:p-5', next && 'milestone-card-next')}>
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-[11px] text-fg-muted">

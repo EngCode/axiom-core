@@ -87,7 +87,7 @@ function QuickCapture() {
   }
 
   return (
-    <div className="flex h-full flex-col justify-center gap-2 border border-line bg-surface px-3 py-3">
+    <div className="material-panel flex h-full flex-col justify-center gap-2 border border-line bg-surface px-3 py-3">
       <form
         onSubmit={handleSubmit}
         className="flex items-center gap-2.5 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 transition-colors focus-within:border-accent/50"

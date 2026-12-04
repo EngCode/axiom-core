@@ -69,7 +69,7 @@ export function LibraryCategories({
   )
 
   return (
-    <div className="overflow-hidden rounded-card border border-line bg-surface">
+    <div className="material-panel overflow-hidden rounded-card border border-line bg-surface">
       <div className="flex items-center gap-1.5 border-b border-line px-3 py-2">
         <Library className="size-3.5 text-fg-subtle" />
         <span className="text-[10px] font-medium tracking-[0.14em] text-fg-subtle uppercase">
