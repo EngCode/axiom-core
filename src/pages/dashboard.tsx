@@ -44,7 +44,7 @@ export default function DashboardPage() {
   const activeProjects = state.projects.filter((project) => project.status === 'active')
     .map((project) => ({ project, progress: projectProgress(project.id, issues) }))
   const projectNames = new Map(state.projects.map(({ id, name }) => [id, name]))
-  const recentNotes = sortNotes(state.notes).slice(0, 3)
+  const recentNotes = sortNotes(state.notes).slice(0, 4)
   const upcoming = issues.filter(isUpcoming).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 4)
   const statusCounts = STATUS_ORDER.map((status) => ({ status, count: issues.filter((issue) => issue.status === status).length }))
   const donePercent = stats.total === 0 ? 0 : Math.round((stats.done / stats.total) * 100)
@@ -99,14 +99,14 @@ export default function DashboardPage() {
         <DeadlineWidget items={upcoming} projectNames={projectNames} openIssue={openIssue} />
       </div>
 
-      <div className="grid gap-4 min-[1180px]:grid-cols-3">
+      <div className="dashboard-progress-row grid gap-4">
         <CompletionWidget series={series} donePercent={donePercent} buckets={statusCounts} />
         <Card aria-label="Project progress" className="min-w-0">
           <CardHeader title="Project progress" icon={<WidgetIcon icon={Layers} />} action={<WidgetLink to="/projects">Projects</WidgetLink>} />
           {activeProjects.length === 0 ? (
             <p className="px-4 pb-4 text-[12px] text-fg-muted">No active projects yet.</p>
           ) : (
-            <ul className="grid gap-2 px-3 pb-3 sm:grid-cols-2 min-[1180px]:grid-cols-1">
+            <ul className="grid gap-2 px-3 pb-3 sm:grid-cols-2">
               {activeProjects.map(({ project, progress }) => {
                 return (
                   <li key={project.id} className="min-w-0">
@@ -125,31 +125,29 @@ export default function DashboardPage() {
             </ul>
           )}
         </Card>
-        <Card aria-label="Recent notes" className="min-w-0">
-          <CardHeader title="Recent notes" icon={<WidgetIcon icon={NotebookPen} />} action={<WidgetLink to="/notes">All notes</WidgetLink>} />
-          {recentNotes.length > 0 ? (
-            <div className="grid gap-2 px-3 pb-3 sm:grid-cols-3 min-[1180px]:grid-cols-1">
-              {recentNotes.map((note) => (
-                <Link key={note.id} to={`/notes?note=${encodeURIComponent(note.id)}`} className="dashboard-inset dashboard-widget-link flex min-w-0 flex-col rounded-control border border-line p-3">
-                  <div className="flex items-center gap-1.5">
-                    {note.pinned && <Pin aria-hidden="true" className="size-3 shrink-0 text-accent" />}
-                    <p className="truncate text-[12px] font-medium text-fg">{note.title || 'Untitled note'}</p>
-                  </div>
-                  <p className="mt-1.5 line-clamp-3 text-[11px] leading-5 text-fg-muted">{truncate(note.content, 110) || 'Empty note'}</p>
-                  <time dateTime={note.updatedAt} className="mt-auto pt-2 text-[10px] text-fg-subtle">{formatRelative(note.updatedAt)}</time>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              icon={<NotebookPen aria-hidden="true" className="size-4" />}
-              title="No notes yet"
-              description="Keep ideas and project context close to the work."
-              action={<Button size="sm" onClick={() => navigate('/notes?new=1')}>Write a note</Button>}
-            />
-          )}
-        </Card>
       </div>
+      <section aria-label="Recent notes" className="min-w-0">
+        <CardHeader title="Recent notes" icon={<WidgetIcon icon={NotebookPen} />} action={<WidgetLink to="/notes">All notes</WidgetLink>} />
+        {recentNotes.length > 0 ? (
+          <div className="dashboard-notes-grid grid gap-3 sm:grid-cols-2">
+            {recentNotes.map((note) => (
+              <Link key={note.id} to={`/notes?note=${encodeURIComponent(note.id)}`} className="dashboard-note dashboard-widget-link flex min-w-0 flex-col rounded-card border p-4">
+                <span className="dashboard-note-icon" aria-hidden="true">{note.pinned ? <Pin /> : <NotebookPen />}</span>
+                <time dateTime={note.updatedAt} className="pe-8 text-[11px] font-medium">{formatRelative(note.updatedAt)}</time>
+                <h3 className="mt-2 line-clamp-2 pe-5 text-base leading-tight font-semibold">{note.title || 'Untitled note'}</h3>
+                <p className="mt-auto line-clamp-2 pt-3 text-xs leading-relaxed">{truncate(note.content, 110) || 'Empty note'}</p>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            icon={<NotebookPen aria-hidden="true" className="size-4" />}
+            title="No notes yet"
+            description="Keep ideas and project context close to the work."
+            action={<Button size="sm" onClick={() => navigate('/notes?new=1')}>Write a note</Button>}
+          />
+        )}
+      </section>
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card aria-label="Focus queue" className="min-w-0">

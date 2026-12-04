@@ -38,29 +38,30 @@ export function DashboardBrief({ title, date, stats, actions }: {
   actions: ReactNode
 }) {
   return (
-    <Card className="dashboard-brief grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 p-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:gap-6">
+    <Card className="dashboard-brief grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 p-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-4">
+      <GreetingCompanion />
       <div className="min-w-0">
         <div className="flex items-center gap-2 text-xs font-medium text-fg-muted">
           <CalendarDays aria-hidden="true" className="size-4 text-accent" />
           <time dateTime={date}>{formatDate(date, 'long')}</time>
         </div>
-        <h1 className="mt-2 font-display text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-semibold tracking-[-0.04em] text-fg">{title}</h1>
+        <h1 className="mt-1 font-display text-[clamp(1.1rem,2vw,1.55rem)] leading-tight font-semibold tracking-tight text-fg">{title}</h1>
         <p className="mt-1 text-[12px] leading-5 text-fg-muted">
           {stats.open > 0 ? `${pluralize(stats.open, 'task')} open across your workspace.` : 'Your task list is clear.'}
         </p>
       </div>
-      <GreetingCompanion />
       <div className="col-span-2 flex flex-wrap gap-2 lg:col-span-1">{actions}</div>
     </Card>
   )
 }
 
-function MetricChart({ values, label, bars }: { values: number[]; label: string; bars?: boolean }) {
+function MetricChart({ values, label }: { values: number[]; label: string }) {
   const gradient = useId()
   const max = Math.max(1, ...values)
-  const points = values.map((value, index) => ({
-    x: 3 + index * 94 / Math.max(1, values.length - 1),
-    y: 40 - value / max * 34,
+  const samples = values.length === 1 ? [values[0], values[0]] : values
+  const points = samples.map((value, index) => ({
+    x: index * 100 / Math.max(1, samples.length - 1),
+    y: 40 - value / max * 30,
   }))
   const line = points.map(({ x, y }, index) => {
     const prior = points[index - 1]
@@ -69,21 +70,17 @@ function MetricChart({ values, label, bars }: { values: number[]; label: string;
     return `C${middle},${prior.y} ${middle},${y} ${x},${y}`
   }).join(' ')
   return (
-    <svg viewBox="0 0 100 44" className="dashboard-metric-chart h-10 w-full" role="img" aria-label={`${label}: ${values.join(', ') || 'no data'}`}>
+    <svg viewBox="0 0 100 46" preserveAspectRatio="none" className="dashboard-metric-chart size-full" role="img" aria-label={`${label}: ${values.join(', ') || 'no data'}`}>
       <defs>
         <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="currentColor" stopOpacity=".32" />
-          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+          <stop offset="0" stopColor="currentColor" stopOpacity=".3" />
+          <stop offset="1" stopColor="currentColor" stopOpacity=".025" />
         </linearGradient>
       </defs>
-      {bars ? values.map((value, index) => {
-        const width = 100 / Math.max(1, values.length)
-        const height = value / max * 31
-        return <rect key={index} className="dashboard-metric-bar" x={index * width + 1} y={40 - height} width={Math.max(1, width - 3)} height={height} rx="2" fill="currentColor" />
-      }) : points.length > 0 && (
+      {points.length > 0 && (
         <>
-          <path className="dashboard-metric-area" d={`${line} L${points.at(-1)?.x},43 L3,43 Z`} fill={`url(#${gradient})`} />
-          <path className="dashboard-metric-line" d={line} pathLength="1" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+          <path className="dashboard-metric-area" d={`${line} L100,46 L0,46 Z`} fill={`url(#${gradient})`} />
+          <path className="dashboard-metric-line" d={line} pathLength="1" fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
         </>
       )}
     </svg>
@@ -105,14 +102,13 @@ export function DashboardMetric({ label, value, caption, icon, to, kind, series,
       className="dashboard-metric material-panel grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-2.5 rounded-card border border-line bg-surface/90 p-3.5">
       <DashboardMotionIcon icon={icon} kind={kind} />
       <span className="min-w-0">
-        <span className="flex items-center justify-between gap-1.5 text-[11px] font-medium text-fg-muted">
-          {label} <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0 text-fg-subtle" />
-        </span>
+        <span className="text-[11px] font-medium text-fg-muted">{label}</span>
         <span className="mt-1 block text-[25px] leading-none font-semibold tracking-tight text-fg tabular-nums">{value}</span>
         <span className="mt-1.5 block text-[10px] leading-4 text-fg-muted">{caption}</span>
       </span>
+      <ArrowUpRight aria-hidden="true" className="dashboard-metric-arrow size-3.5 text-fg-subtle" />
       <span className="dashboard-metric-trend">
-        <MetricChart values={series} label={chartLabel} bars={kind === 'projects'} />
+        <MetricChart values={series} label={chartLabel} />
       </span>
     </Link>
   )

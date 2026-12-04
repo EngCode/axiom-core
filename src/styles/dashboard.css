@@ -26,13 +26,19 @@
 
 .dashboard-metric {
   --metric-color: var(--accent);
-  grid-template-columns: auto minmax(0, 1fr) minmax(2.6rem, .65fr);
-  align-items: start;
+  position: relative;
+  isolation: isolate;
 }
 
 @media (min-width: 1180px) {
-  .dashboard-metrics {
+  .dashboard-metrics, .dashboard-notes-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 920px) {
+  .dashboard-progress-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -50,8 +56,24 @@
 }
 
 .dashboard-metric-trend {
-  align-self: end;
+  position: absolute;
+  inset: 20% 0 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
   color: var(--metric-color);
+  mask-image: linear-gradient(to right, transparent 30%, rgb(0 0 0 / .35) 58%, black 94%);
+  pointer-events: none;
+}
+
+.dashboard-metric-trend:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+.dashboard-metric-arrow {
+  position: absolute;
+  inset-block-start: .85rem;
+  inset-inline-end: .85rem;
 }
 
 .dashboard-metric-line {
@@ -63,7 +85,6 @@
   animation: dashboard-fill 800ms 120ms ease-out both;
 }
 
-.dashboard-metric-bar,
 .dashboard-chart-fill {
   transform-box: fill-box;
   transform-origin: bottom center;
@@ -111,6 +132,17 @@
   color: var(--accent);
 }
 
+.dashboard-schedule-grid thead [data-today] time::before {
+  display: inline-block;
+  inline-size: .3rem;
+  block-size: .3rem;
+  margin-inline-end: .32rem;
+  border-radius: 50%;
+  vertical-align: .13em;
+  background: currentColor;
+  content: '';
+}
+
 .dashboard-schedule-name {
   position: sticky;
   inset-inline-start: 0;
@@ -137,7 +169,7 @@
 .dashboard-companion-wrap {
   position: relative;
   display: grid;
-  inline-size: 6rem;
+  inline-size: clamp(4.1rem, 8vw, 6rem);
   place-items: center;
 }
 
@@ -152,11 +184,8 @@
 
 .dashboard-companion::before {
   position: absolute;
-  inset: .5rem .25rem;
-  display: block;
-  border: 1px solid color-mix(in oklab, var(--accent) 33%, transparent);
-  border-radius: 50%;
-  transform: rotate(-22deg) scaleY(.76);
+  inset: 0;
+  background: radial-gradient(ellipse, color-mix(in oklab, var(--accent) 26%, transparent), transparent 68%);
   content: '';
 }
 
@@ -167,9 +196,9 @@
   block-size: 2.9rem;
   place-items: center;
   border: 1px solid var(--line-strong);
-  border-radius: 42% 42% 38% 38%;
-  background: linear-gradient(145deg, var(--surface-3), var(--surface) 72%);
-  box-shadow: var(--control-raised), .32rem 0 var(--surface-2), -.32rem 0 var(--surface-2);
+  border-radius: 44% 44% 44% 44% / 51% 51% 46% 46%;
+  background: radial-gradient(ellipse at 35% 5%, #fff9, transparent 48%), linear-gradient(145deg, #d3dce7, #67758c 72%, #3c4558);
+  box-shadow: inset 0 -3px 6px #20243a60, 0 9px 17px -7px #11172cbb;
   animation: dashboard-companion-float 2.1s ease-in-out 2;
 }
 
@@ -189,7 +218,8 @@
   inline-size: .28rem;
   block-size: .28rem;
   border-radius: 50%;
-  background-color: var(--accent);
+  background-color: #fda78e;
+  box-shadow: 0 0 .6rem #ffa98fc9;
   content: '';
 }
 
@@ -201,8 +231,8 @@
   place-items: center;
   border: 1px solid var(--line);
   border-radius: .63rem;
-  background: var(--control-pressed-face);
-  box-shadow: var(--control-recess);
+  background: linear-gradient(145deg, #273149, #101523 72%);
+  box-shadow: inset 0 2px 5px #080c16;
 }
 
 .dashboard-companion-eyes {
@@ -213,11 +243,11 @@
 }
 
 .dashboard-companion-eyes i {
-  inline-size: .37rem;
+  inline-size: .39rem;
   block-size: .62rem;
   border-radius: 1rem;
-  background-color: var(--accent);
-  box-shadow: 0 0 .38rem color-mix(in oklab, var(--accent) 42%, transparent);
+  background-color: #b9f5ed;
+  box-shadow: 0 0 .4rem #74efd794;
 }
 
 .dashboard-companion-smile {
@@ -225,12 +255,75 @@
   inset-block-end: .34rem;
   inline-size: .42rem;
   block-size: .22rem;
-  border-block-end: 1px solid var(--fg-muted);
+  border-block-end: 1px solid #b9f5ed;
   border-radius: 0 0 100% 100%;
 }
 
 .dashboard-companion[data-waving] .dashboard-companion-body {
   animation: dashboard-companion-wave 440ms ease-out;
+}
+
+.dashboard-companion-thruster {
+  position: absolute;
+  inset-block-start: calc(100% + .07rem);
+  inline-size: 1.25rem;
+  block-size: .58rem;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at top, #b9f5ede0, #74efd740 45%, transparent 70%);
+}
+
+.dashboard-note {
+  --note-ink: light-dark(#17232b, #edf9ff);
+  --note-light: light-dark(#c7e9f1, #26495b);
+  --note-shade: light-dark(#91d4d4, #1e3a42);
+  --note-badge: light-dark(#275460, #386475);
+  position: relative;
+  min-block-size: 9.75rem;
+  color: var(--note-ink);
+  border-color: color-mix(in oklab, var(--note-badge) 48%, transparent);
+  background: var(--material-grain), linear-gradient(145deg, var(--note-light), var(--note-shade));
+  background-blend-mode: soft-light, normal;
+  box-shadow: var(--material-panel-shadow);
+}
+
+.dashboard-note:nth-child(2) {
+  --note-light: light-dark(#dddff7, #42435f);
+  --note-shade: light-dark(#becee9, #28344e);
+  --note-badge: light-dark(#4a5179, #5a5d85);
+}
+
+.dashboard-note:nth-child(3) {
+  --note-light: light-dark(#f3dded, #583a53);
+  --note-shade: light-dark(#edbccf, #42283c);
+  --note-badge: light-dark(#814963, #79516d);
+}
+
+.dashboard-note:nth-child(4) {
+  --note-light: light-dark(#f6e4bf, #59442d);
+  --note-shade: light-dark(#efcb89, #493529);
+  --note-badge: light-dark(#774d21, #795334);
+}
+
+.dashboard-note-icon {
+  position: absolute;
+  inset-block-start: .7rem;
+  inset-inline-end: .7rem;
+  display: grid;
+  inline-size: 2rem;
+  block-size: 2rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--note-badge);
+  color: #fff;
+}
+
+.dashboard-note-icon svg { inline-size: .9rem; block-size: .9rem; }
+
+@media (hover: hover) {
+  .dashboard-note:hover {
+    border-color: var(--note-ink);
+    box-shadow: 0 13px 30px -10px var(--material-shadow), 0 25px 44px -21px var(--material-shadow);
+  }
 }
 
 .dashboard-companion-reply {
@@ -296,7 +389,6 @@
 
   .dashboard-metric-line,
   .dashboard-metric-area,
-  .dashboard-metric-bar,
   .dashboard-chart-fill,
   .dashboard-companion-body,
   .dashboard-companion[data-waving] .dashboard-companion-body {
@@ -314,7 +406,7 @@
 }
 
 @media (forced-colors: active) {
-  .dashboard-brief {
+  .dashboard-brief, .dashboard-note {
     background-image: none;
   }
 

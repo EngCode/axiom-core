@@ -19,14 +19,17 @@ export function DashboardSchedule({ issues, today, statusLabel, openIssue }: {
   openIssue: (id: string) => void
 }) {
   const [date, setDate] = useState(today)
-  const days = calendarDates(date, 'detailed')
-  const daySet = new Set(days)
+  const week = calendarDates(date, 'detailed')
+  const daySet = new Set(week)
   const entries = issues.flatMap((issue) => {
     const dueDate = issue.dueDate
     return dueDate && validCalendarDate(dueDate) && daySet.has(dueDate) ? [{ issue, dueDate }] : []
   }).sort((a, b) => a.dueDate.localeCompare(b.dueDate))
   const visible = entries.slice(0, 5)
-  const range = `${formatDate(days[0])} – ${formatDate(days.at(-1) ?? date)}`
+  const firstDue = entries[0]?.dueDate
+  const firstDay = week.findIndex((day) => day === today || day === firstDue)
+  const days = week.slice(Math.max(0, firstDay))
+  const range = `${formatDate(week[0])} – ${formatDate(week.at(-1) ?? date)}`
 
   return (
     <Card aria-label="Weekly schedule" className="min-w-0">
@@ -42,17 +45,15 @@ export function DashboardSchedule({ issues, today, statusLabel, openIssue }: {
         <Button variant="ghost" size="sm" onClick={() => setDate(today)}>This week</Button>
       </div>
       <div className="dashboard-schedule-scroll slim-scroll mx-3 mb-3 overflow-x-auto rounded-control border border-line" role="region" aria-label="Task dates by weekday" tabIndex={0}>
-        <table className="dashboard-schedule-grid w-full min-w-[38rem] table-fixed text-[11px]">
+        <table className="dashboard-schedule-grid w-full table-fixed text-[11px]" style={{ minInlineSize: `${10.5 + days.length * 5.75}rem` }}>
           <thead>
             <tr>
               <th scope="col" className="dashboard-schedule-name text-start font-medium text-fg-muted">Task</th>
               {days.map((day) => (
                 <th key={day} scope="col" data-today={day === today || undefined} className="px-1 py-2 text-center font-medium text-fg-muted">
-                  <time dateTime={day} aria-current={day === today ? 'date' : undefined} className="inline-flex items-center gap-1">
-                    <span>{localDateFromISO(day).toLocaleDateString(undefined, { weekday: 'short' })}</span>
-                    <span>{localDateFromISO(day).getDate()}</span>
+                  <time dateTime={day} aria-current={day === today ? 'date' : undefined} className="whitespace-nowrap">
+                    {localDateFromISO(day).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })}
                   </time>
-                  {day === today && <span className="block text-[9px] text-accent">Today</span>}
                 </th>
               ))}
             </tr>
@@ -84,7 +85,7 @@ export function DashboardSchedule({ issues, today, statusLabel, openIssue }: {
               )
             })}
             {visible.length === 0 && (
-              <tr><td colSpan={8} className="px-3 py-6 text-center text-fg-muted">No tasks have due dates this week.</td></tr>
+              <tr><td colSpan={days.length + 1} className="px-3 py-6 text-center text-fg-muted">No tasks have due dates this week.</td></tr>
             )}
           </tbody>
         </table>

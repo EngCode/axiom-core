@@ -6,17 +6,17 @@ The Personal Dashboard brings together the work that needs attention and the wor
 | --- | --- |
 | Greeting | Local date, new issue and note actions, and a companion that follows the pointer and responds to a wave |
 | Workspace metrics | Open tasks, upcoming due dates, seven-day completions, and active projects, with locally rendered Lottie icons and charts |
-| Weekly schedule | Real task due dates in a seven-day grid. Change weeks with the arrows, or select a marker to open the task. |
+| Weekly schedule | Task due dates for the selected week, starting at the first due date or today, whichever comes first. Change weeks with the arrows, or select a marker to open the task. |
 | Focus queue | The six highest-priority open tasks, with a quick-add field that sets the due date to today |
 | Completion trend | Completions for the last seven calendar days, percentage of all tasks done, and current status totals |
 | Project progress | Active projects with task counts and progress bars using their project colors |
 | Upcoming | Up to four open tasks due in the next seven days, sorted by date. Select a task to open it. |
-| Recent notes | Up to three notes, sorted by pinned status and last edit |
+| Recent notes | Up to four gradient cards, sorted by pinned status and last edit |
 | Activity | Up to six recent issue, note, and project events |
 
-The schedule sits beside Upcoming on wide screens, above the completion, project, and notes widgets.
+The schedule sits beside Upcoming on wide screens. Completion and Project progress share the next row, followed by the Recent notes cards.
 The widgets stack on narrow screens, and the schedule can scroll horizontally inside its card.
-The sparklines use task creation dates, due dates, completion dates, and open counts by project.
+The metric cards use a matching full-width area chart that fades beneath text. The charts use task creation dates, due dates, completion dates, and open counts by project.
 The dashboard uses static icons and charts when reduced motion is enabled. The Focus queue
 uses the existing urgency ranking based on due date, priority, and in-progress status. Quick
 add creates a medium-priority To do task and clears the input. The lower widgets read the

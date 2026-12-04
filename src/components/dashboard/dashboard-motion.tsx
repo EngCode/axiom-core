@@ -145,6 +145,7 @@ export function GreetingCompanion() {
             <span className="dashboard-companion-eyes"><i /><i /></span>
             <span className="dashboard-companion-smile" />
           </span>
+          <span className="dashboard-companion-thruster" />
         </span>
       </ActionButton>
       <span role="status" className={waving ? 'dashboard-companion-reply' : 'sr-only'}>{waving ? 'Hello!' : ''}</span>
