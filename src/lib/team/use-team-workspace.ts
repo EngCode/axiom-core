@@ -1,69 +1,29 @@
 /**======> Reference By Comment <======
  * ===> 01 - Imports & Contracts
- * ===> 02 - Session Restoration
- * ===> 03 - Workspace Queries & Actions
+ * ===> 02 - Workspace Queries & Actions
  */
 
 //=====> Imports & Contracts <=====//
 
 import { useCallback, useEffect, useState } from 'react'
 
-import { callTeam, errorText, rememberSession, savedSession, serverOrigin, TeamError,
-  type Role, type Session, type Task, type TeamProject, type TeamData } from './team-api'
+import { callTeam, errorText, TeamError,
+  type Role, type Task, type TeamProject, type TeamData } from './team-api'
 
 import type { WorkflowStatus } from '@/lib/types'
+import { useTeamSession } from './team-session'
 
-type TeamIdentity = Pick<Session, 'account' | 'workspaces'>
-type Credentials = Pick<Session, 'origin' | 'token'>
 type WorkspaceView = { projectId: string; taskIndex: boolean; calendar?: boolean }
 export type TeamProjectDraft = Pick<TeamProject, 'name' | 'description' | 'targetDate'> & Partial<Pick<TeamProject, 'id' | 'revision'>>
 export type TeamTaskDraft = Pick<Task, 'title' | 'status' | 'assigneeId' | 'projectId' | 'description' | 'priority' | 'dueDate' | 'workflowStatusId' | 'checklist' | 'parentId'> & Partial<Pick<Task, 'id' | 'revision' | 'key'>> & { sourceProjectId?: string }
 
 const WORKSPACE_REFRESH_MS = 2500
 
-//=====> Session Restoration <=====//
-
-function useTeamSession() {
-  const [session, setSession] = useState<Session | null>(null)
-  const [restoring, setRestoring] = useState(() => Boolean(savedSession()))
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    const credentials = savedSession()
-    if (!credentials) return
-    const controller = new AbortController()
-
-    async function restore(credentials: Credentials) {
-      try {
-        const identity = await callTeam<TeamIdentity>(credentials.origin, '/me', {
-          token: credentials.token, signal: controller.signal,
-        })
-        if (!controller.signal.aborted) setSession({ ...credentials, ...identity })
-      } catch (error) {
-        if (controller.signal.aborted) return
-        if (error instanceof TeamError && error.status === 401) {
-          rememberSession(null)
-          setError('Your session expired. Sign in again.')
-        } else {
-          setError('Could not restore your session. Refresh to retry or sign in again.')
-        }
-      } finally {
-        if (!controller.signal.aborted) setRestoring(false)
-      }
-    }
-
-    void restore(credentials)
-    return () => controller.abort()
-  }, [])
-
-  return { session, setSession, restoring, error, setError }
-}
-
 //=====> Workspace Queries & Actions <=====//
 
 export function useTeamWorkspace({ projectId, taskIndex, calendar }: WorkspaceView) {
-  const { session, setSession, restoring, error, setError } = useTeamSession()
-  const [selectedId, setSelectedId] = useState('')
+  const { session, restoring, workspaceId: selectedId, setWorkspaceId, expireSession } = useTeamSession()
+  const [error, setError] = useState('')
   const [data, setData] = useState<TeamData | null>(null)
   const [accessLost, setAccessLost] = useState(false)
   const [refreshError, setRefreshError] = useState('')
@@ -97,9 +57,7 @@ export function useTeamWorkspace({ projectId, taskIndex, calendar }: WorkspaceVi
           setData(null)
           setAccessLost(true)
           if (error.status === 401) {
-            rememberSession(null)
-            setSession(null)
-            setError('Your session expired. Sign in again.')
+            expireSession(connection.token)
             return
           }
         }
@@ -112,7 +70,7 @@ export function useTeamWorkspace({ projectId, taskIndex, calendar }: WorkspaceVi
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [session, workspaceId, workspacePath, projectId, taskIndex, calendar, refresh, setSession, setError])
+  }, [session, workspaceId, workspacePath, projectId, taskIndex, calendar, refresh, expireSession])
 
   const clearError = useCallback(() => setError(''), [setError])
 
@@ -121,47 +79,7 @@ export function useTeamWorkspace({ projectId, taskIndex, calendar }: WorkspaceVi
     setError('')
     setRefreshError('')
     setAccessLost(false)
-    setSelectedId(id)
-  }
-
-  async function signIn(server: string, email: string, password: string) {
-    setPending(true)
-    setError('')
-    try {
-      const origin = serverOrigin(server)
-      const { token } = await callTeam<{ token: string }>(origin, '/sessions', {
-        method: 'POST', body: { email, password },
-      })
-      const identity = await callTeam<TeamIdentity>(origin, '/me', { token })
-      rememberSession({ origin, token })
-      selectWorkspace(identity.workspaces[0]?.id ?? '')
-      setSession({ origin, token, ...identity })
-      return true
-    } catch (error) {
-      setError(error instanceof TypeError ? 'Could not connect. Check the team server address and whether it is running.' : errorText(error))
-      return false
-    } finally {
-      setPending(false)
-    }
-  }
-
-  async function signOut() {
-    if (!session) return
-    setPending(true)
-    try {
-      await callTeam(session.origin, '/sessions/current', { token: session.token, method: 'DELETE' })
-      setError('')
-    } catch (error) {
-      setError(error instanceof TeamError && error.status === 401 ? '' : 'Signed out locally. The team server could not confirm revocation.')
-    } finally {
-      rememberSession(null)
-      setSession(null)
-      setSelectedId('')
-      setData(null)
-      setAccessLost(false)
-      setRefreshError('')
-      setPending(false)
-    }
+    setWorkspaceId(id)
   }
 
   async function write(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: object) {
@@ -210,7 +128,7 @@ export function useTeamWorkspace({ projectId, taskIndex, calendar }: WorkspaceVi
 
   return {
     session, restoring, workspace, data, pending, error, refreshError, accessLost,
-    selectWorkspace, signIn, signOut, saveTask,
+    selectWorkspace, saveTask,
     deleteTask, loadTask, clearError,
     saveWorkflow: ({ id, ...fields }: WorkflowStatus) => id
       ? write('PATCH', '/workflow/' + encodeURIComponent(id), fields)

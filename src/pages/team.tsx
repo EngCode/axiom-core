@@ -5,7 +5,7 @@
 
 //=====> Imports & Types <=====//
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, LogOut, Plus, Users } from 'lucide-react'
 
 import { ProjectStats } from '@/components/projects/project-overview-panels'
@@ -14,6 +14,7 @@ import { AppShell } from '@/components/app-shell'
 import { WorkspaceCalendar } from '@/components/calendar/workspace-calendar'
 import type { CalendarEntry } from '@/lib/calendar'
 import { TeamInvitations, TeamInviteClaim } from '@/components/team/team-invitations'
+import { TeamSignInDialog } from '@/components/team/team-sign-in-dialog'
 import { TeamMembersDialog } from '@/components/team/team-members-dialog'
 import { TeamProjectDialog } from '@/components/team/team-project-dialog'
 import { WorkflowStatusDialog } from '@/components/tasks/workflow-status-dialog'
@@ -26,7 +27,7 @@ import { TaskTriage } from '@/components/tasks/task-triage'
 import { isBlockedTask } from '@/lib/task-triage'
 import { STATUS_META } from '@/lib/meta'
 import { TeamTaskFilters, TeamTaskView } from '@/components/team/team-task-view'
-import { Button, Card, Field, Input, PageHeader, Select } from '@/components/ui'
+import { Button, Card, PageHeader, Select } from '@/components/ui'
 import { Link, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router-dom'
 import { type TaskBoardSort } from '@/lib/derive'
 import { sanitizeSharedRichText } from '@/lib/rich-text'
@@ -34,7 +35,8 @@ import { formatDate } from '@/lib/utils'
 import { isTauri } from '@/lib/tauri'
 
 import { ROLES, TEAM_STATUS_ORDER, teamColumnId, teamColumns } from '@/lib/team/team-workflow'
-import { PILOT_ORIGIN, savedSession, type Task, type TaskStatus } from '@/lib/team/team-api'
+import { type Task, type TaskStatus } from '@/lib/team/team-api'
+import { useTeamSession } from '@/lib/team/team-session'
 import { useTeamWorkspace, type TeamTaskDraft } from '@/lib/team/use-team-workspace'
 
 //=====> Team Workspace Page <=====//
@@ -70,14 +72,15 @@ export default function TeamPage() {
   const [taskFilter, setTaskFilter] = useState('all')
   const [manageStatuses, setManageStatuses] = useState(false)
   const [projectFilter, setProjectFilter] = useState('all')
-  const [server, setServer] = useState(() => savedSession()?.origin ?? (isTauri() || import.meta.env.DEV ? PILOT_ORIGIN : window.location.origin))
+  const [signInOpen, setSignInOpen] = useState(true)
+  const signInAction = useRef<HTMLDivElement>(null)
   const [projectDialog, setProjectDialog] = useState<'new' | 'edit' | null>(null)
   const [taskDraft, setTaskDraft] = useState<TeamTaskDraft | null>(null)
   const [membersOpen, setMembersOpen] = useState(false)
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const auth = useTeamSession()
   const team = useTeamWorkspace({ projectId, taskIndex: taskView || calendarView || !!writingKind, calendar: calendarView })
-  const { session, restoring, workspace, data, pending, error, refreshError, clearError, accessLost } = team
+  const { session, restoring, workspace, data, error, refreshError, clearError, accessLost } = team
+  const pending = team.pending || auth.authPending
   const project = data?.projects.find((entry) => entry.id === projectId)
   const canWrite = !!data && data.role !== 'viewer'
   const projectTasksActive = section === 'tasks'
@@ -122,13 +125,9 @@ export default function TeamPage() {
     setMembersOpen(false)
   }, [accessLost])
 
-  async function signIn(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (await team.signIn(server, email, password)) setPassword('')
-  }
-
   async function signOut() {
-    await team.signOut()
+    await auth.signOut()
+    setSignInOpen(false)
     setTaskDraft(null)
     setProjectDialog(null)
     setMembersOpen(false)
@@ -218,20 +217,21 @@ export default function TeamPage() {
         </div>
       )}
       {restoring ? <p role="status" className="text-sm text-fg-muted">Restoring your session…</p> : !session ? (
-        <Card className="max-w-lg p-5">
-          <form className="space-y-3" onSubmit={signIn}>
-            <Field label="Team server">
-              <Input aria-label="Team server" type="url" required value={server} onChange={(event) => setServer(event.target.value)} />
-            </Field>
-            <Field label="Email">
-              <Input aria-label="Email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
-            </Field>
-            <Field label="Password">
-              <Input aria-label="Password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
-            </Field>
-            {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-            <Button type="submit" variant="primary" size="sm" disabled={pending}>Sign in</Button>
-          </form>
+        <Card className="flex max-w-lg items-start gap-3 p-5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-control bg-accent-soft text-accent">
+            <Users aria-hidden="true" className="size-4" />
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold">Team access</h2>
+            {auth.authError && !signInOpen && <p className="mt-1 text-[12px] text-fg-muted" role="status">{auth.authError}</p>}
+            <div ref={signInAction}>
+              <Button size="sm" variant="primary" className="mt-2" onClick={() => setSignInOpen(true)}>Sign in to Team</Button>
+            </div>
+          </div>
+          {signInOpen && !invitation && (
+            <TeamSignInDialog onClose={() => setSignInOpen(false)} onSignedIn={() => setSignInOpen(false)}
+              returnFocus={() => signInAction.current?.querySelector('button')} />
+          )}
         </Card>
       ) : (
         <>
@@ -390,7 +390,7 @@ export default function TeamPage() {
       )}
       {invitation && !isTauri() && (
         <TeamInviteClaim token={invitation} origin={window.location.origin}
-          onClaimed={(acceptedEmail, acceptedPassword) => team.signIn(window.location.origin, acceptedEmail, acceptedPassword)}
+          onClaimed={(acceptedEmail, acceptedPassword) => auth.signIn(window.location.origin, acceptedEmail, acceptedPassword)}
           onClose={() => navigate({ pathname: location.pathname, search: location.search, hash: '' }, { replace: true })} />
       )}
     </div>

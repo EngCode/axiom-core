@@ -13,6 +13,7 @@ import { ErrorBoundary } from '@/components/error-boundary'
 import { IssueDialog } from '@/components/issues/issue-dialog'
 import { AppProvider } from '@/lib/store'
 import { UIProvider } from '@/lib/ui'
+import { TeamSessionProvider } from '@/lib/team/team-session'
 import AppearancePage from '@/pages/appearance'
 import CalendarPage from '@/pages/calendar'
 import DashboardPage from '@/pages/dashboard'
@@ -48,6 +49,7 @@ export default function App() {
     <BrowserRouter>
       <AppProvider>
         <UIProvider>
+          <TeamSessionProvider>
 {/*=====> Route Table <=====*/}
 
           <Routes>
@@ -82,6 +84,7 @@ export default function App() {
 
           {/* Global overlays — mounted once, opened from anywhere. */}
           <PersonalOverlays />
+          </TeamSessionProvider>
         </UIProvider>
       </AppProvider>
     </BrowserRouter>
