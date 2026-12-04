@@ -8,18 +8,22 @@
 
 import type {
   ButtonHTMLAttributes,
+  OptionHTMLAttributes,
+  ReactElement,
   HTMLAttributes,
   InputHTMLAttributes,
-  MouseEvent,
   ReactNode,
-  SelectHTMLAttributes,
 } from 'react'
-import { useEffect } from 'react'
-import { createPortal } from 'react-dom'
-import { Button as SdkButton } from '@ui-sdk/react/button'
+import { Children, isValidElement } from 'react'
+import { Avatar as SdkAvatar, AvatarFallback } from '@ui-sdk/react/avatar'
+import { Dialog, DialogBackdrop, DialogContent } from '@ui-sdk/react/dialog'
+import { Field as SdkField, FieldLabel } from '@ui-sdk/react/field'
+import { Progress as SdkProgress, ProgressIndicator, ProgressTrack } from '@ui-sdk/react/progress'
+import { Select as SdkSelect, SelectContent, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import { ChevronDown, X } from 'lucide-react'
 
 import { cn, initials } from '@/lib/utils'
+import { ActionButton, TextControl } from './sdk-controls'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 type ButtonSize = 'sm' | 'md'
@@ -46,15 +50,11 @@ export function Button({
   size = 'md',
   className,
   type = 'button',
-  onClick,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize }) {
   return (
-    <SdkButton
+    <ActionButton
       type={type}
-      onClick={onClick && ((event) => {
-        onClick(event as MouseEvent<HTMLButtonElement>)
-      })}
       className={cn(
         'inline-flex w-auto cursor-default select-none items-center justify-center whitespace-normal font-medium transition-all outline-none',
         'focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-0',
@@ -75,7 +75,7 @@ export function IconButton({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return (
-    <button
+    <ActionButton
       type="button"
       aria-label={label}
       title={label}
@@ -87,7 +87,7 @@ export function IconButton({
       {...props}
     >
       {children}
-    </button>
+    </ActionButton>
   )
 }
 
@@ -118,18 +118,15 @@ export function Progress({
 }) {
   const clamped = Math.max(0, Math.min(100, Math.round(value)))
   return (
-    <div
-      className={cn('h-1.5 w-full overflow-hidden rounded-full bg-surface-3', className)}
-      role="progressbar"
-      aria-valuenow={clamped}
-      aria-valuemin={0}
-      aria-valuemax={100}
-    >
-      <div
-        className={cn('h-full rounded-full bg-accent transition-[width] duration-500', barClassName)}
-        style={{ width: `${clamped}%`, ...(color ? { backgroundColor: color } : {}) }}
-      />
-    </div>
+    <SdkProgress value={clamped} aria-label="Completion" data-axiom-control="">
+      <ProgressTrack data-axiom-control="" className={cn('h-1.5 w-full overflow-hidden rounded-full bg-surface-3', className)}>
+        <ProgressIndicator
+          data-axiom-control=""
+          className={cn('h-full rounded-full bg-accent transition-[width] duration-500', barClassName)}
+          style={{ width: clamped + '%', backgroundColor: color }}
+        />
+      </ProgressTrack>
+    </SdkProgress>
   )
 }
 
@@ -143,12 +140,12 @@ export function Field({
   className?: string
 }) {
   return (
-    <label className={cn('block space-y-1.5', className)}>
-      <span className="text-[10.5px] font-medium tracking-[0.12em] text-fg-subtle uppercase">
+    <SdkField data-axiom-control="" className={cn('block space-y-1.5', className)}>
+      <FieldLabel data-axiom-control="" className="text-[10.5px] font-medium tracking-[0.12em] text-fg-subtle uppercase">
         {label}
-      </span>
+      </FieldLabel>
       {children}
-    </label>
+    </SdkField>
   )
 }
 
@@ -189,7 +186,7 @@ export function CardHeader({
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <input
+    <TextControl
       className={cn(
         'h-9 w-full rounded-control border border-line bg-surface-2 px-3 text-[13px] text-fg',
         'transition-colors outline-none placeholder:text-fg-subtle',
@@ -201,26 +198,58 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   )
 }
 
+type SelectProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange' | 'value' | 'defaultValue'> & {
+  value?: string
+  defaultValue?: string
+  required?: boolean
+  onValueChange?: (value: string) => void
+}
+
 export function Select({
-  className,
-  children,
+  className, children, value, defaultValue, onValueChange, name, form, required, disabled, id,
+  'aria-label': label, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy,
   ...props
-}: SelectHTMLAttributes<HTMLSelectElement>) {
+}: SelectProps) {
+  const items = Children.toArray(children)
+    .filter((child): child is ReactElement<OptionHTMLAttributes<HTMLOptionElement>> =>
+      isValidElement(child) && child.type === 'option')
+    .map(({ props: option }) => {
+      const text = option.label ?? Children.toArray(option.children).join('')
+      return { value: String(option.value ?? text), label: text, disabled: option.disabled }
+    })
+  const selected = value === undefined ? undefined : items.some((item) => item.value === value)
+    ? value : items[0]?.value ?? null
+
   return (
-    <div className="relative">
-      <select
+    <SdkSelect
+      value={selected}
+      defaultValue={defaultValue ?? items[0]?.value}
+      onValueChange={(next) => onValueChange?.(next ?? '')}
+      items={items}
+      name={name}
+      form={form}
+      required={required}
+      disabled={disabled}
+    >
+      <SelectTrigger
+        id={id}
+        aria-label={label}
+        aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
         className={cn(
-          'h-9 w-full appearance-none rounded-control border border-line bg-surface-2 py-0 ps-3 pe-8',
+          'flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-control border border-line bg-surface-2 py-0 ps-3 pe-2.5',
           'text-[13px] text-fg transition-colors outline-none',
           'hover:border-line-strong focus:border-accent/60 focus:ring-2 focus:ring-accent/20',
           className,
         )}
+        type="button"
         {...props}
       >
-        {children}
-      </select>
-      <ChevronDown className="pointer-events-none absolute top-1/2 end-2.5 size-3.5 -translate-y-1/2 text-fg-subtle" />
-    </div>
+        <SelectValue className="min-w-0 truncate" />
+        <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-fg-subtle" />
+      </SelectTrigger>
+      <SelectContent className="z-[75] rounded-control border border-line bg-surface p-1 text-fg shadow-lg" />
+    </SdkSelect>
   )
 }
 
@@ -239,7 +268,8 @@ export function Avatar({
     lg: 'size-10 text-[13px]',
   }
   return (
-    <div
+    <SdkAvatar
+      data-axiom-control=""
       className={cn(
         'grid shrink-0 place-items-center rounded-full font-semibold text-accent-fg',
         'bg-gradient-to-br from-accent to-accent/60 ring-1 ring-inset ring-white/20',
@@ -248,8 +278,8 @@ export function Avatar({
       )}
       title={name}
     >
-      {initials(name)}
-    </div>
+      <AvatarFallback data-axiom-control="">{initials(name)}</AvatarFallback>
+    </SdkAvatar>
   )
 }
 
@@ -326,39 +356,16 @@ export function Modal({
   className?: string
   label: string
 }) {
-  useEffect(() => {
-    if (!open) return
-    function handleKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        onClose()
-      }
-    }
-    document.addEventListener('keydown', handleKey)
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', handleKey)
-      document.body.style.overflow = previousOverflow
-    }
-  }, [open, onClose])
-
-  if (!open) return null
-
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-[8vh] sm:px-4 sm:pt-[12vh]">
-      <div
-        className="absolute inset-0 bg-black/55 backdrop-blur-[3px]"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose() }}>
+      <DialogBackdrop className="bg-black/55 backdrop-blur-[3px]" />
+      <DialogContent
         aria-label={label}
+        initialFocus="[data-axiom-autofocus]"
         className={cn(
-          'animate-pop-in relative w-full max-w-lg overflow-hidden rounded-card border border-line',
-          'bg-surface shadow-[0_32px_80px_-24px_rgba(0,0,0,0.55)]',
+          'animate-pop-in fixed inset-auto top-[8vh] left-1/2 m-0 block h-fit max-h-[84dvh]',
+          'w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 overflow-auto rounded-card border border-line p-0',
+          'bg-surface text-fg shadow-[0_32px_80px_-24px_rgba(0,0,0,0.55)] sm:top-[12vh] sm:max-h-[76dvh]',
           className,
         )}
       >
@@ -366,8 +373,7 @@ export function Modal({
           <X className="size-4" />
         </IconButton>
         {children}
-      </div>
-    </div>,
-    document.body,
+      </DialogContent>
+    </Dialog>
   )
 }

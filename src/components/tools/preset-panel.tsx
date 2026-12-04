@@ -7,6 +7,7 @@ import { Bookmark, X } from 'lucide-react'
 import { Button, Input } from '@/components/ui'
 import { type ToolPreset } from '@/lib/tools/tool-presets'
 import { type ToolId } from '@/lib/tools/tools'
+import { ActionButton } from '@/components/sdk-controls'
 
 //=====> Tool Presets <=====//
 
@@ -39,15 +40,15 @@ export function PresetPanel({
               key={preset.id}
               className="inline-flex items-center gap-1 rounded-control border border-line bg-surface-2 py-0.5 ps-2 pe-0.5 text-[10.5px]"
             >
-              <button
+              <ActionButton
                 type="button"
                 onClick={() => onApply(preset)}
                 title={`Apply ${preset.name}`}
                 className="text-fg-muted transition-colors hover:text-fg"
               >
                 {preset.name}
-              </button>
-              <button
+              </ActionButton>
+              <ActionButton
                 type="button"
                 aria-label={`Delete ${preset.name}`}
                 title={`Delete ${preset.name}`}
@@ -55,7 +56,7 @@ export function PresetPanel({
                 className="grid size-5 place-items-center rounded text-fg-subtle transition-colors hover:bg-danger/10 hover:text-danger"
               >
                 <X className="size-3" />
-              </button>
+              </ActionButton>
             </span>
           ))}
         </div>

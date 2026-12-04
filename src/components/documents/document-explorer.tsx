@@ -13,6 +13,7 @@ import { Button, Card, EmptyState } from '@/components/ui'
 import { FolderTree } from '@/components/folder-tree'
 import type { DocumentRecord, FolderRecord } from '@/lib/types'
 import { cn, formatRelative } from '@/lib/utils'
+import { ActionButton } from '@/components/sdk-controls'
 
 export function DocumentExplorer({
   documents,
@@ -129,14 +130,14 @@ export function DocumentExplorer({
         )}
       </Card>
 
-      {onCreateDocument && <button
+      {onCreateDocument && <ActionButton
         type="button"
         onClick={onCreateDocument}
         className="flex w-full items-center justify-center gap-1.5 rounded-control border border-dashed border-line px-2 py-2 text-[11px] text-fg-subtle transition-colors hover:border-line-strong hover:text-fg"
       >
         <FileText className="size-3.5" />
         New page
-      </button>}
+      </ActionButton>}
     </div>
   )
 }

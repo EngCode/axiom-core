@@ -5,11 +5,12 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowLeft, Eye, Pencil, Pin, PinOff, Plus, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Card, IconButton } from '@/components/ui'
+import { Card, IconButton, Select } from '@/components/ui'
 import { RichContent, RichTextEditor } from '@/lib/rich-text'
 import type { DocumentRecord } from '@/lib/types'
 import { cn, formatRelative } from '@/lib/utils'
 import type { DocumentsActions, WritingState } from '@/lib/writing'
+import { ActionButton, TextControl, ToggleButton } from '@/components/sdk-controls'
 
 //=====> Document Editor <=====//
 
@@ -64,14 +65,14 @@ export function DocumentEditor({
     <Card className="flex min-h-[560px] flex-col overflow-hidden">
       <div className="border-b border-line p-3">
         {parent ? (
-          <button
+          <ActionButton
             type="button"
             onClick={() => onSelect(parent.id)}
             className="mb-2 inline-flex items-center gap-1 text-[10.5px] text-fg-subtle transition-colors hover:text-fg"
           >
             <ArrowLeft className="size-3 rtl:rotate-180" />
             {parent.title || 'Untitled page'}
-          </button>
+          </ActionButton>
         ) : project ? (
           <Link
             to={projectHref(project.id)}
@@ -82,7 +83,7 @@ export function DocumentEditor({
           </Link>
         ) : null}
 
-        <input
+        <TextControl
           value={document.title}
           onChange={(event) => actions?.updateDocument(document.id, { title: event.target.value })}
           readOnly={!actions}
@@ -92,11 +93,9 @@ export function DocumentEditor({
         />
 
         <div className="mt-2 flex flex-wrap items-center gap-2 text-[10.5px] text-fg-subtle">
-          <select
+          <Select
             value={document.projectId ?? ''}
-            onChange={(event) =>
-              actions?.updateDocument(document.id, { projectId: event.target.value || null })
-            }
+            onValueChange={(selectedValue) => actions?.updateDocument(document.id, { projectId: selectedValue || null })}
             disabled={!actions}
             aria-label="Document project"
             className="h-7 rounded-control border border-line bg-surface-2 px-1.5 text-[10.5px] text-fg-muted outline-none"
@@ -107,10 +106,10 @@ export function DocumentEditor({
                 {candidate.name}
               </option>
             ))}
-          </select>
-          <select
+          </Select>
+          <Select
             value={state.taskLinks[`doc:${document.id}`] ?? ''}
-            onChange={(event) => actions?.linkTask(`doc:${document.id}`, event.target.value || null)}
+            onValueChange={(selectedValue) => actions?.linkTask(`doc:${document.id}`, selectedValue || null)}
             disabled={!actions}
             aria-label="Linked task"
             className="h-7 max-w-[200px] rounded-control border border-line bg-surface-2 px-1.5 text-[10.5px] text-fg-muted outline-none"
@@ -121,12 +120,10 @@ export function DocumentEditor({
                 {issue.key ? `${issue.key} · ` : ''}{issue.title}
               </option>
             ))}
-          </select>
-          <select
+          </Select>
+          <Select
             value={document.folderId ?? ''}
-            onChange={(event) =>
-              actions?.updateDocument(document.id, { folderId: event.target.value || null })
-            }
+            onValueChange={(selectedValue) => actions?.updateDocument(document.id, { folderId: selectedValue || null })}
             disabled={!actions}
             aria-label="Document folder"
             className="h-7 max-w-[150px] rounded-control border border-line bg-surface-2 px-1.5 text-[10.5px] text-fg-muted outline-none"
@@ -139,12 +136,10 @@ export function DocumentEditor({
                   {folder.name}
                 </option>
               ))}
-          </select>
-          <select
+          </Select>
+          <Select
             value={document.parentId ?? ''}
-            onChange={(event) =>
-              actions?.updateDocument(document.id, { parentId: event.target.value || null })
-            }
+            onValueChange={(selectedValue) => actions?.updateDocument(document.id, { parentId: selectedValue || null })}
             disabled={!actions}
             aria-label="Parent page"
             className="h-7 max-w-[160px] rounded-control border border-line bg-surface-2 px-1.5 text-[10.5px] text-fg-muted outline-none"
@@ -155,7 +150,7 @@ export function DocumentEditor({
                 {candidate.title || 'Untitled page'}
               </option>
             ))}
-          </select>
+          </Select>
           <span>Edited {formatRelative(document.updatedAt)}</span>
           {actions && <div className="ms-auto flex items-center gap-0.5">
             <IconButton label="New subpage" onClick={onCreateChild}>
@@ -180,10 +175,9 @@ export function DocumentEditor({
 
       {actions && <div className="flex items-center justify-between border-b border-line bg-surface-2/30 px-3 py-1.5">
         <div className="inline-flex items-center rounded-control border border-line bg-surface p-0.5">
-          <button
-            type="button"
-            onClick={() => setPreview(false)}
-            aria-pressed={!preview}
+          <ToggleButton
+            onPressedChange={() => setPreview(false)}
+            pressed={!preview}
             className={cn(
               'inline-flex items-center gap-1 rounded-control px-2 py-0.5 text-[10.5px] transition-colors',
               preview ? 'text-fg-subtle hover:text-fg' : 'bg-surface-3 text-fg',
@@ -191,11 +185,10 @@ export function DocumentEditor({
           >
             <Pencil className="size-3" />
             Write
-          </button>
-          <button
-            type="button"
-            onClick={() => setPreview(true)}
-            aria-pressed={preview}
+          </ToggleButton>
+          <ToggleButton
+            onPressedChange={() => setPreview(true)}
+            pressed={preview}
             className={cn(
               'inline-flex items-center gap-1 rounded-control px-2 py-0.5 text-[10.5px] transition-colors',
               preview ? 'bg-surface-3 text-fg' : 'text-fg-subtle hover:text-fg',
@@ -203,7 +196,7 @@ export function DocumentEditor({
           >
             <Eye className="size-3" />
             Preview
-          </button>
+          </ToggleButton>
         </div>
         <span className="text-[10px] text-fg-subtle tabular-nums">
           {words} {words === 1 ? 'word' : 'words'}

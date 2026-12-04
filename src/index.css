@@ -287,3 +287,24 @@ button:disabled {
   color: var(--fg-subtle);
   pointer-events: none;
 }
+:root {
+  --ui-background: var(--surface);
+  --ui-foreground: var(--fg);
+  --ui-muted: var(--surface-2);
+  --ui-muted-foreground: var(--fg-muted);
+  --ui-border: var(--line);
+  --ui-input: var(--line-strong);
+  --ui-primary: var(--accent-strong);
+  --ui-primary-foreground: var(--accent-fg);
+  --ui-destructive: var(--danger);
+  --ui-ring: var(--accent);
+  --ui-ring-border: var(--accent);
+  --ui-radius: var(--theme-radius-control);
+}
+
+/* Let Axiom-styled parts use the app's utilities while retaining SDK behavior styles. */
+@layer components.ui-sdk {
+  :root [data-axiom-control][data-slot] {
+    all: revert-layer;
+  }
+}

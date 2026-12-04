@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { CheckSquare, Plus, X } from 'lucide-react'
 import { Button, Input } from '@/components/ui'
 import type { ChecklistItem } from '@/lib/types'
+import { ActionButton, Checkbox } from '@/components/sdk-controls'
 
 //=====> Task Checklist <=====//
 
@@ -30,22 +31,21 @@ export function TaskChecklist({ items, onAdd, onToggle, onRemove, maxLength }: {
       <div className="mt-2 space-y-1">
         {items.map((item) => (
           <label key={item.id} className="group flex items-center gap-2 text-[12px] text-fg-muted">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={item.done}
               disabled={!onToggle}
-              onChange={() => onToggle?.(item.id)}
+              onCheckedChange={() => onToggle?.(item.id)}
               className="size-3.5 accent-[var(--accent)]"
             />
             <span className={item.done ? 'line-through opacity-60' : ''}>{item.text}</span>
-            {onRemove && <button
+            {onRemove && <ActionButton
               type="button"
               aria-label={`Remove ${item.text}`}
               onClick={() => onRemove?.(item.id)}
               className="ms-auto text-fg-subtle opacity-0 transition-opacity hover:text-danger group-hover:opacity-100"
             >
               <X className="size-3" />
-            </button>}
+            </ActionButton>}
           </label>
         ))}
       </div>

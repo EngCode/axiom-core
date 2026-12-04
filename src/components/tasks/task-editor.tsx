@@ -73,7 +73,7 @@ export function TaskEditor({
       <div className="space-y-3.5 border-t border-line px-5 py-4">
         <Field label="Status">
           {hasCustomStatuses ? (
-            <Select aria-label="Status" value={status?.id ?? ''} onChange={(event) => onChange({ statusId: event.target.value })}>
+            <Select aria-label="Status" value={status?.id ?? ''} onValueChange={(selectedValue) => onChange({ statusId: selectedValue })}>
               {statuses.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
             </Select>
           ) : (
@@ -86,7 +86,7 @@ export function TaskEditor({
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
           {projects && <Field label="Project">
-            <Select aria-label="Task project" value={fields.projectId} onChange={(event) => onChange({ projectId: event.target.value })}>
+            <Select aria-label="Task project" value={fields.projectId} onValueChange={(selectedValue) => onChange({ projectId: selectedValue })}>
               {allowUnassignedProject && <option value="">No project</option>}
               {projects.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
             </Select>

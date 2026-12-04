@@ -9,6 +9,7 @@ import { CalendarDays, Circle, CircleCheck, CircleDashed, CircleDot, Minus } fro
 import { PRIORITY_META, PRIORITY_ORDER, PROJECT_COLORS, STATUS_META, STATUS_ORDER } from '@/lib/meta'
 import type { Priority, Project, Status } from '@/lib/types'
 import { cn, describeDue } from '@/lib/utils'
+import { ToggleButton } from '@/components/sdk-controls'
 
 const STATUS_ICONS = {
   backlog: CircleDashed,
@@ -103,11 +104,10 @@ export function StatusPicker({
   return (
     <div className={cn('grid grid-cols-2 gap-1.5', statuses.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-4')}>
       {statuses.map((status) => (
-        <button
+        <ToggleButton
           key={status}
-          type="button"
-          aria-pressed={value === status}
-          onClick={() => onChange(status)}
+          pressed={value === status}
+          onPressedChange={() => onChange(status)}
           className={cn(
             'flex h-8 items-center justify-center gap-1.5 rounded-lg border text-[11.5px] font-medium transition-colors',
             value === status
@@ -117,7 +117,7 @@ export function StatusPicker({
         >
           <StatusIcon status={status} />
           {STATUS_META[status].label}
-        </button>
+        </ToggleButton>
       ))}
     </div>
   )
@@ -133,11 +133,10 @@ export function PriorityPicker({
   return (
     <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
       {PRIORITY_ORDER.map((priority) => (
-        <button
+        <ToggleButton
           key={priority}
-          type="button"
-          aria-pressed={value === priority}
-          onClick={() => onChange(priority)}
+          pressed={value === priority}
+          onPressedChange={() => onChange(priority)}
           className={cn(
             'flex h-8 items-center justify-center gap-1.5 rounded-lg border text-[11.5px] font-medium transition-colors',
             value === priority
@@ -147,7 +146,7 @@ export function PriorityPicker({
         >
           <PriorityIcon priority={priority} />
           {PRIORITY_META[priority].label}
-        </button>
+        </ToggleButton>
       ))}
     </div>
   )

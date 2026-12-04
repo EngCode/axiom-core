@@ -47,19 +47,19 @@ export function TeamTaskFilters({
           value={taskQuery} onChange={(event) => setTaskQuery(event.target.value)} />
       </div>
       <Select className="h-8 w-32" aria-label="Filter team task status" value={taskFilter}
-        onChange={(event) => setTaskFilter(event.target.value)}>
+        onValueChange={(selectedValue) => setTaskFilter(selectedValue)}>
         <option value="all">Any status</option>
         {columns.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
       </Select>
       {workspaceTasksReady && <Select className="h-8 w-40" aria-label="Filter team projects" value={projectFilter}
-        onChange={(event) => setProjectFilter(event.target.value)}>
+        onValueChange={(selectedValue) => setProjectFilter(selectedValue)}>
         <option value="all">All projects</option>
         {projects.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
       </Select>}
       {(boardReady || workspaceTasksReady) && <Select className="h-8 w-24" aria-label={boardReady ? 'Team project task view' : 'Team task view'}
         value={triageView ? 'triage' : boardView ? 'board' : 'list'}
-        onChange={(event) => {
-          const value = event.target.value
+        onValueChange={(selectedValue) => {
+          const value = selectedValue
           onViewChange(value === 'triage' || value === 'board' ? value : 'list')
         }}>
         {boardReady && <option value="board">Board</option>}

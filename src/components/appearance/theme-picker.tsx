@@ -3,86 +3,55 @@
  * ===> 02 - Theme Menu
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from '@ui-sdk/react/menu'
 import { Check, Palette } from 'lucide-react'
 
 import { useApp } from '@/lib/store'
 import { THEMES } from '@/lib/themes/registry'
 import { cn } from '@/lib/utils'
 
-import { IconButton } from '@/components/ui'
-
-export function ThemePicker({
-  placement = 'down',
-  className,
-}: {
+export function ThemePicker({ placement = 'down', className }: {
   placement?: 'up' | 'down'
   className?: string
 }) {
   const { state, setTheme } = useApp()
-  const [open, setOpen] = useState(false)
-  const container = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-
-    function handlePointer(event: MouseEvent) {
-      if (container.current && !container.current.contains(event.target as Node)) {
-        setOpen(false)
-      }
-    }
-    function handleKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false)
-    }
-
-    document.addEventListener('mousedown', handlePointer)
-    document.addEventListener('keydown', handleKey)
-    return () => {
-      document.removeEventListener('mousedown', handlePointer)
-      document.removeEventListener('keydown', handleKey)
-    }
-  }, [open])
 
   if (THEMES.length < 2) return null
 
   return (
-    <div ref={container} className={cn('relative', className)}>
-      <IconButton
-        label="Change theme"
-        onClick={() => setOpen((value) => !value)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-      >
-        <Palette className="size-4" />
-      </IconButton>
-
-      {open ? (
-        <div
-          role="menu"
-          aria-label="Theme"
-          className={cn(
-            'absolute z-40 w-60 max-w-[calc(100vw-1rem)] overflow-hidden rounded-card border border-line bg-surface p-1 shadow-lg',
-            placement === 'up' ? 'bottom-full start-0 mb-2' : 'top-full end-0 mt-2',
-          )}
+    <div className={cn('relative', className)}>
+      <Menu modal={false}>
+        <MenuTrigger
+          data-axiom-control=""
+          aria-label="Change theme"
+          title="Change theme"
+          className="grid size-8 place-items-center rounded-control text-fg-subtle hover:bg-surface-2 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/50"
         >
-          {THEMES.map((theme) => {
-            const active = state.theme === theme.id
-            return (
-              <button
+          <Palette aria-hidden="true" className="size-4" />
+        </MenuTrigger>
+        <MenuContent
+          side={placement === 'up' ? 'top' : 'bottom'}
+          align={placement === 'up' ? 'start' : 'end'}
+          sideOffset={8}
+          aria-label="Theme"
+          className="z-[70] w-60 max-w-[calc(100vw-1rem)] overflow-hidden rounded-card border border-line bg-surface p-1 shadow-lg"
+        >
+          <MenuRadioGroup
+            value={state.theme}
+            onValueChange={(value) => {
+              const theme = THEMES.find((entry) => entry.id === value)
+              if (theme) setTheme(theme.id)
+            }}
+          >
+            {THEMES.map((theme) => (
+              <MenuRadioItem
                 key={theme.id}
-                type="button"
-                role="menuitemradio"
-                aria-checked={active}
-                onClick={() => {
-                  setTheme(theme.id)
-                  setOpen(false)
-                }}
-                className={cn(
-                  'flex w-full items-center gap-2.5 rounded-control px-2 py-1.5 text-start transition-colors',
-                  active ? 'bg-surface-2' : 'hover:bg-surface-2/70',
-                )}
+                value={theme.id}
+                label={theme.name}
+                closeOnSelect
+                className="flex w-full items-center gap-2.5 rounded-control px-2 py-1.5 text-start transition-colors data-checked:bg-surface-2 data-highlighted:bg-surface-2/70"
               >
-                <span className="flex shrink-0 items-center -space-x-1">
+                <span aria-hidden="true" className="flex shrink-0 items-center -space-x-1">
                   {theme.swatch.map((color) => (
                     <span
                       key={color}
@@ -92,19 +61,15 @@ export function ThemePicker({
                   ))}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12px] font-medium text-fg">
-                    {theme.name}
-                  </span>
-                  <span className="block truncate text-[10px] text-fg-subtle">
-                    {theme.description}
-                  </span>
+                  <span className="block truncate text-[12px] font-medium text-fg">{theme.name}</span>
+                  <span className="block truncate text-[10px] text-fg-subtle">{theme.description}</span>
                 </span>
-                {active ? <Check className="size-3.5 shrink-0 text-accent" /> : null}
-              </button>
-            )
-          })}
-        </div>
-      ) : null}
+                {state.theme === theme.id ? <Check aria-hidden="true" className="size-3.5 shrink-0 text-accent" /> : null}
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuContent>
+      </Menu>
     </div>
   )
 }

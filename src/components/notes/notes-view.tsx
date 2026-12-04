@@ -23,6 +23,7 @@ import { sortNotes } from '@/lib/derive'
 import { RichContent, RichTextEditor, plainText } from '@/lib/rich-text'
 import type { NotesActions, WritingViewProps } from '@/lib/writing'
 import { cn, formatRelative, truncate } from '@/lib/utils'
+import { ActionButton, TextControl } from '@/components/sdk-controls'
 
 export function NotesView({ state, actions, workspaceName, projectId, entryDraft, entryActions }: WritingViewProps<NotesActions>) {
   const [folderId, setFolderId] = useState<string | null>(null)
@@ -170,7 +171,7 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
               filtered.map((note) => {
                 const isActive = note.id === selected?.id
                 return (
-                  <button
+                  <ActionButton
                     key={note.id}
                     type="button"
                     onClick={() => selectNote(note.id)}
@@ -198,7 +199,7 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
                         {formatRelative(note.updatedAt)}
                       </span>
                     </div>
-                  </button>
+                  </ActionButton>
                 )
               })
             )}
@@ -214,7 +215,7 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
               <div className="ms-auto flex flex-wrap items-center gap-1.5">
                 <Select
                   value={(draft ? draft.folderId : state.noteFolders[selected.id]) ?? ''}
-                  onChange={(event) => actions?.setNoteFolder(selected.id, event.target.value || null)}
+                  onValueChange={(selectedValue) => actions?.setNoteFolder(selected.id, selectedValue || null)}
                   disabled={!actions}
                   aria-label="Note folder"
                   className="h-6 w-auto min-w-[104px] border-transparent bg-transparent pr-6 text-[10.5px] text-fg-subtle hover:border-line"
@@ -230,7 +231,7 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
                 </Select>
                 <Select
                   value={selected.projectId ?? ''}
-                  onChange={(event) => actions?.updateNote(selected.id, { projectId: event.target.value || null })}
+                  onValueChange={(selectedValue) => actions?.updateNote(selected.id, { projectId: selectedValue || null })}
                   disabled={!actions}
                   aria-label="Note project"
                   className="h-6 w-auto min-w-[112px] border-transparent bg-transparent pr-6 text-[10.5px] text-fg-subtle hover:border-line"
@@ -244,7 +245,7 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
                 </Select>
                 <Select
                   value={state.taskLinks[`note:${selected.id}`] ?? ''}
-                  onChange={(event) => actions?.linkTask(`note:${selected.id}`, event.target.value || null)}
+                  onValueChange={(selectedValue) => actions?.linkTask(`note:${selected.id}`, selectedValue || null)}
                   disabled={!actions}
                   aria-label="Linked task"
                   className="h-6 w-auto min-w-[112px] border-transparent bg-transparent pr-6 text-[10.5px] text-fg-subtle hover:border-line"
@@ -276,7 +277,7 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
             </div>
 
             <div className="slim-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-4 sm:px-6">
-              <input
+              <TextControl
                 value={selected.title}
                 onChange={(event) => actions?.updateNote(selected.id, { title: event.target.value })}
                 placeholder="Untitled note"
@@ -292,7 +293,7 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
                     className="inline-flex items-center gap-0.5 rounded-full border border-line bg-surface-2 py-0.5 pr-0.5 pl-2 text-[10px] text-fg-muted"
                   >
                     #{tag}
-                    {actions && <button
+                    {actions && <ActionButton
                       type="button"
                       aria-label={`Remove tag ${tag}`}
                       onClick={() =>
@@ -303,10 +304,10 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
                       className="grid size-3.5 place-items-center rounded-full text-fg-subtle transition-colors hover:bg-surface-3 hover:text-fg"
                     >
                       <X className="size-2.5" />
-                    </button>}
+                    </ActionButton>}
                   </span>
                 ))}
-                {actions && <input
+                {actions && <TextControl
                   value={tagDraft}
                   onChange={(event) => setTagDraft(event.target.value)}
                   onBlur={commitTag}

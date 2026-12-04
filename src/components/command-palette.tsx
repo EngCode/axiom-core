@@ -4,8 +4,9 @@
  * ===> 03 - Palette Component
  */
 
-import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, CommandItem, CommandList } from '@ui-sdk/react/command'
+import { Dialog, DialogBackdrop, DialogContent } from '@ui-sdk/react/dialog'
 import {
   BookOpen,
   CircleDot,
@@ -28,7 +29,6 @@ import { STATUS_META } from '@/lib/meta'
 import { THEMES, nextTheme, themeMeta } from '@/lib/themes/registry'
 import { useApp } from '@/lib/store'
 import { useUI } from '@/lib/ui'
-import { cn } from '@/lib/utils'
 
 import { StatusIcon } from '@/components/issues/issue-bits'
 import { Kbd } from './ui'
@@ -50,21 +50,10 @@ export function CommandPalette() {
   const { paletteOpen, closePalette, openIssueDialog } = useUI()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
-  const [active, setActive] = useState(0)
 
   useEffect(() => {
     if (paletteOpen) {
       setQuery('')
-      setActive(0)
-    }
-  }, [paletteOpen])
-
-  useEffect(() => {
-    if (!paletteOpen) return
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = previousOverflow
     }
   }, [paletteOpen])
 
@@ -237,129 +226,78 @@ export function CommandPalette() {
       .slice(0, 12)
   }, [items, query])
 
-  useEffect(() => {
-    setActive(0)
-  }, [query])
-
-  useEffect(() => {
-    const node = document.querySelector<HTMLElement>('[data-palette-active="true"]')
-    node?.scrollIntoView({ block: 'nearest' })
-  }, [active, visible])
-
-  if (!paletteOpen) return null
-
-  function runItem(item: PaletteItem) {
-    closePalette()
-    item.run()
-  }
-
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      closePalette()
-      return
-    }
-    if (visible.length === 0) return
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      setActive((index) => (index + 1) % visible.length)
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      setActive((index) => (index - 1 + visible.length) % visible.length)
-    } else if (event.key === 'Enter') {
-      event.preventDefault()
-      const item = visible[active]
-      if (item) runItem(item)
-    }
-  }
-
-  return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-start justify-center px-4 pt-[12vh]" onKeyDown={handleKeyDown}>
-      <div className="absolute inset-0 bg-black/55 backdrop-blur-[3px]" onClick={closePalette} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
+  return (
+    <Dialog open={paletteOpen} onOpenChange={(open) => { if (!open) closePalette() }}>
+      <DialogBackdrop className="z-[60] bg-black/55 backdrop-blur-[3px]" />
+      <DialogContent
         aria-label="Command palette"
-        className="animate-pop-in relative w-full max-w-[560px] overflow-hidden rounded-xl border border-line bg-surface shadow-[0_32px_90px_-24px_rgba(0,0,0,0.6)]"
+        initialFocus="[data-slot='command-input']"
+        className="animate-pop-in fixed inset-auto top-[12vh] left-1/2 z-[60] m-0 block h-fit w-[calc(100%-2rem)] max-w-[560px] -translate-x-1/2 overflow-hidden rounded-xl border border-line bg-surface p-0 text-fg shadow-[0_32px_90px_-24px_rgba(0,0,0,0.6)]"
       >
-        <div className="flex items-center gap-2.5 border-b border-line px-4">
-          <Search className="size-4 shrink-0 text-fg-subtle" />
-          <input
-            autoFocus
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search issues, notes, or jump to…"
-            aria-label="Search"
-            className="h-12 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-subtle"
-          />
-          <Kbd>Esc</Kbd>
-        </div>
-
-        <div className="slim-scroll max-h-[52vh] overflow-y-auto p-2">
-          {visible.length === 0 ? (
-            <div className="px-3 py-10 text-center text-[13px] text-fg-subtle">
-              No results for “{query.trim()}”
-            </div>
-          ) : (
-            GROUP_ORDER.map((group) => {
+        <Command
+          data-axiom-control=""
+          query={query}
+          onQueryChange={setQuery}
+          filter={false}
+          onAction={(id) => {
+            const item = visible.find((entry) => entry.id === id)
+            if (!item) return
+            closePalette()
+            item.run()
+          }}
+        >
+          <div className="flex items-center gap-2.5 border-b border-line px-4">
+            <Search aria-hidden="true" className="size-4 shrink-0 text-fg-subtle" />
+            <CommandInput
+              data-axiom-control=""
+              placeholder="Search issues, notes, or jump to…"
+              aria-label="Search"
+              className="h-12 min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-subtle"
+            />
+            <Kbd>Esc</Kbd>
+          </div>
+          <CommandEmpty className="px-3 py-10 text-center text-[13px] text-fg-subtle">
+            No results for “{query.trim()}”
+          </CommandEmpty>
+          <CommandList data-axiom-control="" className="slim-scroll max-h-[52vh] overflow-y-auto p-2">
+            {GROUP_ORDER.map((group) => {
               const groupItems = visible.filter((item) => item.group === group)
               if (groupItems.length === 0) return null
               return (
-                <div key={group} className="mb-1">
-                  <p className="px-2.5 pt-2 pb-1 text-[10px] font-semibold tracking-[0.14em] text-fg-subtle uppercase">
+                <CommandGroup key={group} className="mb-1">
+                  <CommandGroupLabel className="px-2.5 pt-2 pb-1 text-[10px] font-semibold tracking-[0.14em] text-fg-subtle uppercase">
                     {group}
-                  </p>
-                  {groupItems.map((item) => {
-                    const index = visible.indexOf(item)
-                    const isActive = index === active
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        data-palette-active={isActive}
-                        onMouseMove={() => setActive(index)}
-                        onClick={() => runItem(item)}
-                        className={cn(
-                          'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start transition-colors',
-                          isActive ? 'bg-surface-2' : 'hover:bg-surface-2/60',
-                        )}
-                      >
-                        <span className="grid size-6 shrink-0 place-items-center rounded border border-line bg-surface-2 text-fg-muted">
-                          {item.icon}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] text-fg">{item.title}</span>
-                          {item.subtitle ? (
-                            <span className="block truncate text-[11px] text-fg-subtle">{item.subtitle}</span>
-                          ) : null}
-                        </span>
-                        {isActive ? <CornerDownLeft className="size-3 shrink-0 text-fg-subtle" /> : null}
-                      </button>
-                    )
-                  })}
-                </div>
+                  </CommandGroupLabel>
+                  {groupItems.map((item) => (
+                    <CommandItem
+                      key={item.id}
+                      value={item.id}
+                      label={item.title}
+                      className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start transition-colors data-highlighted:bg-surface-2"
+                    >
+                      <span className="grid size-6 shrink-0 place-items-center rounded border border-line bg-surface-2 text-fg-muted">
+                        {item.icon}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] text-fg">{item.title}</span>
+                        {item.subtitle ? (
+                          <span className="block truncate text-[11px] text-fg-subtle">{item.subtitle}</span>
+                        ) : null}
+                      </span>
+                      <CornerDownLeft aria-hidden="true" className="hidden size-3 shrink-0 text-fg-subtle group-data-highlighted:block" />
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
               )
-            })
-          )}
-        </div>
-
-        <div className="flex items-center gap-3 border-t border-line bg-surface-2/50 px-4 py-2 text-[10.5px] text-fg-subtle">
-          <span className="flex items-center gap-1">
-            <Kbd>↑</Kbd>
-            <Kbd>↓</Kbd>
-            navigate
-          </span>
-          <span className="flex items-center gap-1">
-            <Kbd>↵</Kbd>
-            open
-          </span>
-          <span className="ms-auto flex items-center gap-1">
-            <Kbd>⌘K</Kbd>
-            toggle
-          </span>
-        </div>
-      </div>
-    </div>,
-    document.body,
+            })}
+          </CommandList>
+          <div className="flex items-center gap-3 border-t border-line bg-surface-2/50 px-4 py-2 text-[10.5px] text-fg-subtle">
+            <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> navigate</span>
+            <span className="flex items-center gap-1"><Kbd>↵</Kbd> open</span>
+            <span className="ms-auto flex items-center gap-1"><Kbd>⌘K</Kbd> toggle</span>
+          </div>
+        </Command>
+      </DialogContent>
+    </Dialog>
   )
 }

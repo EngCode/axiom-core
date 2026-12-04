@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom'
 import { Button, Input } from '@/components/ui'
 import { downloadTeamFile, errorText, teamFileData, type Session, type TeamTaskDetails } from '@/lib/team/team-api'
 import { useTeamResource } from '@/lib/team/use-team-resource'
+import { Textarea } from '@/components/sdk-controls'
 
 //=====> Shared Writing, Files and Comments <=====//
 
@@ -88,7 +89,7 @@ export function TeamTaskDetailsPanel({ session, workspaceId, taskId, canWrite, o
       <section className="space-y-2">
         <h3 className="text-xs font-medium">Comments</h3>
         {canWrite && <>
-          <textarea aria-label="New comment" className="w-full rounded-control border border-line bg-surface-2 p-2 text-xs"
+          <Textarea aria-label="New comment" className="w-full rounded-control border border-line bg-surface-2 p-2 text-xs"
             value={comment} onChange={(event) => setComment(event.target.value)} maxLength={4000} />
           <Button size="sm" variant="secondary" disabled={busy || !comment.trim()} onClick={async () => {
             if (await details.write('POST', path + '/comments', { text: comment })) setComment('')

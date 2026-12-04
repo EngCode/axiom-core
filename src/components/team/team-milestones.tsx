@@ -49,15 +49,15 @@ export function TeamMilestones({ session, workspaceId, projectId, tasks, canWrit
               </Field>
               <Field label="Status">
                 <Select aria-label="Milestone status" value={draft.status}
-                  onChange={(event) => setDraft({ ...draft, status: event.target.value === 'done' ? 'done' : 'open' })}>
+                  onValueChange={(selectedValue) => setDraft({ ...draft, status: selectedValue === 'done' ? 'done' : 'open' })}>
                   <option value="open">Open</option>
                   <option value="done">Done</option>
                 </Select>
               </Field>
             </div>
             <Field label="Link task">
-              <Select aria-label="Link task to milestone" value="" onChange={(event) => {
-                if (event.target.value) setDraft({ ...draft, taskIds: [...draft.taskIds, event.target.value] })
+              <Select aria-label="Link task to milestone" value="" onValueChange={(selectedValue) => {
+                if (selectedValue) setDraft({ ...draft, taskIds: [...draft.taskIds, selectedValue] })
               }}>
                 <option value="">Choose a task</option>
                 {tasks.filter(({ id }) => !draft.taskIds.includes(id)).map(({ id, key, title }) => (

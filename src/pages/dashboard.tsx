@@ -35,6 +35,7 @@ import {
   pluralize,
   truncate,
 } from '@/lib/utils'
+import { TextControl } from '@/components/sdk-controls'
 
 export default function DashboardPage() {
   const { state, addIssue } = useApp()
@@ -172,7 +173,7 @@ export default function DashboardPage() {
               className="flex items-center gap-2 rounded-lg border border-line bg-surface-2/60 px-2.5 py-1.5 transition-colors focus-within:border-accent/40"
             >
               <Plus className="size-3.5 shrink-0 text-fg-subtle" />
-              <input
+              <TextControl
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder="Add a task for today…"

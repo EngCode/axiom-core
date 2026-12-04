@@ -6,6 +6,7 @@ import { Download, Loader2, X } from 'lucide-react'
 import { Button, Card, CardHeader } from '@/components/ui'
 import { stripExtension, type BatchEntry, type BatchResult } from '@/lib/tools/image-processing'
 import { cn } from '@/lib/utils'
+import { ActionButton, Checkbox, TextControl } from '@/components/sdk-controls'
 
 //=====> Image Batch Queue <=====//
 
@@ -42,7 +43,7 @@ export function ToolBatchPanel({
         action={
           <label className="cursor-pointer text-[10.5px] text-accent underline decoration-accent/30 underline-offset-2">
             Add images
-            <input
+            <TextControl
               type="file"
               accept="image/*"
               disabled={busy}
@@ -71,15 +72,14 @@ export function ToolBatchPanel({
                   : 'border-line/70 bg-surface-2/40',
               )}
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={included}
                 disabled={busy}
-                onChange={() => onToggle(entry.id)}
+                onCheckedChange={() => onToggle(entry.id)}
                 aria-label={`Include ${entry.name}`}
                 className="size-3.5 shrink-0 accent-[var(--accent)]"
               />
-              <button
+              <ActionButton
                 type="button"
                 disabled={busy}
                 onClick={() => onUse(entry)}
@@ -87,8 +87,8 @@ export function ToolBatchPanel({
                 className="size-9 shrink-0 overflow-hidden rounded-control border border-line bg-surface-2"
               >
                 <img src={entry.source} alt="" className="size-full object-cover" />
-              </button>
-              <button
+              </ActionButton>
+              <ActionButton
                 type="button"
                 disabled={busy}
                 onClick={() => onUse(entry)}
@@ -96,7 +96,7 @@ export function ToolBatchPanel({
                 title={entry.name}
               >
                 {entry.name}
-              </button>
+              </ActionButton>
               <span className="shrink-0 text-[10px] text-fg-subtle tabular-nums">
                 {entry.width} × {entry.height}
               </span>
@@ -121,7 +121,7 @@ export function ToolBatchPanel({
                   </span>
                 )
               ) : null}
-              <button
+              <ActionButton
                 type="button"
                 aria-label={`Remove ${entry.name}`}
                 title="Remove from batch"
@@ -130,7 +130,7 @@ export function ToolBatchPanel({
                 className="grid size-6 shrink-0 place-items-center rounded text-fg-subtle transition-colors hover:bg-danger/10 hover:text-danger"
               >
                 <X className="size-3" />
-              </button>
+              </ActionButton>
             </div>
           )
         })}

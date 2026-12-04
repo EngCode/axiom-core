@@ -48,7 +48,7 @@ export function TeamInvitations({ session, workspaceId }: { session: Session; wo
           <Input aria-label="Invite email" required type="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} />
         </Field>
         <Field label="Role">
-          <Select aria-label="Invite role" value={role} onChange={(event) => setRole(event.target.value as Role)}>
+          <Select aria-label="Invite role" value={role} onValueChange={(selectedValue) => setRole(selectedValue as Role)}>
             {Object.entries(ROLES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
           </Select>
         </Field>

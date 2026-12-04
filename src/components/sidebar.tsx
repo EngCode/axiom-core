@@ -39,6 +39,7 @@ import { cn } from '@/lib/utils'
 import { ProjectDot } from '@/components/issues/issue-bits'
 import { ThemePicker } from './appearance/theme-picker'
 import { IconButton, Kbd } from './ui'
+import { ActionButton } from '@/components/sdk-controls'
 
 interface NavEntry {
   to: string
@@ -280,7 +281,7 @@ export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; on
         <>
       {/*=====> Palette Trigger <=====*/}
       <div className="px-2 pt-1 pb-2">
-        <button
+        <ActionButton
           type="button"
           onClick={() => {
             openPalette()
@@ -295,7 +296,7 @@ export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; on
           <Search className="size-3.5 shrink-0" />
           <span className={cn('flex-1 text-start', collapsed && 'lg:hidden')}>Search…</span>
           <Kbd className={cn(collapsed && 'lg:hidden')}>⌘K</Kbd>
-        </button>
+        </ActionButton>
       </div>
 
       {/*=====> Primary Navigation <=====*/}
@@ -306,7 +307,7 @@ export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; on
 
         {/*====> Workspace Group <====*/}
         <div role="group" aria-labelledby="workspace-label" className="pt-3">
-          <button
+          <ActionButton
             id="workspace-label"
             type="button"
             onClick={() => {
@@ -333,7 +334,7 @@ export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; on
             ) : (
               <ChevronRight className="size-3 rtl:rotate-180" />
             )}
-          </button>
+          </ActionButton>
 
           <div id="workspace-nav" className={cn('space-y-0.5', !workspaceOpen && !collapsed && 'hidden')}>
             {WORKSPACE_NAV.map((entry) => (

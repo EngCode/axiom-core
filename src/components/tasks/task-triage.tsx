@@ -9,6 +9,7 @@ import { StatusIcon } from '@/components/issues/issue-bits'
 import { RichContent, plainText } from '@/lib/rich-text'
 import type { Status } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { ActionButton } from '@/components/sdk-controls'
 
 //=====> Triage Records and Layout <=====//
 
@@ -182,7 +183,7 @@ export function TaskTriage({ tasks, showAssignee = false, emptyMessage = 'No tas
               const current = selected?.id === task.id
               const date = new Date(task.updatedAt)
               return (
-                <button key={task.id} type="button" {...rowProps(task.id)}
+                <ActionButton key={task.id} type="button" {...rowProps(task.id)}
                   className={cn(columns, 'w-full px-3 py-2 text-start text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
                     current ? 'bg-accent-soft text-fg' : 'hover:bg-surface-2')}>
                   <span className="truncate font-mono text-fg-subtle">{task.key}</span>
@@ -192,7 +193,7 @@ export function TaskTriage({ tasks, showAssignee = false, emptyMessage = 'No tas
                   <time className={cn(metadata, 'text-fg-muted tabular-nums')} dateTime={task.updatedAt}>
                     {Number.isNaN(date.getTime()) ? '—' : updatedFormat.format(date)}
                   </time>
-                </button>
+                </ActionButton>
               )
             })}
             {!tasks.length && <p className="px-4 py-6 text-sm text-fg-muted">{emptyMessage}</p>}

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 
 import { cn } from './utils'
+import { ActionButton } from '@/components/sdk-controls'
 
 const HTML_PATTERN = /<(p|div|h[1-6]|ul|ol|li|br|strong|em|b|i|u|blockquote|pre|code|a|span)\b/i
 
@@ -214,7 +215,7 @@ function ToolButton({
   children: ReactNode
 }) {
   return (
-    <button
+    <ActionButton
       type="button"
       aria-label={label}
       title={label}
@@ -223,7 +224,7 @@ function ToolButton({
       className="grid size-7 place-items-center rounded-control text-fg-subtle transition-colors hover:bg-surface-3 hover:text-fg"
     >
       {children}
-    </button>
+    </ActionButton>
   )
 }
 

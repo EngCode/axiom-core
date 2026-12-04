@@ -5,8 +5,9 @@
 import { CheckCircle2, Circle, Flag, Plus, Trash2, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { MilestoneCard } from './milestone-card'
-import { Button, Card, EmptyState, IconButton, Input } from '@/components/ui'
+import { Button, Card, EmptyState, IconButton, Input, Select } from '@/components/ui'
 import { useApp } from '@/lib/store'
+import { ActionButton, TextControl } from '@/components/sdk-controls'
 
 //=====> Personal Project Milestones <=====//
 
@@ -85,7 +86,7 @@ export function ProjectMilestones({ projectId }: { projectId: string }) {
           return (
             <MilestoneCard key={milestone.id} completed={done} total={linked.length}
               statusControl={
-                <button type="button"
+                <ActionButton type="button"
                   aria-label={milestone.status === 'done' ? 'Reopen milestone' : 'Complete milestone'}
                   onClick={() => toggleMilestone(milestone.id)}
                   className="mt-0.5 grid size-5 shrink-0 place-items-center rounded transition-colors hover:bg-surface-3"
@@ -93,10 +94,10 @@ export function ProjectMilestones({ projectId }: { projectId: string }) {
                   {milestone.status === 'done' ? (
                     <CheckCircle2 className="size-[15px] text-accent" />
                   ) : <Circle className="size-[15px] text-fg-subtle" />}
-                </button>
+                </ActionButton>
               }
               title={
-                <input value={milestone.title}
+                <TextControl value={milestone.title}
                   onChange={(event) => updateMilestone(milestone.id, { title: event.target.value })}
                   aria-label="Milestone title"
                   className={`w-full bg-transparent outline-none ${milestone.status === 'done' ? 'text-fg-subtle line-through decoration-fg-subtle/40' : 'text-fg'}`}
@@ -108,7 +109,7 @@ export function ProjectMilestones({ projectId }: { projectId: string }) {
               </IconButton>}
               details={<label className="inline-flex items-center gap-1.5">
                 Due
-                <input type="date" value={milestone.dueDate ?? ''}
+                <TextControl type="date" value={milestone.dueDate ?? ''}
                   onChange={(event) => updateMilestone(milestone.id, { dueDate: event.target.value || null })}
                   className="h-6 rounded border border-line bg-surface-2 px-1 text-[10.5px] text-fg-muted outline-none"
                 />
@@ -123,7 +124,7 @@ export function ProjectMilestones({ projectId }: { projectId: string }) {
                       className="inline-flex items-center gap-1 rounded border border-line bg-surface-2 px-1.5 py-0.5 text-[10px] text-fg-muted"
                     >
                       <span className="font-mono text-[9.5px] text-fg-subtle">{issue.key}</span>
-                      <button
+                      <ActionButton
                         type="button"
                         aria-label={`Unlink ${issue.key}`}
                         onClick={() =>
@@ -134,19 +135,19 @@ export function ProjectMilestones({ projectId }: { projectId: string }) {
                         className="text-fg-subtle transition-colors hover:text-danger"
                       >
                         <X className="size-2.5" />
-                      </button>
+                      </ActionButton>
                     </span>
                   ))}
                 </div>
               ) : null}
 
               {unlinked.length > 0 ? (
-                <select
+                <Select
                   value=""
-                  onChange={(event) => {
-                    if (!event.target.value) return
+                  onValueChange={(selectedValue) => {
+                    if (!selectedValue) return
                     updateMilestone(milestone.id, {
-                      issueIds: [...milestone.issueIds, event.target.value],
+                      issueIds: [...milestone.issueIds, selectedValue],
                     })
                   }}
                   aria-label="Link issue to milestone"
@@ -158,7 +159,7 @@ export function ProjectMilestones({ projectId }: { projectId: string }) {
                       {issue.key} · {issue.title}
                     </option>
                   ))}
-                </select>
+                </Select>
               ) : null}
             </MilestoneCard>
           )

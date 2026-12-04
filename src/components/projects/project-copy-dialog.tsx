@@ -10,6 +10,7 @@ import { errorText, savedSession, type Session } from '@/lib/team/team-api'
 import type { AppState, Project } from '@/lib/types'
 import { isTauri } from '@/lib/tauri'
 import { uid } from '@/lib/utils'
+import { Checkbox, Textarea } from '@/components/sdk-controls'
 
 //=====> Review and Copy to Team <=====//
 
@@ -119,7 +120,7 @@ export function ProjectCopyDialog({ project, state, onClose }: { project: Projec
             <fieldset className="space-y-3" disabled={pending}>
               <Field label="Destination">
                 <Select aria-label="Team destination" value={workspace}
-                  onChange={(event) => changePreview(() => setWorkspace(event.target.value))}>
+                  onValueChange={(selectedValue) => changePreview(() => setWorkspace(selectedValue))}>
                   <option value="">Choose a Team workspace</option>
                   {destinations.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
                 </Select>
@@ -130,11 +131,11 @@ export function ProjectCopyDialog({ project, state, onClose }: { project: Projec
               </Field>
               <p className="text-xs text-fg-muted">{project.targetDate ? `Target date ${project.targetDate}` : 'No target date'}</p>
               <label className="flex items-center gap-2 text-xs">
-                <input type="checkbox" checked={includeBrief} onChange={(event) => changePreview(() => setIncludeBrief(event.target.checked))} />
+                <Checkbox checked={includeBrief} onCheckedChange={(isChecked) => changePreview(() => setIncludeBrief(isChecked))} />
                 Include the project brief
               </label>
               {includeBrief && <Field label="Brief to share">
-                <textarea aria-label="Brief to share" rows={3} value={brief} maxLength={500}
+                <Textarea aria-label="Brief to share" rows={3} value={brief} maxLength={500}
                   className="w-full rounded-control border border-line bg-surface-2 p-2 text-xs"
                   onChange={(event) => changePreview(() => setBrief(event.target.value))} />
               </Field>}
@@ -143,7 +144,7 @@ export function ProjectCopyDialog({ project, state, onClose }: { project: Projec
                   <p className="text-xs font-medium">{selected.size} {selected.size === 1 ? 'task' : 'tasks'} selected</p>
                   <div className="max-h-40 space-y-1 overflow-y-auto rounded-control border border-line p-2">
                     {tasks.map((task) => <label key={task.id} className="flex items-center gap-2 text-xs">
-                      <input type="checkbox" checked={selected.has(task.id)} onChange={() => toggleTask(task.id)}
+                      <Checkbox checked={selected.has(task.id)} onCheckedChange={() => toggleTask(task.id)}
                         disabled={!selected.has(task.id) && selected.size >= COPY_TASK_LIMIT} />
                       <span className="text-fg-subtle">{task.key}</span>
                       <span>{task.title}</span>
@@ -151,8 +152,8 @@ export function ProjectCopyDialog({ project, state, onClose }: { project: Projec
                   </div>
                   <p className="text-xs text-fg-muted">Selected tasks include their title, workflow role, priority, and due date. Team assigns new keys.</p>
                   {selected.size > 0 && <label className="flex items-center gap-2 text-xs">
-                    <input type="checkbox" checked={includeDetails}
-                      onChange={(event) => changePreview(() => setIncludeDetails(event.target.checked))} />
+                    <Checkbox checked={includeDetails}
+                      onCheckedChange={(isChecked) => changePreview(() => setIncludeDetails(isChecked))} />
                     Include descriptions and checklists for selected tasks
                   </label>}
                 </div>
@@ -192,8 +193,8 @@ function CopyRecords({ group, rows, selected, onToggle }: {
       <div className="max-h-28 space-y-1 overflow-y-auto rounded-control border border-line p-2">
         {rows.map(({ id, title }) => (
           <label key={id} className="flex items-center gap-2 text-xs">
-            <input type="checkbox" checked={ids.has(id)} disabled={!ids.has(id) && ids.size >= COPY_TASK_LIMIT}
-              onChange={() => onToggle(group, id)} />
+            <Checkbox checked={ids.has(id)} disabled={!ids.has(id) && ids.size >= COPY_TASK_LIMIT}
+              onCheckedChange={() => onToggle(group, id)} />
             {title}
           </label>
         ))}

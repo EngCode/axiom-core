@@ -52,6 +52,7 @@ import {
   type UpdateProgress,
 } from '@/lib/updates'
 import { cn } from '@/lib/utils'
+import { Checkbox, TextControl, ToggleButton } from '@/components/sdk-controls'
 
 
 async function resizeBackgroundImage(file: File): Promise<string> {
@@ -255,11 +256,10 @@ export default function UserPage() {
               {THEMES.map((entry) => {
                 const active = state.theme === entry.id
                 return (
-                  <button
+                  <ToggleButton
                     key={entry.id}
-                    type="button"
-                    onClick={() => setTheme(entry.id)}
-                    aria-pressed={active}
+                    onPressedChange={() => setTheme(entry.id)}
+                    pressed={active}
                     className={cn(
                       'rounded-card border p-3 text-start transition-colors',
                       active
@@ -283,7 +283,7 @@ export default function UserPage() {
                     <span className="mt-1.5 block text-[10.5px] leading-4 text-fg-subtle">
                       {entry.description}
                     </span>
-                  </button>
+                  </ToggleButton>
                 )
               })}
             </div>
@@ -308,35 +308,31 @@ export default function UserPage() {
                 </p>
               </div>
               <div className="inline-flex items-center rounded-control border border-line bg-surface p-0.5">
-                <button
-                  type="button"
-                  aria-pressed={!pageOnly}
-                  onClick={() => updatePageBackground(location.pathname, null)}
+                <ToggleButton
+                  pressed={!pageOnly}
+                  onPressedChange={() => updatePageBackground(location.pathname, null)}
                   className={`rounded-control px-2 py-1 text-[10.5px] transition-colors ${
                     pageOnly ? 'text-fg-subtle hover:text-fg' : 'bg-surface-3 text-fg'
                   }`}
                 >
                   Everywhere
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={pageOnly}
-                  onClick={() => updatePageBackground(location.pathname, {})}
+                </ToggleButton>
+                <ToggleButton
+                  pressed={pageOnly}
+                  onPressedChange={() => updatePageBackground(location.pathname, {})}
                   className={`rounded-control px-2 py-1 text-[10.5px] transition-colors ${
                     pageOnly ? 'bg-surface-3 text-fg' : 'text-fg-subtle hover:text-fg'
                   }`}
                 >
                   This page
-                </button>
+                </ToggleButton>
               </div>
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <Field label="Style">
                 <Select
                   value={background.kind}
-                  onChange={(event) =>
-                    applyBackground({ kind: event.target.value as BackgroundKind })
-                  }
+                  onValueChange={(selectedValue) => applyBackground({ kind: selectedValue as BackgroundKind })}
                 >
                   {BACKGROUND_KINDS.map((entry) => (
                     <option key={entry.id} value={entry.id}>
@@ -348,9 +344,7 @@ export default function UserPage() {
               <Field label="Scope">
                 <Select
                   value={background.scope}
-                  onChange={(event) =>
-                    applyBackground({ scope: event.target.value as BackgroundScope })
-                  }
+                  onValueChange={(selectedValue) => applyBackground({ scope: selectedValue as BackgroundScope })}
                 >
                   {BACKGROUND_SCOPES.map((entry) => (
                     <option key={entry.id} value={entry.id}>
@@ -377,7 +371,7 @@ export default function UserPage() {
                   <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-control border border-line bg-surface-2 px-2.5 text-[11.5px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-3">
                     <Upload className="size-3.5" />
                     Choose image
-                    <input
+                    <TextControl
                       type="file"
                       accept="image/*"
                       className="sr-only"
@@ -408,7 +402,7 @@ export default function UserPage() {
                   {Math.round(background.opacity * 100)}%
                 </span>
               </label>
-              <input
+              <TextControl
                 type="range"
                 min={0}
                 max={0.4}
@@ -525,10 +519,9 @@ export default function UserPage() {
           </div>
 
           <label className="flex items-center gap-2 text-[11.5px] text-fg-muted">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={apiEnabled}
-              onChange={(event) => setApiEnabled(event.target.checked)}
+              onCheckedChange={(isChecked) => setApiEnabled(isChecked)}
               disabled={!api}
               className="size-3.5 accent-[var(--accent)]"
             />

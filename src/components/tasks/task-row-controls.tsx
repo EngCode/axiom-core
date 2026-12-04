@@ -10,6 +10,7 @@ import type { HTMLAttributes, InputHTMLAttributes } from 'react'
 import { StatusIcon } from '@/components/issues/issue-bits'
 import type { Status } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { ActionButton, TextControl } from '@/components/sdk-controls'
 
 //=====> Task Row Controls <=====//
 
@@ -31,10 +32,10 @@ export function TaskCompletion({ status, onToggle }: { status: Status; onToggle?
   const label = status === 'done' ? 'Mark as not done' : 'Mark as done'
   const icon = <StatusIcon status={status} className="size-[15px]" />
   return onToggle ? (
-    <button type="button" aria-label={label} title={label} className="grid size-5 shrink-0 place-items-center rounded transition-colors hover:bg-surface-3"
+    <ActionButton type="button" aria-label={label} title={label} className="grid size-5 shrink-0 place-items-center rounded transition-colors hover:bg-surface-3"
       onClick={(event) => { event.stopPropagation(); onToggle() }}>
       {icon}
-    </button>
+    </ActionButton>
   ) : <span className="grid size-5 shrink-0 place-items-center">{icon}</span>
 }
 
@@ -42,13 +43,13 @@ export function TaskTitle({ title, done, onOpen }: { title: string; done: boolea
   const className = cn('min-w-0 flex-1 truncate text-start text-[13px] outline-none',
     done ? 'text-fg-subtle line-through decoration-fg-subtle/40' : 'text-fg')
   return onOpen ? (
-    <button type="button" className={className} onClick={(event) => { event.stopPropagation(); onOpen() }}>{title}</button>
+    <ActionButton type="button" className={className} onClick={(event) => { event.stopPropagation(); onOpen() }}>{title}</ActionButton>
   ) : <span className={className}>{title}</span>
 }
 
 
 export function TaskTitleInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <input className={cn('w-full bg-transparent pr-10 text-[16px] font-medium tracking-[-0.01em] text-fg outline-none placeholder:text-fg-subtle', className)} {...props} />
+    <TextControl className={cn('w-full bg-transparent pr-10 text-[16px] font-medium tracking-[-0.01em] text-fg outline-none placeholder:text-fg-subtle', className)} {...props} />
   )
 }

@@ -9,6 +9,7 @@ import { Folder, FolderPlus, Pencil, Trash2 } from 'lucide-react'
 
 import type { FolderKind, FolderRecord } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { ActionButton } from '@/components/sdk-controls'
 
 export function FolderTree({
   folders,
@@ -50,17 +51,17 @@ export function FolderTree({
         <span className="text-[9.5px] font-medium tracking-[0.14em] text-fg-subtle uppercase">
           Folders
         </span>
-        {onCreate && <button
+        {onCreate && <ActionButton
           type="button"
           onClick={() => create(null)}
           aria-label="New folder"
           className="ms-auto grid size-5 place-items-center rounded text-fg-subtle transition-colors hover:bg-surface-2 hover:text-fg"
         >
           <FolderPlus className="size-3" />
-        </button>}
+        </ActionButton>}
       </div>
 
-      <button
+      <ActionButton
         type="button"
         onClick={() => onSelect(null)}
         className={cn(
@@ -73,7 +74,7 @@ export function FolderTree({
         <span className="ms-auto text-[9.5px] text-fg-subtle tabular-nums">
           {total}
         </span>
-      </button>
+      </ActionButton>
 
       {roots.map((folder) => (
         <FolderNode
@@ -139,39 +140,39 @@ function FolderNode({
             : 'text-fg-muted hover:bg-surface-2/60',
         )}
       >
-        <button
+        <ActionButton
           type="button"
           onClick={() => onSelect(folder.id)}
           className="flex min-w-0 flex-1 items-center gap-1.5 text-start"
         >
           <Folder className="size-3 shrink-0" />
           <span className="truncate">{folder.name}</span>
-        </button>
+        </ActionButton>
         <span className="text-[9.5px] text-fg-subtle tabular-nums">{counts[folder.id] ?? 0}</span>
-        {onCreate && <button
+        {onCreate && <ActionButton
           type="button"
           aria-label={`New subfolder in ${folder.name}`}
           onClick={() => onCreate?.(folder.id)}
           className="hidden text-fg-subtle hover:text-fg group-hover:block"
         >
           <FolderPlus className="size-3" />
-        </button>}
-        {onRename && <button
+        </ActionButton>}
+        {onRename && <ActionButton
           type="button"
           aria-label={`Rename ${folder.name}`}
           onClick={rename}
           className="hidden text-fg-subtle hover:text-fg group-hover:block"
         >
           <Pencil className="size-3" />
-        </button>}
-        {onDelete && <button
+        </ActionButton>}
+        {onDelete && <ActionButton
           type="button"
           aria-label={`Delete ${folder.name}`}
           onClick={remove}
           className="hidden text-fg-subtle hover:text-danger group-hover:block"
         >
           <Trash2 className="size-3" />
-        </button>}
+        </ActionButton>}
       </div>
       {children.map((child) => (
         <div key={child.id} style={{ paddingInlineStart: 12 }}>

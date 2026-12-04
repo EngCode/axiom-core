@@ -11,6 +11,7 @@ import { Button, Field, Modal, Select } from '@/components/ui'
 import { useApp } from '@/lib/store'
 import type { Project, ProjectDeleteMode } from '@/lib/types'
 import { pluralize } from '@/lib/utils'
+import { ToggleButton } from '@/components/sdk-controls'
 
 const MODES: { id: ProjectDeleteMode; label: string; hint: string }[] = [
   {
@@ -97,11 +98,10 @@ export function DeleteProjectDialog({
 
             return (
               <div key={option.id}>
-                <button
-                  type="button"
+                <ToggleButton
                   disabled={disabled}
-                  onClick={() => setMode(option.id)}
-                  aria-pressed={active}
+                  onPressedChange={() => setMode(option.id)}
+                  pressed={active}
                   className={`flex w-full items-start gap-2.5 rounded-control border p-3 text-start transition-colors ${
                     active
                       ? option.id === 'delete'
@@ -133,12 +133,12 @@ export function DeleteProjectDialog({
                       {option.hint}
                     </span>
                   </span>
-                </button>
+                </ToggleButton>
 
                 {option.id === 'move' && active ? (
                   <div className="mt-2 ps-7">
                     <Field label="Destination">
-                      <Select value={targetId} onChange={(event) => setTargetId(event.target.value)}>
+                      <Select value={targetId} onValueChange={(selectedValue) => setTargetId(selectedValue)}>
                         {destinations.map((destination) => (
                           <option key={destination.id} value={destination.id}>
                             {destination.name}

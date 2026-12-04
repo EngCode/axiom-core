@@ -233,9 +233,9 @@ export default function TeamPage() {
       ) : (
         <>
           {session.workspaces.length > 1 && (
-            <Select className="w-auto" aria-label="Team workspace" value={workspace?.id ?? ''} onChange={(event) => {
+            <Select className="w-auto" aria-label="Team workspace" value={workspace?.id ?? ''} onValueChange={(selectedValue) => {
               navigate('/team', { replace: true })
-              team.selectWorkspace(event.target.value)
+              team.selectWorkspace(selectedValue)
             }}>
               {session.workspaces.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
             </Select>

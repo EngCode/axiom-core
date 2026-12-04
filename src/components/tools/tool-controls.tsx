@@ -2,9 +2,10 @@
  * ===> 01 - Image Tool Controls
  */
 
-import { Input } from '@/components/ui'
+import { Input, Select } from '@/components/ui'
 import { type ToolId } from '@/lib/tools/tools'
 import { FORMATS, type OutputFormat } from '@/lib/tools/image-processing'
+import { ActionButton, Checkbox, TextControl } from '@/components/sdk-controls'
 
 //=====> Image Tool Controls <=====//
 
@@ -79,17 +80,16 @@ export function ToolControls({
           </label>
         </div>
         <label className="flex items-center gap-2 text-[11px] text-fg-muted">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={lockAspect}
-            onChange={(event) => onLock(event.target.checked)}
+            onCheckedChange={(isChecked) => onLock(isChecked)}
             className="size-3.5 accent-[var(--accent)]"
           />
           Lock aspect ratio
         </label>
         <div className="flex flex-wrap gap-1.5">
           {[25, 50, 75, 100].map((percent) => (
-            <button
+            <ActionButton
               key={percent}
               type="button"
               onClick={() => {
@@ -99,7 +99,7 @@ export function ToolControls({
               className="rounded-control border border-line px-2 py-1 text-[10.5px] text-fg-subtle transition-colors hover:border-line-strong hover:text-fg"
             >
               {percent}%
-            </button>
+            </ActionButton>
           ))}
         </div>
       </div>
@@ -112,9 +112,9 @@ export function ToolControls({
       <div className="space-y-3">
         <label className="text-[10px] font-medium tracking-[0.12em] text-fg-subtle uppercase">
           Format
-          <select
+          <Select
             value={format}
-            onChange={(event) => onFormat(event.target.value as OutputFormat)}
+            onValueChange={(selectedValue) => onFormat(selectedValue as OutputFormat)}
             className="mt-1 h-9 w-full rounded-control border border-line bg-surface-2 px-2 text-[12px] text-fg outline-none"
           >
             {FORMATS.map((entry) => (
@@ -122,13 +122,13 @@ export function ToolControls({
                 {entry.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {format !== 'png' ? (
           <label className="block text-[10px] font-medium tracking-[0.12em] text-fg-subtle uppercase">
             Quality
             <span className="float-end text-fg-muted">{Math.round(quality * 100)}%</span>
-            <input
+            <TextControl
               type="range"
               min={0.4}
               max={1}
@@ -150,7 +150,7 @@ export function ToolControls({
         <label className="text-[10px] font-medium tracking-[0.12em] text-fg-subtle uppercase">
           Colour
           <div className="mt-1 flex items-center gap-2">
-            <input
+            <TextControl
               type="color"
               value={tint}
               onChange={(event) => onTint(event.target.value)}
@@ -162,7 +162,7 @@ export function ToolControls({
         <label className="block text-[10px] font-medium tracking-[0.12em] text-fg-subtle uppercase">
           Strength
           <span className="float-end text-fg-muted">{intensity}%</span>
-          <input
+          <TextControl
             type="range"
             min={0}
             max={100}

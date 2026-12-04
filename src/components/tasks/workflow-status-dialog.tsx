@@ -43,8 +43,8 @@ export function WorkflowStatusDialog({
         <div className="space-y-3 px-5 pt-5 pb-4">
           <h2 className="text-[15px] font-semibold text-fg">Manage statuses</h2>
           <Field label="Custom status">
-            <Select aria-label="Status to edit" value={draft.id} disabled={pending} onChange={(event) => {
-              const existing = customStatuses.find(({ id }) => id === event.target.value)
+            <Select aria-label="Status to edit" value={draft.id} disabled={pending} onValueChange={(selectedValue) => {
+              const existing = customStatuses.find(({ id }) => id === selectedValue)
               setDraft(existing ?? { id: '', label: '', role: 'in_progress' })
               setConfirmRemove(false)
             }}>
@@ -58,7 +58,7 @@ export function WorkflowStatusDialog({
           </Field>
           <Field label="Workflow role">
             <Select aria-label="Workflow role" disabled={!!stored || pending} value={draft.role}
-              onChange={(event) => setDraft({ ...draft, role: event.target.value as Status })}>
+              onValueChange={(selectedValue) => setDraft({ ...draft, role: selectedValue as Status })}>
               {roles.map((role) => <option key={role} value={role}>{STATUS_META[role].label}</option>)}
             </Select>
           </Field>
