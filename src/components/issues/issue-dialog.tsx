@@ -58,6 +58,7 @@ export function IssueDialog() {
         defaultStatus={issueDialog.status ?? 'todo'}
         defaultWorkflowStatusId={issueDialog.workflowStatusId}
         defaultProjectId={issueDialog.projectId ?? null}
+        defaultDueDate={issueDialog.dueDate ?? null}
         onClose={closeIssueDialog}
       />
     </Modal>
@@ -301,12 +302,14 @@ function IssueForm({
   defaultStatus,
   defaultWorkflowStatusId,
   defaultProjectId,
+  defaultDueDate,
   onClose,
 }: {
   issue?: Issue
   defaultStatus: Status
   defaultWorkflowStatusId?: string
   defaultProjectId: string | null
+  defaultDueDate: string | null
   onClose: () => void
 }) {
   const { state, addIssue, updateIssue, deleteIssue } = useApp()
@@ -323,7 +326,7 @@ function IssueForm({
     statusId: issue ? savedWorkflow?.id ?? issue.status : initialWorkflow?.id ?? defaultStatus,
     priority: issue?.priority ?? 'none',
     projectId: issue?.projectId ?? defaultProjectId ?? '',
-    dueDate: issue?.dueDate ?? null,
+    dueDate: issue ? issue.dueDate : defaultDueDate,
   })
 
   function handleSubmit() {

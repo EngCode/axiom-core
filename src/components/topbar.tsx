@@ -4,19 +4,20 @@
  */
 
 import { ChevronRight, Menu, Plus, Search } from 'lucide-react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 
 import { useApp } from '@/lib/store'
 import { toolById } from '@/lib/tools/tools'
-import { useUI } from '@/lib/ui'
+import { PALETTE_SHORTCUT, useUI } from '@/lib/ui'
 
 import type { TeamNavigation } from './sidebar'
-import { ThemePicker } from './appearance/theme-picker'
-import { Avatar, Button, IconButton, Kbd } from './ui'
+import { Button, IconButton, Input, Kbd } from './ui'
 
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Dashboard',
   '/issues': 'Issues',
+  '/calendar': 'Calendar',
+  '/appearance': 'Appearance',
   '/projects': 'Projects',
   '/notes': 'Notes',
   '/docs': 'Documentation',
@@ -41,8 +42,15 @@ export function Topbar({ onOpenMobileNav, team }: { onOpenMobileNav: () => void;
     : undefined
   const title = team?.title ?? project?.name ?? tool?.name ?? PAGE_TITLES[location.pathname] ?? 'Not found'
 
+  function searchFromInput(input: HTMLInputElement) {
+    const query = input.value
+    if (!query) return
+    input.value = ''
+    openPalette(query)
+  }
+
   return (
-    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface/80 px-3 backdrop-blur-md sm:px-4">
+    <header className="workspace-topbar sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface/80 px-3 backdrop-blur-md sm:px-4">
       <IconButton label="Open navigation" className="lg:hidden" onClick={onOpenMobileNav}>
         <Menu className="size-4" />
       </IconButton>
@@ -53,41 +61,47 @@ export function Topbar({ onOpenMobileNav, team }: { onOpenMobileNav: () => void;
         <span className="truncate font-medium text-fg">{title}</span>
       </div>
 
-      <div className="ms-auto flex items-center gap-1.5">
-        {team ? (
-          <>
-            <ThemePicker className="hidden sm:block" />
-            {team.accountName && <Avatar name={team.accountName} size="md" className="ms-0.5" />}
-          </>
-        ) : (
-          <>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={openPalette}
-          className="hidden pr-1.5 text-fg-subtle sm:inline-flex"
-        >
-          <Search className="size-3.5" />
-          Search
-          <Kbd className="ms-2">⌘K</Kbd>
-        </Button>
-
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => openIssueDialog()}
-          title="New issue — press C"
-        >
-          <Plus className="size-3.5" />
-          <span className="hidden sm:inline">New issue</span>
-        </Button>
-
-        <ThemePicker className="hidden sm:block" />
-
-        <Link to="/user" aria-label="User" title="User"><Avatar name={state.identity.ownerName} size="md" className="ms-0.5" /></Link>
-          </>
-        )}
-      </div>
+      {!team && (
+        <div className="ms-auto flex shrink-0 items-center gap-1.5">
+          <div className="relative w-28 sm:w-44 lg:w-52">
+            <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 start-2.5 size-3.5 -translate-y-1/2 text-fg-subtle" />
+            <Input
+              type="search"
+              aria-label="Search workspace"
+              aria-haspopup="dialog"
+              autoComplete="off"
+              placeholder="Search…"
+              className="h-8 ps-8 pe-2 lg:pe-14"
+              onClick={() => openPalette()}
+              onChange={(event) => {
+                if (event.nativeEvent instanceof InputEvent && event.nativeEvent.isComposing) return
+                searchFromInput(event.currentTarget)
+              }}
+              onCompositionEnd={(event) => searchFromInput(event.currentTarget)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+                event.preventDefault()
+                openPalette()
+              }}
+            />
+            <Kbd className="pointer-events-none absolute top-1/2 end-1.5 hidden -translate-y-1/2 lg:inline-flex">
+              {PALETTE_SHORTCUT}
+            </Kbd>
+          </div>
+          {location.pathname !== '/calendar' && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => openIssueDialog()}
+              aria-label="New issue"
+              title="New issue — press C"
+            >
+              <Plus aria-hidden="true" className="size-3.5" />
+              <span className="hidden sm:inline">New issue</span>
+            </Button>
+          )}
+        </div>
+      )}
     </header>
   )
 }

@@ -4,11 +4,12 @@
  * ===> 03 - Palette Component
  */
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, CommandItem, CommandList } from '@ui-sdk/react/command'
 import { Dialog, DialogBackdrop, DialogContent } from '@ui-sdk/react/dialog'
 import {
   BookOpen,
+  CalendarDays,
   CircleDot,
   FileText,
   CornerDownLeft,
@@ -28,7 +29,7 @@ import { useNavigate } from 'react-router-dom'
 import { STATUS_META } from '@/lib/meta'
 import { THEMES, nextTheme, themeMeta } from '@/lib/themes/registry'
 import { useApp } from '@/lib/store'
-import { useUI } from '@/lib/ui'
+import { PALETTE_SHORTCUT, useUI } from '@/lib/ui'
 
 import { StatusIcon } from '@/components/issues/issue-bits'
 import { Kbd } from './ui'
@@ -47,15 +48,9 @@ const GROUP_ORDER: PaletteItem['group'][] = ['Pages', 'Actions', 'Issues', 'Note
 
 export function CommandPalette() {
   const { state, setTheme, addNote } = useApp()
-  const { paletteOpen, closePalette, openIssueDialog } = useUI()
+  const { paletteQuery, setPaletteQuery, closePalette, openIssueDialog } = useUI()
   const navigate = useNavigate()
-  const [query, setQuery] = useState('')
-
-  useEffect(() => {
-    if (paletteOpen) {
-      setQuery('')
-    }
-  }, [paletteOpen])
+  const query = paletteQuery ?? ''
 
   const items = useMemo<PaletteItem[]>(() => {
     const openCount = state.issues.filter((issue) => issue.status !== 'done').length
@@ -76,6 +71,24 @@ export function CommandPalette() {
         icon: <LayoutDashboard className="size-3.5" />,
         keywords: 'home today start',
         run: () => navigate('/'),
+      },
+      {
+        id: 'page-calendar',
+        group: 'Pages',
+        title: 'Calendar',
+        subtitle: 'Due dates and project deadlines',
+        icon: <CalendarDays className="size-3.5" />,
+        keywords: 'schedule agenda month week',
+        run: () => navigate('/calendar'),
+      },
+      {
+        id: 'page-appearance',
+        group: 'Pages',
+        title: 'Appearance',
+        subtitle: 'Themes and backgrounds',
+        icon: <Palette className="size-3.5" />,
+        keywords: 'theme colors preview settings',
+        run: () => navigate('/appearance'),
       },
       {
         id: 'page-issues',
@@ -227,17 +240,17 @@ export function CommandPalette() {
   }, [items, query])
 
   return (
-    <Dialog open={paletteOpen} onOpenChange={(open) => { if (!open) closePalette() }}>
-      <DialogBackdrop className="z-[60] bg-black/55 backdrop-blur-[3px]" />
+    <Dialog open={paletteQuery !== null} persistentElements={['[data-axiom-title-bar]']} onOpenChange={(open) => { if (!open) closePalette() }}>
+      <DialogBackdrop className="top-[var(--desktop-title-bar-height,0px)] z-[60] bg-black/55 backdrop-blur-[3px]" />
       <DialogContent
         aria-label="Command palette"
         initialFocus="[data-slot='command-input']"
-        className="animate-pop-in fixed inset-auto top-[12vh] left-1/2 z-[60] m-0 block h-fit w-[calc(100%-2rem)] max-w-[560px] -translate-x-1/2 overflow-hidden rounded-xl border border-line bg-surface p-0 text-fg shadow-[0_32px_90px_-24px_rgba(0,0,0,0.6)]"
+        className="material-dialog animate-pop-in fixed inset-auto top-[12vh] left-1/2 z-[60] m-0 block h-fit w-[calc(100%-2rem)] max-w-[560px] -translate-x-1/2 overflow-hidden rounded-xl border border-line bg-surface/95 p-0 text-fg shadow-[0_32px_90px_-24px_rgba(0,0,0,0.6)]"
       >
         <Command
           data-axiom-control=""
           query={query}
-          onQueryChange={setQuery}
+          onQueryChange={setPaletteQuery}
           filter={false}
           onAction={(id) => {
             const item = visible.find((entry) => entry.id === id)
@@ -246,7 +259,7 @@ export function CommandPalette() {
             item.run()
           }}
         >
-          <div className="flex items-center gap-2.5 border-b border-line px-4">
+          <div className="command-search-row flex items-center gap-2.5 border-b border-line px-4">
             <Search aria-hidden="true" className="size-4 shrink-0 text-fg-subtle" />
             <CommandInput
               data-axiom-control=""
@@ -256,10 +269,12 @@ export function CommandPalette() {
             />
             <Kbd>Esc</Kbd>
           </div>
-          <CommandEmpty className="px-3 py-10 text-center text-[13px] text-fg-subtle">
-            No results for “{query.trim()}”
-          </CommandEmpty>
-          <CommandList data-axiom-control="" className="slim-scroll max-h-[52vh] overflow-y-auto p-2">
+          {visible.length === 0 && (
+            <CommandEmpty className="px-3 py-5 text-center text-[13px] text-fg-subtle">
+              No results for “{query.trim()}”
+            </CommandEmpty>
+          )}
+          <CommandList data-axiom-control="" className="slim-scroll max-h-[52vh] overflow-y-auto p-2 empty:p-0">
             {GROUP_ORDER.map((group) => {
               const groupItems = visible.filter((item) => item.group === group)
               if (groupItems.length === 0) return null
@@ -294,7 +309,7 @@ export function CommandPalette() {
           <div className="flex items-center gap-3 border-t border-line bg-surface-2/50 px-4 py-2 text-[10.5px] text-fg-subtle">
             <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> navigate</span>
             <span className="flex items-center gap-1"><Kbd>↵</Kbd> open</span>
-            <span className="ms-auto flex items-center gap-1"><Kbd>⌘K</Kbd> toggle</span>
+            <span className="ms-auto flex items-center gap-1"><Kbd>{PALETTE_SHORTCUT}</Kbd> toggle</span>
           </div>
         </Command>
       </DialogContent>

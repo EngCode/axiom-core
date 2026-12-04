@@ -20,7 +20,7 @@ import {
   Settings2,
   Upload,
 } from 'lucide-react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
 import {
   Button,
@@ -29,20 +29,13 @@ import {
   Field,
   Input,
   PageHeader,
-  Select,
 } from '@/components/ui'
-import {
-  BACKGROUND_KINDS,
-  BACKGROUND_SCOPES,
-  DEFAULT_APPEARANCE,
-} from '@/lib/appearance'
 import { exportWorkspaceBackup, importWorkspaceBackup, restartApp } from '@/lib/personal/backup'
 import { DEFAULT_IDENTITY } from '@/lib/identity'
 import { getLocalApiStatus, saveLocalApiConfig, type LocalApiStatus } from '@/lib/personal/local-api'
 import { useApp } from '@/lib/store'
 import { isTauri } from '@/lib/tauri'
-import { THEMES, themeMeta } from '@/lib/themes/registry'
-import type { BackgroundKind, BackgroundScope, BackgroundSettings, Identity } from '@/lib/types'
+import type { Identity } from '@/lib/types'
 import {
   checkForUpdate,
   getAppVersion,
@@ -52,28 +45,14 @@ import {
   type UpdateProgress,
 } from '@/lib/updates'
 import { cn } from '@/lib/utils'
-import { Checkbox, TextControl, ToggleButton } from '@/components/sdk-controls'
+import { Checkbox } from '@/components/sdk-controls'
 
 
-async function resizeBackgroundImage(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bitmap.width * scale)
-  canvas.height = Math.round(bitmap.height * scale)
-
-  const context = canvas.getContext('2d')
-  if (!context) throw new Error('Canvas is unavailable')
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  bitmap.close()
-
-  return canvas.toDataURL('image/jpeg', 0.82)
-}
 //=====> Settings Page <=====//
 
 export default function UserPage() {
   //===> Read State & Actions <===//
-  const { state, setTheme, updateIdentity, updateBackground, updatePageBackground, resetData } = useApp()
+  const { state, updateIdentity, resetData } = useApp()
   const [api, setApi] = useState<LocalApiStatus | null>(null)
   const [apiPort, setApiPort] = useState('47615')
   const [apiToken, setApiToken] = useState('')
@@ -109,16 +88,6 @@ export default function UserPage() {
   }, [])
 
   //===> Derive Display Values <===//
-  const location = useLocation()
-  const pageBackground = state.appearance.pageBackgrounds[location.pathname]
-  const pageOnly = Boolean(pageBackground)
-  const background = pageBackground ?? state.appearance.background
-
-  function applyBackground(patch: Partial<BackgroundSettings>) {
-    if (pageOnly) updatePageBackground(location.pathname, patch)
-    else updateBackground(patch)
-  }
-  const theme = themeMeta(state.theme)
   const updatePercent =
     updateProgress && updateProgress.total > 0
       ? Math.min(100, Math.round((updateProgress.downloaded / updateProgress.total) * 100))
@@ -244,191 +213,17 @@ export default function UserPage() {
       <PageHeader
         eyebrow="Personal"
         title="User"
-        description="Your profile, appearance and local workspace. Private by default."
+        description="Your profile and local workspace settings."
       />
 
-      {/*=====> Appearance Section <=====*/}
-      <Card>
-        <CardHeader title="Appearance" hint={`${theme.name} · theme`} />
-        <div className="space-y-4 px-4 pb-4">
-          {THEMES.length > 1 ? (
-            <div className="grid gap-2 sm:grid-cols-3">
-              {THEMES.map((entry) => {
-                const active = state.theme === entry.id
-                return (
-                  <ToggleButton
-                    key={entry.id}
-                    onPressedChange={() => setTheme(entry.id)}
-                    pressed={active}
-                    className={cn(
-                      'rounded-card border p-3 text-start transition-colors',
-                      active
-                        ? 'border-accent/50 bg-accent-soft/40'
-                        : 'border-line bg-surface-2/30 hover:border-line-strong',
-                    )}
-                  >
-                    <span className="flex items-center gap-2">
-                      <span className="flex shrink-0 items-center -space-x-1">
-                        {entry.swatch.map((color) => (
-                          <span
-                            key={color}
-                            className="size-3 rounded-full border border-line"
-                            style={{ backgroundColor: color }}
-                          />
-                        ))}
-                      </span>
-                      <span className="truncate text-[12.5px] font-medium text-fg">{entry.name}</span>
-                      {active ? <Check className="ms-auto size-3.5 shrink-0 text-accent" /> : null}
-                    </span>
-                    <span className="mt-1.5 block text-[10.5px] leading-4 text-fg-subtle">
-                      {entry.description}
-                    </span>
-                  </ToggleButton>
-                )
-              })}
-            </div>
-          ) : null}
-
-          {/*====> Background Layer <====*/}
-          <div className="border-t border-line pt-4">
-            <p className="text-[11px] font-medium tracking-[0.14em] text-fg-subtle uppercase">
-              Background
-            </p>
-            <p className="mt-1 text-[11.5px] leading-5 text-fg-muted">
-              A decorative layer blended into the theme canvas. It never touches content contrast.
-            </p>
-
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-surface-2/30 px-2.5 py-2">
-              <div>
-                <p className="text-[10px] font-medium tracking-[0.12em] text-fg-subtle uppercase">
-                  Apply to
-                </p>
-                <p className="text-[10px] text-fg-subtle">
-                  {pageOnly ? `Only ${location.pathname}` : 'Every page'}
-                </p>
-              </div>
-              <div className="inline-flex items-center rounded-control border border-line bg-surface p-0.5">
-                <ToggleButton
-                  pressed={!pageOnly}
-                  onPressedChange={() => updatePageBackground(location.pathname, null)}
-                  className={`rounded-control px-2 py-1 text-[10.5px] transition-colors ${
-                    pageOnly ? 'text-fg-subtle hover:text-fg' : 'bg-surface-3 text-fg'
-                  }`}
-                >
-                  Everywhere
-                </ToggleButton>
-                <ToggleButton
-                  pressed={pageOnly}
-                  onPressedChange={() => updatePageBackground(location.pathname, {})}
-                  className={`rounded-control px-2 py-1 text-[10.5px] transition-colors ${
-                    pageOnly ? 'bg-surface-3 text-fg' : 'text-fg-subtle hover:text-fg'
-                  }`}
-                >
-                  This page
-                </ToggleButton>
-              </div>
-            </div>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <Field label="Style">
-                <Select
-                  value={background.kind}
-                  onValueChange={(selectedValue) => applyBackground({ kind: selectedValue as BackgroundKind })}
-                >
-                  {BACKGROUND_KINDS.map((entry) => (
-                    <option key={entry.id} value={entry.id}>
-                      {entry.label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Scope">
-                <Select
-                  value={background.scope}
-                  onValueChange={(selectedValue) => applyBackground({ scope: selectedValue as BackgroundScope })}
-                >
-                  {BACKGROUND_SCOPES.map((entry) => (
-                    <option key={entry.id} value={entry.id}>
-                      {entry.label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            </div>
-
-            {background.kind === 'image' ? (
-              <div className="mt-3">
-                <Field label="Image URL">
-                  <Input
-                    value={background.imageUrl}
-                    onChange={(event) => applyBackground({ imageUrl: event.target.value })}
-                    placeholder="https://…/texture.jpg"
-                  />
-                </Field>
-                <p className="mt-1 text-[10px] text-fg-subtle">
-                  Images are blended with soft-light over the current theme.
-                </p>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-control border border-line bg-surface-2 px-2.5 text-[11.5px] font-medium text-fg transition-colors hover:border-line-strong hover:bg-surface-3">
-                    <Upload className="size-3.5" />
-                    Choose image
-                    <TextControl
-                      type="file"
-                      accept="image/*"
-                      className="sr-only"
-                      onChange={async (event) => {
-                        const file = event.target.files?.[0]
-                        if (!file || !file.type.startsWith('image/')) return
-                        try {
-                          const imageUrl = await resizeBackgroundImage(file)
-                          applyBackground({ kind: 'image', imageUrl })
-                        } catch {
-                          window.alert('That image could not be read.')
-                        }
-                        event.target.value = ''
-                      }}
-                    />
-                  </label>
-                  <span className="text-[10px] text-fg-subtle">
-                    Resized to 1600 px and stored locally.
-                  </span>
-                </div>
-              </div>
-            ) : null}
-
-            <div className="mt-3">
-              <label className="flex items-center justify-between gap-3 text-[10.5px] font-medium tracking-[0.12em] text-fg-subtle uppercase">
-                Opacity
-                <span className="text-fg-muted tabular-nums">
-                  {Math.round(background.opacity * 100)}%
-                </span>
-              </label>
-              <TextControl
-                type="range"
-                min={0}
-                max={0.4}
-                step={0.02}
-                value={background.opacity}
-                onChange={(event) => applyBackground({ opacity: Number(event.target.value) })}
-                className="mt-2 h-1.5 w-full cursor-pointer accent-[var(--accent)]"
-                aria-label="Background opacity"
-              />
-            </div>
-
-            <div className="mt-3 flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                if (pageOnly) updatePageBackground(location.pathname, null)
-                else updateBackground(DEFAULT_APPEARANCE.background)
-              }}
-              >
-                <RotateCcw className="size-3.5" />
-                Clear background
-              </Button>
-            </div>
-          </div>
+      <Card className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div>
+          <h2 className="text-[13px] font-semibold">Appearance</h2>
+          <p className="mt-0.5 text-[11px] text-fg-muted">Themes and workspace backgrounds</p>
         </div>
+        <Link to="/appearance" className="rounded-control border border-line bg-surface-2 px-3 py-2 text-[12px] text-fg hover:bg-surface-3">
+          Open appearance
+        </Link>
       </Card>
 
       {/*=====> Profile Section <=====*/}

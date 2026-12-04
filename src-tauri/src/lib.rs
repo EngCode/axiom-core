@@ -88,6 +88,7 @@ fn show_main_window(app: &tauri::AppHandle) {
 
     let builder = WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::App("index.html".into()))
         .title("Axiom Core")
+        .decorations(!cfg!(target_os = "windows"))
         .inner_size(1240.0, 860.0)
         .min_inner_size(900.0, 620.0)
         .center();

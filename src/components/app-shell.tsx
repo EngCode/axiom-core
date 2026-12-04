@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
 import { useApp } from '@/lib/store'
+import { cn } from '@/lib/utils'
 
 import { AppBackground } from './app-background'
 import { Kbd } from './ui'
@@ -17,44 +18,49 @@ export function AppShell({ team, children }: { team?: TeamNavigation; children?:
   const { state } = useApp()
   const location = useLocation()
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const wide = location.pathname.endsWith('/calendar') || location.pathname === '/appearance'
+  const [, firstArea, teamArea] = location.pathname.split('/')
+  const area = firstArea === 'team' ? teamArea || 'projects' : firstArea || 'dashboard'
 
   useEffect(() => {
     setMobileNavOpen(false)
   }, [location.pathname, location.search])
 
   return (
-    <div className="relative flex h-full overflow-hidden">
+    <div data-area={area} className="workspace-shell relative flex h-full min-h-0">
       <AppBackground scope="window" />
-      <Sidebar team={team} mobileOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
+      <div className="workspace-frame relative z-10 flex min-h-0 min-w-0 flex-1">
+        <Sidebar team={team} mobileOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
 
-      {mobileNavOpen ? (
-        <div
-          className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[1px] lg:hidden"
-          onClick={() => setMobileNavOpen(false)}
-          aria-hidden="true"
-        />
-      ) : null}
+        {mobileNavOpen ? (
+          <div
+            className="fixed inset-x-0 bottom-0 top-[var(--desktop-title-bar-height,0px)] z-30 bg-black/50 backdrop-blur-[1px] lg:hidden"
+            onClick={() => setMobileNavOpen(false)}
+            aria-hidden="true"
+          />
+        ) : null}
 
-      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <Topbar team={team} onOpenMobileNav={() => setMobileNavOpen(true)} />
+        <div className="workspace-content relative z-10 flex min-h-0 min-w-0 flex-1 flex-col">
+          <Topbar team={team} onOpenMobileNav={() => setMobileNavOpen(true)} />
 
-        <main id="main-scroll" className="slim-scroll flex-1 overflow-y-auto">
-          <div className="relative mx-auto w-full max-w-[1180px] px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
-            <AppBackground scope="content" />
-            <div className="relative">
-              {children ?? <Outlet />}
+          <main id="main-scroll" className="slim-scroll min-h-0 flex-1 overflow-y-auto">
+            <div className={cn("relative mx-auto w-full px-4 py-6 sm:px-6 sm:py-7 lg:px-8", wide ? "max-w-[1680px]" : "max-w-[1180px]")}>
+              <AppBackground scope="content" />
+              <div className="relative">
+                {children ?? <Outlet />}
+              </div>
             </div>
-          </div>
-          {!team && <footer className="mx-auto flex w-full max-w-[1180px] items-center justify-between gap-4 px-4 pb-6 text-[11px] text-fg-subtle sm:px-6 lg:px-8">
-            <span>
-              {new Date().getFullYear()} · {state.identity.appName} — {state.identity.workspaceName} workspace, stored locally
-            </span>
-            <span className="hidden items-center gap-1.5 sm:flex">
-              <Kbd>C</Kbd> new issue <span className="text-fg-subtle/40">/</span>{' '}
-              <Kbd>⌘K</Kbd> search
-            </span>
-          </footer>}
-        </main>
+            {!team && <footer className="mx-auto flex w-full max-w-[1180px] items-center justify-between gap-4 px-4 pb-6 text-[11px] text-fg-subtle sm:px-6 lg:px-8">
+              <span>
+                {new Date().getFullYear()} · {state.identity.appName} — {state.identity.workspaceName} workspace, stored locally
+              </span>
+              <span className="hidden items-center gap-1.5 sm:flex">
+                <Kbd>C</Kbd> new issue <span className="text-fg-subtle/40">/</span>{' '}
+                <Kbd>⌘K</Kbd> search
+              </span>
+            </footer>}
+          </main>
+        </div>
       </div>
     </div>
   )

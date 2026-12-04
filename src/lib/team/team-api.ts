@@ -53,7 +53,8 @@ export type TeamTaskDetails = {
 }
 export type TeamActivity = HistoryEntry & { actor: string }
 export type Member = Account & { role: Role }
-export type TeamData = { role: Role; workflowStatuses?: WorkflowStatus[]; projects: TeamProject[]; members: Member[]; taskProjectId: string | null; taskScope: 'project' | 'workspace' | null; tasks: Task[]; people: Pick<Account, 'id' | 'name'>[] }
+type TeamCalendarMilestone = Pick<TeamMilestone, 'id' | 'title' | 'dueDate' | 'status'> & { projectId: string }
+export type TeamData = { calendarMilestones?: TeamCalendarMilestone[]; role: Role; workflowStatuses?: WorkflowStatus[]; projects: TeamProject[]; members: Member[]; taskProjectId: string | null; taskScope: 'project' | 'workspace' | null; tasks: Task[]; people: Pick<Account, 'id' | 'name'>[] }
 export type Session = { origin: string; token: string; account: Account; workspaces: Workspace[] }
 
 

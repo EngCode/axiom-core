@@ -51,7 +51,12 @@ export function AppBackground({ scope }: { scope: BackgroundScope }) {
   const background = state.appearance.pageBackgrounds[location.pathname] ?? state.appearance.background
 
   //===> Guard Clause: Scope, Kind & Opacity <===//
-  if (background.scope !== scope || background.opacity <= 0) return null
+  if (background.scope !== scope) return null
+  return <BackgroundLayer background={background} />
+}
+
+export function BackgroundLayer({ background }: { background: BackgroundSettings }) {
+  if (background.opacity <= 0) return null
 
   //===> Guard Clause: Resolvable Image <===//
   const image = backgroundImage(background)

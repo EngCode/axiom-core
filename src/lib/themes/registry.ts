@@ -14,16 +14,19 @@ export interface ThemeDefinition {
   swatch: [string, string, string]
 }
 
-export type ThemeId = 'classic'
+export type ThemeId = 'classic' | 'graphite' | 'paper' | 'mist'
 
 export const THEMES: ThemeDefinition[] = [
   {
     id: 'classic',
     name: 'Classic',
-    description: 'Crimson on near-black. The original interface.',
+    description: 'Crimson over ink and slate.',
     mode: 'dark',
-    swatch: ['#07080a', '#f5253f', '#edeef3'],
+    swatch: ['#0a0b10', '#ff3b52', '#edeef3'],
   },
+  { id: 'graphite', name: 'Graphite', description: 'Crimson on soft charcoal.', mode: 'dark', swatch: ['#121119', '#ff4e65', '#f2f1f7'] },
+  { id: 'paper', name: 'Paper', description: 'Warm ivory and terracotta.', mode: 'light', swatch: ['#f1ece4', '#92552d', '#28221c'] },
+  { id: 'mist', name: 'Mist', description: 'Cool blue on a pale slate canvas.', mode: 'light', swatch: ['#eaf0f6', '#345f99', '#202b3b'] },
 ]
 
 export const DEFAULT_THEME: ThemeId = 'classic'

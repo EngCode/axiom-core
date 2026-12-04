@@ -34,7 +34,7 @@ export function ThemePicker({ placement = 'down', className }: {
           align={placement === 'up' ? 'start' : 'end'}
           sideOffset={8}
           aria-label="Theme"
-          className="z-[70] w-60 max-w-[calc(100vw-1rem)] overflow-hidden rounded-card border border-line bg-surface p-1 shadow-lg"
+          className="material-dialog z-[70] w-60 max-w-[calc(100vw-1rem)] overflow-hidden rounded-card border border-line bg-surface/95 p-1 shadow-lg"
         >
           <MenuRadioGroup
             value={state.theme}

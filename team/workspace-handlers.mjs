@@ -55,6 +55,13 @@ export function createWorkspaceHandler(database, { membershipFor, projectFor, re
     JOIN accounts a ON a.id = m.account_id WHERE m.workspace_id = ? ORDER BY a.name
   `)
 
+  const calendarMilestones = database.prepare(`
+    SELECT m.id, m.project_id AS projectId, m.title, m.due_date AS dueDate, m.status
+    FROM team_milestones m JOIN projects p ON p.id = m.project_id
+    WHERE p.workspace_id = ? AND m.due_date IS NOT NULL
+    ORDER BY m.due_date, m.id
+  `)
+
   return async function handleWorkspace(request, response, pathname, searchParams, account) {
     const method = request.method
     const route = /^\/api\/team\/workspaces\/([\w-]+)(?:\/(projects|members)(?:\/([\w-]+))?)?$/.exec(pathname)
@@ -75,6 +82,7 @@ export function createWorkspaceHandler(database, { membershipFor, projectFor, re
         tasks: project ? tasksFor(project) : searchParams.get('view') === 'tasks' ? tasksForWorkspace(workspace) : [],
         people: members.map(({ id, name }) => ({ id, name })),
         members: access.role === 'admin' ? members : [],
+        ...(searchParams.get('include') === 'milestones' ? { calendarMilestones: calendarMilestones.all(workspace) } : {}),
       })
     }
     if (collection === 'projects' && ((method === 'POST' && !target) || (method === 'PATCH' && target))) {

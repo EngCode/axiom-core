@@ -62,7 +62,7 @@ export const LibraryTile = memo(function LibraryTile({
     <ActionButton
       type="button"
       onClick={() => onOpen(card.id)}
-      className="group overflow-hidden rounded-card border border-line bg-surface text-start transition-colors hover:border-line-strong"
+      className="material-panel group overflow-hidden rounded-card border border-line bg-surface/90 text-start transition-colors hover:border-line-strong"
     >
       <div className="relative aspect-[2/3] overflow-hidden bg-surface-2">
         <PosterArt path={card.coverPath} title={card.title} />
