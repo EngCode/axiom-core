@@ -16,24 +16,18 @@
 .workspace-shell {
   --area-tint: var(--accent);
   --area-light: 82% 0%;
+  --area-strength: 18%;
   background-image: var(--material-grain), linear-gradient(145deg, var(--surface), var(--canvas) 65%);
   background-blend-mode: soft-light, normal;
 }
 
 .workspace-shell[data-area='issues'],
-.workspace-shell[data-area='tasks'] {
-  --area-tint: var(--material-cool);
-  --area-light: 14% 0%;
-}
-
-.workspace-shell[data-area='projects'] {
-  --area-tint: var(--material-focus);
-  --area-light: 8% 12%;
-}
-
+.workspace-shell[data-area='tasks'],
+.workspace-shell[data-area='projects'],
 .workspace-shell[data-area='calendar'] {
-  --area-tint: var(--material-cool);
-  --area-light: 64% 0%;
+  --area-tint: var(--surface-3);
+  --area-light: 76% 0%;
+  --area-strength: 58%;
 }
 
 .workspace-shell[data-area='notes'],
@@ -62,7 +56,7 @@
 .workspace-content {
   background-image:
     var(--material-grain),
-    radial-gradient(ellipse at var(--area-light), color-mix(in oklab, var(--area-tint) 18%, transparent), transparent 68%),
+    radial-gradient(ellipse at var(--area-light), color-mix(in oklab, var(--area-tint) var(--area-strength), transparent), transparent 68%),
     linear-gradient(160deg, color-mix(in oklab, var(--surface-2) 48%, transparent), transparent 75%);
   background-blend-mode: soft-light, normal, normal;
 }
