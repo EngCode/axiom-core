@@ -31,6 +31,8 @@ Axiom Core is Abdullah Ramadan’s local-first project and task manager. Persona
 - Keep Personal search, shortcuts and writes in the Personal scope. Team writes go through its API, which enforces membership and roles. A UI permission check controls what is shown, while the server makes the authorization decision.
 - Treat `dist/`, `src-tauri/target/` and installers as generated output. Preserve local databases, profiles, backups and credentials. The desktop’s loopback API serves local automation. The Team service is a separate pilot.
 
+- Before using UI SDK, follow the `ui-sdk` skill if it is installed and read `node_modules/@ui-sdk/react/docs/llms.txt`. To build a new component, also search `node_modules/@ui-sdk/react/docs/core.md` by heading and read `node_modules/@ui-sdk/react/docs/rendering.md`.
+
 ## Verification and tracking
 
 Commit each completed task separately. Push verified work to `staging` and promote it to `main` through a pull request. Keep `main` and `staging` as the permanent branches.
