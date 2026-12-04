@@ -246,8 +246,8 @@ export function CommandPalette() {
   }, [items, query])
 
   return (
-    <Dialog open={paletteOpen} onOpenChange={(open) => { if (!open) closePalette() }}>
-      <DialogBackdrop className="z-[60] bg-black/55 backdrop-blur-[3px]" />
+    <Dialog open={paletteOpen} persistentElements={['[data-axiom-title-bar]']} onOpenChange={(open) => { if (!open) closePalette() }}>
+      <DialogBackdrop className="top-[var(--desktop-title-bar-height,0px)] z-[60] bg-black/55 backdrop-blur-[3px]" />
       <DialogContent
         aria-label="Command palette"
         initialFocus="[data-slot='command-input']"

@@ -264,6 +264,10 @@
   color: var(--danger);
 }
 /* Workspace surface */
+:root:has([data-axiom-title-bar]) {
+  --desktop-title-bar-height: 2rem;
+}
+
 .workspace-shell {
   overflow: hidden;
 }

@@ -32,7 +32,7 @@ export function AppShell({ team, children }: { team?: TeamNavigation; children?:
 
         {mobileNavOpen ? (
           <div
-            className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[1px] lg:hidden"
+            className="fixed inset-x-0 bottom-0 top-[var(--desktop-title-bar-height,0px)] z-30 bg-black/50 backdrop-blur-[1px] lg:hidden"
             onClick={() => setMobileNavOpen(false)}
             aria-hidden="true"
           />

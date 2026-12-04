@@ -357,8 +357,8 @@ export function Modal({
   label: string
 }) {
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose() }}>
-      <DialogBackdrop className="bg-black/55 backdrop-blur-[3px]" />
+    <Dialog open={open} persistentElements={['[data-axiom-title-bar]']} onOpenChange={(next) => { if (!next) onClose() }}>
+      <DialogBackdrop className="top-[var(--desktop-title-bar-height,0px)] bg-black/55 backdrop-blur-[3px]" />
       <DialogContent
         aria-label={label}
         initialFocus="[data-axiom-autofocus]"

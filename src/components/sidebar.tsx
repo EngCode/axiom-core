@@ -152,7 +152,7 @@ export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; on
 
   return (
     <aside aria-label="Sidebar" className={cn(
-      'sidebar-frame fixed inset-y-0 start-0 z-40 flex w-[252px] shrink-0 flex-col rounded-e-[22px] border-e border-line lg:rounded-none lg:border-e-0',
+      'sidebar-frame fixed bottom-0 start-0 top-[var(--desktop-title-bar-height,0px)] z-40 flex w-[252px] shrink-0 flex-col rounded-e-[22px] border-e border-line lg:rounded-none lg:border-e-0',
       'transition-[width,transform] duration-200 lg:visible lg:static lg:z-auto lg:translate-x-0 lg:rtl:translate-x-0',
       mobileOpen ? 'visible translate-x-0 shadow-2xl' : 'invisible -translate-x-full rtl:translate-x-full',
       collapsed ? 'lg:w-[66px]' : 'lg:w-[236px]',
