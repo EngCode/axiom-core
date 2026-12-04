@@ -1,0 +1,118 @@
+/* Resting, raised and recessed states */
+:root {
+  --control-face: color-mix(in oklab, var(--surface), var(--surface-2) 65%);
+  --control-field-face: color-mix(in oklab, var(--canvas), var(--surface-2) 34%);
+  --control-pressed-face: light-dark(
+    color-mix(in oklab, var(--surface-2), black 9%),
+    color-mix(in oklab, var(--canvas), black 24%)
+  );
+  --control-rim: inset 0 1px var(--material-highlight);
+  --control-raised: var(--control-rim), 0 2px 6px var(--material-shadow);
+  --control-recess: inset 0 2px 4px var(--material-shadow), inset 0 -1px var(--material-highlight);
+  --control-motion: 150ms ease-out;
+}
+
+:where(.action-control, .selection-tab, .workspace-tab, .control-field) {
+  transition: background-color var(--control-motion), color var(--control-motion),
+    border-color var(--control-motion), box-shadow var(--control-motion),
+    translate var(--control-motion), filter var(--control-motion);
+}
+
+.control-face {
+  background-color: color-mix(in oklab, var(--control-face) 93%, transparent);
+  box-shadow: var(--control-rim);
+}
+
+.control-field {
+  background-color: color-mix(in oklab, var(--control-field-face) 92%, transparent);
+  box-shadow: inset 0 1px 3px var(--material-shadow);
+}
+
+.control-field:focus-visible {
+  border-color: var(--accent);
+}
+
+.selection-tray {
+  --selection-inset: 2px;
+  padding: var(--selection-inset);
+  border-radius: calc(var(--theme-radius-control) + var(--selection-inset) + 1px);
+}
+
+.selection-tab {
+  border: 1px solid transparent;
+  border-radius: var(--theme-radius-control);
+  color: var(--fg-muted);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .action-control:where(:not(:disabled, [aria-disabled='true'], [data-axiom-title-bar] *)):hover,
+  .selection-tab:where(:not(:disabled, [aria-disabled='true'])):hover,
+  .workspace-tab:where(:not([data-disabled])):hover {
+    box-shadow: var(--control-raised);
+  }
+
+  .action-control[data-action-variant='primary']:where(:not(:disabled)):hover {
+    filter: brightness(1.07);
+  }
+
+  .control-face:where(:not(:disabled, [aria-disabled='true'])):hover,
+  .selection-tab:where(:not(:disabled, [aria-disabled='true'])):hover {
+    background-color: var(--surface-3);
+    color: var(--fg);
+  }
+
+  .workspace-tab:where(:not([data-disabled], [data-checked])):hover {
+    filter: brightness(1.12);
+  }
+}
+
+.action-control:where(:not(:disabled, [aria-disabled='true'], [data-axiom-title-bar] *)):is(:active, [aria-pressed='true'], [data-open]),
+.selection-tab:where(:not(:disabled, [aria-disabled='true'])):is(:active, [aria-pressed='true'], [aria-current='page'], [data-checked]) {
+  background-color: var(--control-pressed-face);
+  border-color: var(--line-strong);
+  box-shadow: var(--control-recess);
+  color: var(--fg);
+}
+
+.action-control[data-action-variant='primary']:where(:not(:disabled)):active {
+  background-color: color-mix(in oklab, var(--accent-strong), black 19%);
+  color: var(--accent-fg);
+  filter: none;
+}
+
+.action-control[data-action-variant='danger']:where(:not(:disabled)):active {
+  color: var(--danger);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .action-control:where(:not(:disabled, [data-axiom-title-bar] *)):active,
+  .selection-tab:where(:not(:disabled)):active,
+  .workspace-tab:where(:not([data-disabled])):active {
+    translate: 0 1px;
+  }
+}
+
+.workspace-tab:where(:not([data-disabled])):is([data-checked], :active) {
+  background: var(--material-grain), linear-gradient(155deg, var(--control-pressed-face), var(--sidebar-mold));
+  background-blend-mode: soft-light, normal;
+  box-shadow: var(--control-recess);
+}
+
+.selection-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.control-select-chevron {
+  transition: rotate var(--control-motion);
+}
+
+[data-open] > .control-select-chevron {
+  rotate: 180deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.action-control, .selection-tab, .workspace-tab, .control-field, .control-select-chevron) {
+    transition: none;
+  }
+}

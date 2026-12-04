@@ -26,7 +26,8 @@ ordinary utilities (`bg-surface`, `text-fg-muted`, `border-line`).
 | `--fg` | `text-fg` | primary text |
 | `--fg-muted` | `text-fg-muted` | secondary text |
 | `--fg-subtle` | `text-fg-subtle` | metadata, placeholders |
-| `--accent` | `bg-accent` / `text-accent` | links, active states, done, selection |`n| `--accent-strong` | `bg-accent-strong` | filled primary buttons (paired with `--accent-fg`) |
+| `--accent` | `bg-accent` / `text-accent` | links, active states, done, selection |
+| `--accent-strong` | `bg-accent-strong` | filled primary buttons (paired with `--accent-fg`) |
 | `--accent-soft` | `bg-accent-soft` | selected pills, tints |
 | `--accent-fg` | `text-accent-fg` | text on accent |
 | `--ok`, `--warn`, `--danger`, `--info` | `text-ok` … | status semantics |
@@ -57,10 +58,11 @@ Classic uses 12 px card and 8 px control radii.
 
 ## 2. Themes
 
-Classic is the current theme. Token values live in [Classic CSS](../../src/styles/themes/classic.css).
-Other saved choices open in Classic. User → Appearance controls backgrounds and
-per-page overrides. See [Themes and design tokens](../features/themes.md) for the
-theme file layout and how to add another theme.
+Classic is the default, and saved theme choices take precedence. Palette values live in
+[theme styles](../../src/styles/themes). Appearance controls backgrounds and per-page overrides.
+Issues, Calendar and Projects share a neutral workspace background built from the current
+theme's canvas and surface tokens. Reserve saturated colors for actions, project identity,
+and task status. Keep fine grain on panels and the shell so form controls stay easy to scan.
 
 ## 3. Components
 
@@ -90,6 +92,32 @@ theme file layout and how to add another theme.
 - **List row**: 28–30 px tall, hover fill, metadata on the right.
 - **Empty state**: icon in a circle, one sentence, one action.
 - **Overlay**: palette or dialog, never both at once.
+
+### Control states
+
+| State | Treatment |
+| --- | --- |
+| Rest | Secondary buttons and selects use the same matte face. Text fields use a recessed fill. |
+| Hover | Use a soft edge and shallow shadow. Selectable tabs get a slightly brighter face. |
+| Pressed, selected, open | Use a darker face, an inset shadow and a visible border. Match the existing ARIA or SDK state. |
+| Focus visible | Keep a theme-accent outline independent of hover and selection. |
+| Disabled | Reduce emphasis and keep the resting geometry. |
+
+Use the shared `Button`, `Input`, and `Select` primitives. Apply `.selection-tab` to route
+links or toggle controls that select a view. Use `.selection-tray` for grouped view controls
+with a 2 px inset. Its radius includes the inset and border so the curves align.
+Use the 150 ms transition in [interactions.css](../../src/styles/interactions.css) for state
+changes. Respect reduced motion and keep hovered controls in their original layout.
+
+### Dashboard widgets
+
+Use a single primary heading, then group metrics, deadlines, and activity by purpose.
+Use shared cards with a consistent heading and inset content when a widget contains rows.
+Give graphs readable totals and labels. Keep dates, status, and progress text available
+alongside graphics, and let widgets stack on narrow screens.
+Base chart series on stored records and label the measured quantity. Show a due date as a marker
+when its record has no start date. Keep decorative animation local, play it briefly, and
+provide a static presentation for reduced motion.
 
 ## 4. Change recipes
 

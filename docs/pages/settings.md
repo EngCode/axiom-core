@@ -1,10 +1,9 @@
-# User
+# User settings
 
 **Route:** `/user` · **Status:** shipped ·
 **Source:** [`src/pages/user.tsx`](../../src/pages/user.tsx)
 
-User is the home for your profile, appearance, help and local data. It is reachable from the sidebar
-footer, the top-bar avatar, the command palette and the Tools page.
+Open User settings from the sidebar footer or the command palette. On wide screens, Profile, Backup & restore, and Local data sit beside Appearance, Updates, Local API, and Help. Narrow screens stack each group in reading order.
 
 ![Settings page](../assets/screens/preview-settings.png)
 
@@ -12,7 +11,7 @@ footer, the top-bar avatar, the command palette and the Tools page.
 
 ### Themes
 
-Classic is the current theme. Older Paper and Terminal choices open in Classic.
+Classic is the default. Appearance also offers Graphite, Paper, and Mist. The settings shortcut previews the active theme colors.
 
 Theme details live in [themes.md](../features/themes.md).
 
@@ -38,7 +37,7 @@ A decorative layer is blended into the current theme canvas:
 
 ## Profile
 
-App name, workspace name and owner name, with a live subtitle in the card. Empty fields fall back
+App name, workspace name and owner name, with a live identity preview in the card. Empty fields fall back
 to the defaults in `src/lib/identity.ts`. Saving updates the whole shell and the native window
 title. See [personalization.md](../features/personalization.md).
 

@@ -3,7 +3,6 @@
  */
 
 import { Link, type To } from 'react-router-dom'
-import { cn } from '@/lib/utils'
 
 //=====> Project Section Navigation <=====//
 
@@ -13,11 +12,10 @@ export function ProjectSectionNav({ sections, current, href }: {
   href: (id: string) => To
 }) {
   return (
-    <nav aria-label="Project sections" className="flex flex-wrap items-center gap-1 border-b border-line pb-px">
+    <nav aria-label="Project sections" className="flex flex-wrap items-center gap-1 border-b border-line pb-2">
       {sections.map(({ id, label }) => (
         <Link key={id} to={href(id)} aria-current={current === id ? 'page' : undefined}
-          className={cn('relative -mb-px rounded-t-control border-b-2 px-2.5 py-2 text-[12px] transition-colors',
-            current === id ? 'border-accent text-fg' : 'border-transparent text-fg-subtle hover:text-fg')}>
+          className="selection-tab px-2.5 py-1.5 text-[12px] font-medium">
           {label}
         </Link>
       ))}
