@@ -1,12 +1,11 @@
 /**======> Reference By Comment <======
  * ===> 01 - Imports & Navigation Model
  * ===> 02 - Navigation Links
- * ===> 03 - Workspace Switch
- * ===> 04 - Sidebar
+ * ===> 03 - Sidebar
  */
 
 import {
-  CalendarDays, ChevronDown, ChevronRight, CircleDot, FileText, Flag, FolderKanban, House,
+  CalendarDays, ChevronDown, ChevronRight, CircleDot, FileText, Flag, FolderKanban,
   LayoutDashboard, Library, NotebookPen, Palette, PanelLeftClose, PanelLeftOpen, Search,
   Settings2, UserRound, Users, Wrench, X, type LucideIcon,
 } from 'lucide-react'
@@ -18,7 +17,8 @@ import { Avatar, IconButton, Kbd } from '@/components/ui'
 import { ProjectDot } from '@/components/issues/issue-bits'
 import { projectIssuesPath } from '@/lib/personal/issues-route'
 import { useApp } from '@/lib/store'
-import { isTauri } from '@/lib/tauri'
+import { WorkspaceTabs } from '@/components/workspace-tabs'
+import { useTeamSession } from '@/lib/team/team-session'
 import { useUI } from '@/lib/ui'
 import { cn } from '@/lib/utils'
 
@@ -128,61 +128,12 @@ function ProjectNavigation({ id, name, count, team, icon, onNavigate }: {
   )
 }
 
-//=====> Workspace Switch <=====//
-
-function WorkspaceSwitch({ team, collapsed, onNavigate }: { team: boolean; collapsed: boolean; onNavigate: () => void }) {
-  const location = useLocation()
-
-  function switchWorkspace() {
-    const { pathname, search } = window.location
-    const current = /^\/team(?:\/|$)/.test(pathname) ? 'team' : 'personal'
-    try {
-      window.sessionStorage.setItem(`axiom.workspace.last.${current}`, pathname + search)
-    } catch { /* Workspace links still work without storage. */ }
-    onNavigate()
-  }
-
-  function destination(side: 'personal' | 'team') {
-    try {
-      const path = window.sessionStorage.getItem(`axiom.workspace.last.${side}`)
-      if (path?.startsWith('/') && !path.startsWith('//') && !path.includes('\\') &&
-          /^\/team(?:\/|\?|$)/.test(path) === (side === 'team')) return path
-    } catch { /* Use the workspace home. */ }
-    return side === 'team' ? '/team' : '/'
-  }
-
-  return (
-    <nav aria-label="Switch workspace" className="px-2 pt-1 pb-1">
-      <div className={cn('grid grid-cols-2 gap-1 rounded-control border border-line bg-surface-2 p-1', collapsed && 'lg:grid-cols-1')}>
-        {[
-          { key: 'personal' as const, label: 'Personal', icon: House, active: !team },
-          { key: 'team' as const, label: 'Team', icon: Users, active: team },
-        ].map(({ key, label, icon: Icon, active }) => (
-          <Link
-            key={key}
-            to={active ? location.pathname + location.search : destination(key)}
-            aria-label={`${label} workspace`}
-            aria-current={active ? 'page' : undefined}
-            title={`${label} workspace`}
-            onClick={switchWorkspace}
-            className={cn('flex items-center justify-center gap-1.5 rounded-control px-1.5 py-1.5 text-[11px] font-medium', active
-              ? 'bg-surface text-fg shadow-sm'
-              : 'text-fg-muted hover:text-fg')}
-          >
-            <Icon className="size-3.5 shrink-0" />
-            <span className={cn(collapsed && 'lg:hidden')}>{label}</span>
-          </Link>
-        ))}
-      </div>
-    </nav>
-  )
-}
-
 //=====> Sidebar <=====//
 
 export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; onClose: () => void; team?: TeamNavigation }) {
   const { state, toggleSidebar } = useApp()
   const { openPalette } = useUI()
+  const { canSwitchWorkspace } = useTeamSession()
   const identity = state.identity
   const collapsed = state.sidebarCollapsed
   const personalCounts = new Map<string, number>()
@@ -218,7 +169,7 @@ export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; on
         <IconButton label="Close navigation" className="lg:hidden" onClick={onClose}><X aria-hidden="true" className="size-4" /></IconButton>
       </div>
 
-      {(!team || isTauri() || import.meta.env.DEV) && <WorkspaceSwitch team={!!team} collapsed={collapsed} onNavigate={onClose} />}
+      {canSwitchWorkspace && <WorkspaceTabs team={!!team} collapsed={collapsed} />}
       {!team && (
         <div className="px-2 pt-2 pb-1">
           <ActionButton aria-label="Search workspace" type="button" onClick={() => { openPalette(); onClose() }}

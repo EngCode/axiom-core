@@ -297,3 +297,61 @@
     border-radius: 17px;
   }
 }
+
+/* Workspace tabs */
+.workspace-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid color-mix(in oklab, var(--line) 88%, var(--accent));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--canvas) 70%, var(--surface-2));
+}
+
+.workspace-tab {
+  position: relative;
+  display: flex;
+  min-height: 33px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  border-radius: 8px;
+  color: var(--fg-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  transition: background-color 150ms, color 150ms;
+}
+
+.workspace-tab:hover {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+
+.workspace-tab[data-checked] {
+  background: color-mix(in oklab, var(--accent) 11%, var(--surface-2));
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 20%, var(--line));
+}
+
+.workspace-tab[data-checked] svg {
+  color: var(--accent);
+}
+
+.workspace-tab[data-disabled] {
+  opacity: 0.55;
+}
+
+@media (min-width: 1024px) {
+  .workspace-tabs-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspace-tabs-collapsed .workspace-tab span {
+    display: none;
+  }
+}
+
+.team-sign-in {
+  border-radius: 19px;
+}
