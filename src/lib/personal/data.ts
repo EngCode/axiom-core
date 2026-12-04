@@ -5,6 +5,7 @@
 
 import { DEFAULT_APPEARANCE } from '@/lib/appearance'
 import { DEFAULT_IDENTITY } from '@/lib/identity'
+import { DEFAULT_THEME } from '@/lib/themes/registry'
 import type { AppState, DocumentRecord, FolderRecord, Issue, Milestone, Note, Project } from '@/lib/types'
 import { addDaysISO } from '@/lib/utils'
 
@@ -1268,7 +1269,7 @@ export function createSeedState(): AppState {
     version: APP_VERSION,
     identity: DEFAULT_IDENTITY,
     appearance: DEFAULT_APPEARANCE,
-    theme: 'classic',
+    theme: DEFAULT_THEME,
     sidebarCollapsed: false,
     projects,
     issues,

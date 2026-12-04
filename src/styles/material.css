@@ -6,7 +6,12 @@
   --material-cool: light-dark(#5477a5, #567cba);
   --material-warm: light-dark(#a16f38, #b57c52);
   --material-green: light-dark(#477965, #55968a);
-  --material-violet: light-dark(#765e9f, #8a6ab5);
+  --material-focus: light-dark(#765e9f, #8a6ab5);
+}
+
+:root:not([data-theme]),
+[data-theme='graphite'] {
+  --material-focus: #a45962;
 }
 
 .workspace-shell {
@@ -23,7 +28,7 @@
 }
 
 .workspace-shell[data-area='projects'] {
-  --area-tint: var(--material-violet);
+  --area-tint: var(--material-focus);
   --area-light: 8% 12%;
 }
 
@@ -51,7 +56,7 @@
 
 .workspace-shell[data-area='appearance'],
 .workspace-shell[data-area='user'] {
-  --area-tint: var(--material-violet);
+  --area-tint: var(--material-focus);
   --area-light: 92% 5%;
 }
 
@@ -71,8 +76,15 @@
 }
 
 @media (min-width: 1024px) {
+  .workspace-frame {
+    background-image:
+      var(--material-grain),
+      linear-gradient(165deg, color-mix(in oklab, var(--surface-2) 56%, transparent), transparent 58%);
+    background-blend-mode: soft-light, normal;
+  }
+
   .workspace-frame > .sidebar-frame {
-    background-color: color-mix(in oklab, var(--sidebar-surface) 85%, transparent);
+    background-image: none;
   }
 }
 
@@ -116,6 +128,7 @@
 
 @media (forced-colors: active) {
   .workspace-shell,
+  .workspace-frame,
   .workspace-content,
   .workspace-frame > .sidebar-frame,
   .workspace-topbar,
