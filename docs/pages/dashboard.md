@@ -14,7 +14,7 @@ The Personal Dashboard brings together the work that needs attention and the wor
 | Recent notes | Up to four gradient cards, sorted by pinned status and last edit |
 | Activity | Up to six recent issue, note, and project events |
 
-The schedule sits beside Upcoming on wide screens. Completion and Project progress share the next row, followed by the Recent notes cards.
+Focus queue sits beside Upcoming on wide screens, with Recent notes directly below. Weekly schedule occupies its own full-width row, followed by Completion trend and Project progress.
 The widgets stack on narrow screens, and the schedule can scroll horizontally inside its card.
 The metric cards use a matching full-width area chart that fades beneath text. The charts use task creation dates, due dates, completion dates, and open counts by project.
 The dashboard uses static icons and charts when reduced motion is enabled. The Focus queue
