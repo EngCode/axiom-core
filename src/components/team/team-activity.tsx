@@ -9,15 +9,16 @@ import { useTeamResource } from '@/lib/team/use-team-resource'
 
 //=====> Shared Activity Panel <=====//
 
-export function TeamActivityPanel({ session, workspaceId, kind, id }: {
+export function TeamActivityPanel({ session, workspaceId, kind, id, limit }: {
   session: Session
   workspaceId: string
   kind: 'projects' | 'tasks'
   id: string
+  limit?: number
 }) {
   const path = `/workspaces/${encodeURIComponent(workspaceId)}/${kind}/${encodeURIComponent(id)}/activity`
   const { data: entries, readError: error } = useTeamResource<TeamActivity[]>(session, path)
   if (error) return <p className="py-2 text-sm text-danger" role="alert">{error}</p>
   if (!entries) return <p className="py-2 text-sm text-fg-muted" role="status">Loading activity…</p>
-  return <ActivityTimeline entries={entries} showSubject={kind === 'projects'} />
+  return <ActivityTimeline entries={limit === undefined ? entries : entries.slice(0, limit)} showSubject={kind === 'projects'} />
 }

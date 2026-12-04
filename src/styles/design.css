@@ -200,3 +200,66 @@
     radial-gradient(ellipse at 32% 8%, color-mix(in oklab, var(--accent) 17%, transparent), transparent 55%),
     linear-gradient(155deg, var(--surface-2), var(--surface));
 }
+
+/* Project milestones */
+.milestone-summary {
+  background:
+    radial-gradient(ellipse at 12% 0%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 72%),
+    var(--surface);
+}
+
+.milestone-rail {
+  margin-inline-start: 0.45rem;
+  padding-inline-start: 0.95rem;
+  border-inline-start: 1px solid var(--line-strong);
+}
+
+.milestone-rail-item {
+  position: relative;
+}
+
+.milestone-rail-item::before {
+  position: absolute;
+  inset-block-start: 1.3rem;
+  inset-inline-start: -1.25rem;
+  width: 0.57rem;
+  height: 0.57rem;
+  border: 2px solid var(--canvas);
+  border-radius: 50%;
+  background: var(--line-strong);
+  content: '';
+}
+
+.milestone-rail-item[data-checkpoint='next']::before {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.milestone-rail-item[data-checkpoint='complete']::before {
+  background: var(--ok);
+}
+
+.milestone-card-next {
+  border-color: color-mix(in oklab, var(--accent) 30%, var(--line));
+  background: linear-gradient(150deg, color-mix(in oklab, var(--accent-soft) 48%, var(--surface)), var(--surface) 60%);
+}
+
+.milestone-status {
+  background: var(--surface-3);
+  color: var(--fg-muted);
+}
+
+.milestone-card-next .milestone-status {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.milestone-status.milestone-status-done {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.milestone-status.milestone-status-overdue {
+  background: var(--danger-soft);
+  color: var(--danger);
+}

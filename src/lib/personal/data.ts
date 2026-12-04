@@ -869,6 +869,43 @@ const seedIssues: SeedIssue[] = [
     createdDaysAgo: 0,
     completedDaysAgo: 0,
   },
+  {
+    id: 'i-demo-calendar-dates',
+    key: 'AXI-60',
+    title: 'Verify calendar date navigation',
+    description: 'Check that Today, month navigation and project filtering agree across Compact and Detailed views.',
+    status: 'done',
+    priority: 'medium',
+    projectId: 'p-axiom',
+    labels: ['calendar', 'qa'],
+    dueDate: addDaysISO(1),
+    createdDaysAgo: 5,
+    completedDaysAgo: 1,
+  },
+  {
+    id: 'i-demo-calendar-permissions',
+    key: 'AXI-61',
+    title: 'Review Team Calendar permissions',
+    description: 'Use a Viewer account to check that scheduled tasks and milestones are visible and creation stays available to writers.',
+    status: 'in_progress',
+    priority: 'high',
+    projectId: 'p-axiom',
+    labels: ['team', 'qa'],
+    dueDate: addDaysISO(3),
+    createdDaysAgo: 4,
+  },
+  {
+    id: 'i-demo-calendar-walkthrough',
+    key: 'AXI-62',
+    title: 'Write the calendar walkthrough',
+    description: 'Document date-prefilled creation, the Unscheduled rail and the difference between month and week views.',
+    status: 'todo',
+    priority: 'medium',
+    projectId: 'p-axiom',
+    labels: ['calendar', 'docs'],
+    dueDate: addDaysISO(4),
+    createdDaysAgo: 2,
+  },
 ]
 
 const issues: Issue[] = seedIssues.map(({ createdDaysAgo, completedDaysAgo, ...issue }) => {
@@ -1058,6 +1095,24 @@ const noteFolders: Record<string, string> = {
 }
 const documents: DocumentRecord[] = [
   {
+    id: 'd-demo-calendar-qa',
+    title: 'Calendar preview · QA brief',
+    content: `## Browser checklist
+
+- Open the month view, change periods, and return to Today.
+- Select a date and create an issue. Confirm that the due date is prefilled and the new card appears.
+- In Detailed view, open the checkpoint card and review linked work.
+- Sign in as a Team Viewer and inspect the same calendar without write controls.
+
+Record keyboard and narrow-width behavior alongside any desktop follow-up.`,
+    projectId: 'p-axiom',
+    folderId: 'df-axiom',
+    parentId: null,
+    pinned: false,
+    createdAt: daysAgo(3),
+    updatedAt: daysAgo(1),
+  },
+  {
     id: 'd-axiom-brief',
     title: 'Axiom Core — project brief',
     content: `A desktop-first personal workspace: projects, issues, notes, documents and a media library.
@@ -1176,6 +1231,36 @@ const milestones: Milestone[] = [
     issueIds: ['i-axiom-5', 'i-axiom-6', 'i-axiom-7', 'i-axiom-8', 'i-api-36'],
     createdAt: daysAgo(1),
   },
+  {
+    id: 'm-review',
+    projectId: 'p-axiom',
+    title: 'Review the release checklist',
+    description: 'Confirm the signing and updater steps before moving the design to desktop QA.',
+    dueDate: addDaysISO(-2),
+    status: 'open',
+    issueIds: ['i-api-48', 'i-api-50', 'i-api-59'],
+    createdAt: daysAgo(9),
+  },
+  {
+    id: 'm-calendar-preview',
+    projectId: 'p-axiom',
+    title: 'Calendar preview',
+    description: 'Get the compact month and detailed week ready for the next browser walkthrough. Check date navigation, Team access, and the onboarding notes.',
+    dueDate: addDaysISO(4),
+    status: 'open',
+    issueIds: ['i-demo-calendar-dates', 'i-demo-calendar-permissions', 'i-demo-calendar-walkthrough'],
+    createdAt: daysAgo(5),
+  },
+  {
+    id: 'm-desktop-qa',
+    projectId: 'p-axiom',
+    title: 'Desktop verification',
+    description: 'Run the release checks in an isolated Windows profile and review the installer path.',
+    dueDate: null,
+    status: 'open',
+    issueIds: ['i-api-47', 'i-api-48'],
+    createdAt: daysAgo(2),
+  },
 ]
 
 export function createSeedState(): AppState {
@@ -1218,8 +1303,15 @@ export function createSeedState(): AppState {
       'note:n-axiom-plan': 'i-axiom-16',
       'doc:d-core-api': 'i-axiom-16',
       'doc:d-axiom-brief': 'i-axiom-11',
+      'doc:d-demo-calendar-qa': 'i-demo-calendar-walkthrough',
     },
-    history: [],
+    history: [
+      { id: 'h-demo-calendar-permissions', at: daysAgo(0, 9), projectIds: ['p-axiom'], taskId: 'i-demo-calendar-permissions', subject: 'AXI-61 · Review Team Calendar permissions', changes: ['Status changed from Todo to In progress'], source: 'desktop' },
+      { id: 'h-demo-calendar-dates', at: daysAgo(1, 15), projectIds: ['p-axiom'], taskId: 'i-demo-calendar-dates', subject: 'AXI-60 · Verify calendar date navigation', changes: ['Status changed from In progress to Done'], source: 'desktop' },
+      { id: 'h-demo-calendar-tasks', at: daysAgo(2, 11), projectIds: ['p-axiom'], taskId: null, subject: 'Calendar preview', changes: ['Linked work updated'], source: 'desktop' },
+      { id: 'h-demo-workspace-complete', at: daysAgo(2, 10), projectIds: ['p-axiom'], taskId: null, subject: 'Project workspace', changes: ['Milestone completed'], source: 'desktop' },
+      { id: 'h-demo-calendar-created', at: daysAgo(5, 10), projectIds: ['p-axiom'], taskId: null, subject: 'Calendar preview', changes: ['Milestone created'], source: 'desktop' },
+    ],
     activity: [
       { id: 'a-axiom-1', kind: 'project', message: 'Created project · Axiom Core', at: daysAgo(2, 10) },
       { id: 'a-axiom-2', kind: 'issue', message: 'Completed AXI-18 · Fix the theme menu overflow', at: daysAgo(0, 12) },
@@ -1230,6 +1322,6 @@ export function createSeedState(): AppState {
       { id: 'a-5', kind: 'issue', message: 'Completed WEB-5 · Ship dark mode toggle', at: daysAgo(2, 16) },
       { id: 'a-6', kind: 'project', message: 'Created project · Reading list', at: daysAgo(21, 10) },
     ],
-    counters: { issue: 59 },
+    counters: { issue: 62 },
   }
 }

@@ -131,6 +131,8 @@ Non-route concepts: Inbox (not shipped), Saved views (not shipped).
 
 The Calendar uses issue due dates, milestone dates, and project targets. Select a date before creating an issue or task to prefill its due date. Project shortcuts can open a filtered calendar. Team calendar writes follow the current workspace role.
 
+The project Milestones tab shows the next checkpoint, open and completed counts, overdue dates, linked work, and recent project activity. Use New milestone or a checkpoint’s edit control to change dates, status, and linked tasks. Project shortcuts open Documents within the same project.
+
 ## 6. Data model
 
 ```ts

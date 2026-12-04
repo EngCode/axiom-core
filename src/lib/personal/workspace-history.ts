@@ -86,6 +86,26 @@ function describeProject(previous: AppState, next: AppState, id: string): Histor
   }
 }
 
+function describeMilestone(previous: AppState, next: AppState, id: string): HistoryDetails | null {
+  const before = previous.milestones.find((entry) => entry.id === id)
+  const after = next.milestones.find((entry) => entry.id === id)
+  const milestone = after ?? before
+  if (!milestone) return null
+  const changes: string[] = []
+  if (!before) changes.push('Milestone created')
+  else if (!after) changes.push('Milestone deleted')
+  else {
+    if (before.status !== after.status) changes.push(after.status === 'done' ? 'Milestone completed' : 'Milestone reopened')
+    if (before.title !== after.title) changes.push(`Renamed from “${before.title}”`)
+    if (before.dueDate !== after.dueDate) changes.push(after.dueDate ? `Due date set to ${after.dueDate}` : 'Due date cleared')
+    if (before.description !== after.description) changes.push('Description updated')
+    if (before.issueIds.length !== after.issueIds.length || before.issueIds.some((issueId) => !after.issueIds.includes(issueId))) {
+      changes.push('Linked work updated')
+    }
+  }
+  return { projectIds: [milestone.projectId], taskId: null, subject: milestone.title, changes }
+}
+
 export function recordWorkspaceHistory(previous: AppState, next: AppState, action: PersonalAction): AppState {
   if (previous === next) return next
   let details: (HistoryDetails | null)[]
@@ -95,6 +115,10 @@ export function recordWorkspaceHistory(previous: AppState, next: AppState, actio
     case 'issue/remove':
     case 'issue/reorder': details = [describeTask(previous, next, action.id)]; break
     case 'issueExtras/update': details = [describeTask(previous, next, action.issueId)]; break
+    case 'milestone/add': details = [describeMilestone(previous, next, action.milestone.id)]; break
+    case 'milestone/update':
+    case 'milestone/delete':
+    case 'milestone/toggle': details = [describeMilestone(previous, next, action.id)]; break
     case 'project/add': details = [describeProject(previous, next, action.project.id)]; break
     case 'project/update': details = [describeProject(previous, next, action.id)]; break
     case 'project/delete':

@@ -310,7 +310,7 @@ export default function TeamPage() {
           )}
           {taskView && !workspaceTasksReady && !refreshError && <p role="status" className="text-sm text-fg-muted">Loading team tasks…</p>}
           {data && projectId && !project && <Card className="p-4 text-sm text-fg-muted">This project is unavailable in the selected workspace.</Card>}
-          {project && boardReady && data && <ProjectStats tasks={data.tasks} />}
+          {project && boardReady && data && section !== 'milestones' && <ProjectStats tasks={data.tasks} />}
           {project && (
             <ProjectSectionNav sections={PROJECT_SECTIONS} current={section} href={(id) => {
               const params = new URLSearchParams(searchParams)
@@ -323,7 +323,7 @@ export default function TeamPage() {
           )}
           {project && boardReady && data && workspace && section === 'milestones' && (
             <TeamMilestones key={project.id} session={session} workspaceId={workspace.id}
-              projectId={project.id} tasks={data.tasks} canWrite={canWrite} />
+              projectId={project.id} tasks={data.tasks} canWrite={canWrite} onOpenTask={openTask} />
           )}
           {project && workspace && section === 'activity'  && (
             <Card className="px-4 py-2">

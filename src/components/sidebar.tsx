@@ -94,12 +94,15 @@ function ProjectNavigation({ id, name, count, team, icon, onNavigate }: {
   const section = params.get('tab')
   const onProject = pathname === base
   const inCalendar = pathname === calendar && params.get('project') === id
-  const expanded = onProject || inCalendar
+  const documents = team ? '/team/documents' : base
+  const inDocuments = team ? pathname === documents && params.get('project') === id : onProject && section === 'documents'
+  const expanded = onProject || inCalendar || inDocuments
   const projectTasks = team ? `${base}?tab=tasks` : projectIssuesPath(id)
   const links = [
     { to: projectTasks, label: team ? 'Tasks' : 'Issues', icon: CircleDot, active: onProject && (team ? !section || section === 'tasks' : section === 'issues') },
     { to: `${calendar}?project=${encodeURIComponent(id)}`, label: 'Calendar', icon: CalendarDays, active: inCalendar },
     { to: `${base}?tab=milestones`, label: 'Milestones', icon: Flag, active: onProject && section === 'milestones' },
+    { to: team ? `${documents}?project=${encodeURIComponent(id)}` : `${base}?tab=documents`, label: 'Documents', icon: FileText, active: inDocuments },
   ]
   return (
     <div className="min-w-0">

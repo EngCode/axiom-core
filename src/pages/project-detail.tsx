@@ -120,12 +120,12 @@ export default function ProjectDetailPage() {
           />
         </div>
       ) : null}
-      <ProjectStats tasks={state.issues.filter(({ projectId }) => projectId === project.id)} />
+      {tab !== 'milestones' && <ProjectStats tasks={state.issues.filter(({ projectId }) => projectId === project.id)} />}
       <ProjectSectionNav sections={TABS} current={tab} href={(id) => `/projects/${project.id}?tab=${id}`} />
 
       {tab === 'overview' ? <ProjectOverview projectId={project.id} /> : null}
       {tab === 'issues' ? <PersonalIssuesView key={project.id} projectId={project.id} /> : null}
-      {tab === 'milestones' ? <ProjectMilestones projectId={project.id} /> : null}
+      {tab === 'milestones' ? <ProjectMilestones key={project.id} projectId={project.id} /> : null}
       {tab === 'documents' ? <ProjectDocuments projectId={project.id} /> : null}
 
       {tab === 'history' ? (
