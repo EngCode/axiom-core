@@ -311,7 +311,7 @@ function ToolWorkspace({ toolId }: { toolId?: string }) {
 
   //===> Render Page <===//
   return (
-    <div className="animate-fade-in space-y-4">
+    <div className="material-stack animate-fade-in">
       <Link
         to="/tools"
         className="inline-flex items-center gap-1.5 text-[11.5px] text-fg-subtle transition-colors hover:text-fg"
@@ -363,7 +363,7 @@ function ToolWorkspace({ toolId }: { toolId?: string }) {
           </div>
         </Card>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+        <div className="material-grid grid lg:grid-cols-[300px_minmax(0,1fr)]">
           <Card className="p-3.5">
             <CardHeader
               title={tool?.name ?? 'Tool'}

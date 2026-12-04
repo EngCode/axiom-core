@@ -154,7 +154,7 @@ export function Field({
 
 export function Card({ className, children, ...props }: HTMLAttributes<HTMLElement>) {
   return (
-    <section {...props} className={cn('material-panel rounded-card border border-line bg-surface/90', className)}>{children}</section>
+    <section {...props} className={cn('material-panel rounded-card border', className)}>{children}</section>
   )
 }
 

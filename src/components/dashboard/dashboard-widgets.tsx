@@ -110,7 +110,7 @@ function MetricChart({ values, label }: { values: number[]; label: string }) {
       {points.length > 0 && (
         <>
           <path className="dashboard-metric-area" d={`${line} L100,46 L0,46 Z`} fill={`url(#${gradient})`} />
-          <path className="dashboard-metric-line" d={line} pathLength="1" fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+          <path className="dashboard-metric-line" d={line} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
         </>
       )}
     </svg>
@@ -129,14 +129,13 @@ export function DashboardMetric({ label, value, caption, icon, to, kind, series,
 }) {
   return (
     <Link to={to} aria-label={`${label}, ${value}`} data-kind={kind}
-      className="dashboard-metric material-panel grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-2.5 rounded-card border border-line bg-surface/90 p-3.5">
+      className="dashboard-metric material-panel grid min-h-23 min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-card border p-3.5">
       <DashboardMotionIcon icon={icon} kind={kind} />
       <span className="min-w-0">
-        <span className="text-[11px] font-medium text-fg-muted">{label}</span>
-        <span className="mt-1 block text-[25px] leading-none font-semibold tracking-tight text-fg tabular-nums">{value}</span>
-        <span className="mt-1.5 block text-[10px] leading-4 text-fg-muted">{caption}</span>
+        <span className="block text-xs leading-tight font-semibold text-fg">{label}</span>
+        <span className="mt-0.5 block text-[10px] leading-4 text-fg-muted">{caption}</span>
       </span>
-      <ArrowUpRight aria-hidden="true" className="dashboard-metric-arrow size-3.5 text-fg-subtle" />
+      <span className="text-end text-[clamp(1.45rem,2.1vw,1.9rem)] leading-none font-semibold tracking-tight text-fg tabular-nums">{value}</span>
       <span className="dashboard-metric-trend">
         <MetricChart values={series} label={chartLabel} />
       </span>

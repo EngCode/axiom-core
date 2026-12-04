@@ -72,7 +72,7 @@ export default function ProjectDetailPage() {
 
   //===> Render Page <===//
   return (
-    <div className="animate-fade-in space-y-4">
+    <div className="material-stack animate-fade-in">
       <Link
         to="/projects"
         className="inline-flex items-center gap-1.5 text-[11.5px] text-fg-subtle transition-colors hover:text-fg"

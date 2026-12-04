@@ -111,6 +111,10 @@ changes. Respect reduced motion and keep hovered controls in their original layo
 
 ### Dashboard widgets
 
+The ribbon mark uses crimson on ink in Classic, crimson on charcoal in Graphite, copper in Paper, and steel blue in Mist. In-app branding follows the current theme. The installer and tray use Classic artwork.
+
+Shared panels use translucent faces, soft shadows, and a subtle inset highlight. Apply `material-panel` to card surfaces and `material-grid` or `material-stack` to related page layouts. The pointer light follows the mouse on these surfaces where hover is supported. Reduced motion and forced colors disable the light, and touch uses the static treatment.
+
 Use a single primary heading, then group metrics, deadlines, and activity by purpose.
 Use shared cards with a consistent heading and inset content when a widget contains rows.
 Give graphs readable totals and labels. Keep dates, status, and progress text available

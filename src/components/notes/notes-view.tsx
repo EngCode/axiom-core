@@ -119,7 +119,7 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
   }
 
   return (
-    <div className="animate-fade-in space-y-4">
+    <div className="material-stack animate-fade-in">
       <PageHeader
         eyebrow={workspaceName ?? 'Workspace'}
         title={project ? `${project.name} · Notes` : 'Notes'}
@@ -132,7 +132,7 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
         )}
       />
 
-      <div className="grid gap-4 lg:h-[calc(100vh-13rem)] lg:min-h-[540px] lg:grid-cols-[290px_1fr]">
+      <div className="material-grid grid lg:h-[calc(100vh-13rem)] lg:min-h-[540px] lg:grid-cols-[290px_1fr]">
         <Card className="flex min-h-0 flex-col overflow-hidden">
           <FolderTree
             folders={state.folders}

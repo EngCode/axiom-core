@@ -88,7 +88,7 @@ function CalendarBoard({ date, mode, today, byDay, projects, onSelectDay, onOpen
   const days = calendarDates(date, mode)
   const detailed = mode === 'detailed'
   return (
-    <div className="calendar-surface slim-scroll min-w-0 overflow-x-auto rounded-card border border-line">
+    <div className="calendar-surface slim-scroll min-w-0 overflow-x-auto rounded-card border">
       <div className={cn('calendar-board', detailed && 'calendar-board-detailed')}>
         {detailed ? null : days.slice(0, 7).map((day) => (
           <div className="calendar-weekday" key={day}>
@@ -218,7 +218,7 @@ export function WorkspaceCalendar({ entries, projects, initialProject, onOpen, o
       </div>
       <div className={cn('grid gap-3', mode === 'compact' && 'xl:grid-cols-[12rem_minmax(0,1fr)]')}>
         {mode === 'compact' && (
-          <aside aria-label="Unscheduled issues" className="calendar-surface rounded-card border border-line p-3">
+          <aside aria-label="Unscheduled issues" className="calendar-surface rounded-card border p-3">
             <h2 className="mb-2 flex items-center justify-between gap-2 text-[12px] font-semibold text-fg">
               Unscheduled <span className="text-[10px] font-normal tabular-nums text-fg-subtle">{unscheduled.length}</span>
             </h2>
