@@ -10,11 +10,13 @@ import type {
   ButtonHTMLAttributes,
   HTMLAttributes,
   InputHTMLAttributes,
+  MouseEvent,
   ReactNode,
   SelectHTMLAttributes,
 } from 'react'
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
+import { Button as SdkButton } from '@ui-sdk/react/button'
 import { ChevronDown, X } from 'lucide-react'
 
 import { cn, initials } from '@/lib/utils'
@@ -26,10 +28,10 @@ type ButtonSize = 'sm' | 'md'
 
 const buttonVariants: Record<ButtonVariant, string> = {
   primary:
-    'bg-accent-strong text-accent-fg shadow-sm hover:brightness-110 active:brightness-95',
+    'border-0 bg-accent-strong text-accent-fg shadow-sm hover:brightness-110 active:brightness-95',
   secondary:
     'border border-line bg-surface-2 text-fg hover:border-line-strong hover:bg-surface-3',
-  ghost: 'text-fg-muted hover:bg-surface-2 hover:text-fg',
+  ghost: 'border-0 bg-transparent text-fg-muted hover:bg-surface-2 hover:text-fg',
   danger:
     'border border-danger/25 bg-danger/10 text-danger hover:border-danger/40 hover:bg-danger/15',
 }
@@ -44,13 +46,17 @@ export function Button({
   size = 'md',
   className,
   type = 'button',
+  onClick,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize }) {
   return (
-    <button
+    <SdkButton
       type={type}
+      onClick={onClick && ((event) => {
+        onClick(event as MouseEvent<HTMLButtonElement>)
+      })}
       className={cn(
-        'inline-flex select-none items-center justify-center font-medium transition-all outline-none',
+        'inline-flex w-auto cursor-default select-none items-center justify-center whitespace-normal font-medium transition-all outline-none',
         'focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-0',
         'disabled:pointer-events-none disabled:opacity-50',
         buttonVariants[variant],
