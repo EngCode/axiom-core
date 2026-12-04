@@ -14,7 +14,7 @@ export interface ThemeDefinition {
   swatch: [string, string, string]
 }
 
-export type ThemeId = 'classic'
+export type ThemeId = 'classic' | 'graphite' | 'paper' | 'mist'
 
 export const THEMES: ThemeDefinition[] = [
   {
@@ -24,6 +24,9 @@ export const THEMES: ThemeDefinition[] = [
     mode: 'dark',
     swatch: ['#07080a', '#f5253f', '#edeef3'],
   },
+  { id: 'graphite', name: 'Graphite', description: 'Soft violet on charcoal.', mode: 'dark', swatch: ['#111116', '#b4a9ff', '#f2f1f7'] },
+  { id: 'paper', name: 'Paper', description: 'Warm ivory and terracotta.', mode: 'light', swatch: ['#f4f0e9', '#92552d', '#28221c'] },
+  { id: 'mist', name: 'Mist', description: 'Cool blue on a pale slate canvas.', mode: 'light', swatch: ['#edf1f6', '#345f99', '#202b3b'] },
 ]
 
 export const DEFAULT_THEME: ThemeId = 'classic'

@@ -9,6 +9,7 @@ import { Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, C
 import { Dialog, DialogBackdrop, DialogContent } from '@ui-sdk/react/dialog'
 import {
   BookOpen,
+  CalendarDays,
   CircleDot,
   FileText,
   CornerDownLeft,
@@ -76,6 +77,24 @@ export function CommandPalette() {
         icon: <LayoutDashboard className="size-3.5" />,
         keywords: 'home today start',
         run: () => navigate('/'),
+      },
+      {
+        id: 'page-calendar',
+        group: 'Pages',
+        title: 'Calendar',
+        subtitle: 'Due dates and project deadlines',
+        icon: <CalendarDays className="size-3.5" />,
+        keywords: 'schedule agenda month week',
+        run: () => navigate('/calendar'),
+      },
+      {
+        id: 'page-appearance',
+        group: 'Pages',
+        title: 'Appearance',
+        subtitle: 'Themes and backgrounds',
+        icon: <Palette className="size-3.5" />,
+        keywords: 'theme colors preview settings',
+        run: () => navigate('/appearance'),
       },
       {
         id: 'page-issues',

@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
 import { useApp } from '@/lib/store'
+import { cn } from '@/lib/utils'
 
 import { AppBackground } from './app-background'
 import { Kbd } from './ui'
@@ -17,6 +18,7 @@ export function AppShell({ team, children }: { team?: TeamNavigation; children?:
   const { state } = useApp()
   const location = useLocation()
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const wide = location.pathname.endsWith('/calendar') || location.pathname === '/appearance'
 
   useEffect(() => {
     setMobileNavOpen(false)
@@ -39,7 +41,7 @@ export function AppShell({ team, children }: { team?: TeamNavigation; children?:
         <Topbar team={team} onOpenMobileNav={() => setMobileNavOpen(true)} />
 
         <main id="main-scroll" className="slim-scroll flex-1 overflow-y-auto">
-          <div className="relative mx-auto w-full max-w-[1180px] px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
+          <div className={cn("relative mx-auto w-full px-4 py-6 sm:px-6 sm:py-7 lg:px-8", wide ? "max-w-[1680px]" : "max-w-[1180px]")}>
             <AppBackground scope="content" />
             <div className="relative">
               {children ?? <Outlet />}

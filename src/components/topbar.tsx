@@ -17,6 +17,8 @@ import { Avatar, Button, IconButton, Kbd } from './ui'
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Dashboard',
   '/issues': 'Issues',
+  '/calendar': 'Calendar',
+  '/appearance': 'Appearance',
   '/projects': 'Projects',
   '/notes': 'Notes',
   '/docs': 'Documentation',
@@ -72,7 +74,7 @@ export function Topbar({ onOpenMobileNav, team }: { onOpenMobileNav: () => void;
           <Kbd className="ms-2">⌘K</Kbd>
         </Button>
 
-        <Button
+        {location.pathname !== '/calendar' && <Button
           variant="primary"
           size="sm"
           onClick={() => openIssueDialog()}
@@ -80,7 +82,7 @@ export function Topbar({ onOpenMobileNav, team }: { onOpenMobileNav: () => void;
         >
           <Plus className="size-3.5" />
           <span className="hidden sm:inline">New issue</span>
-        </Button>
+        </Button>}
 
         <ThemePicker className="hidden sm:block" />
 

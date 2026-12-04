@@ -2,6 +2,8 @@
 @import 'tailwindcss' source(none);
 @import "@ui-sdk/core/web.css" layer(components);
 @import './styles/themes/classic.css';
+@import './styles/themes/presets.css';
+@import './styles/design.css';
 
 /* Only scan the app source — prose in docs/ should not generate utilities. */
 @source './';

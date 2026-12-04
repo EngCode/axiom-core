@@ -11,6 +11,8 @@ import { ArrowLeft, LogOut, Plus, Users } from 'lucide-react'
 import { ProjectStats } from '@/components/projects/project-overview-panels'
 import { ProjectSectionNav } from '@/components/projects/project-section-nav'
 import { AppShell } from '@/components/app-shell'
+import { WorkspaceCalendar } from '@/components/calendar/workspace-calendar'
+import type { CalendarEntry } from '@/lib/calendar'
 import { TeamInvitations, TeamInviteClaim } from '@/components/team/team-invitations'
 import { TeamMembersDialog } from '@/components/team/team-members-dialog'
 import { TeamProjectDialog } from '@/components/team/team-project-dialog'
@@ -51,10 +53,11 @@ export default function TeamPage() {
   const invitation = new URLSearchParams(location.hash.slice(1)).get('invite')
   const projectRoute = useMatch('/team/projects/:projectId')
   const projectId = projectRoute?.params.projectId ?? ''
-  const taskView = location.pathname === '/team/tasks'
+  const taskView = /^\/team\/tasks\/?$/.test(location.pathname)
+  const calendarView = /^\/team\/calendar\/?$/.test(location.pathname)
   const writingView = /^\/team\/(notes|documents)\/?$/.exec(location.pathname)?.[1]
   const writingKind = writingView === 'notes' || writingView === 'documents' ? writingView : null
-  const projectOverview = !projectId && !taskView && !writingKind
+  const projectOverview = !projectId && !taskView && !calendarView && !writingKind
   const writingTitle = writingKind === 'notes' ? 'Notes' : 'Documents'
   const legacyProjectId = location.pathname === '/team' ? searchParams.get('project') : null
   const requestedSection = searchParams.get('tab')
@@ -73,7 +76,7 @@ export default function TeamPage() {
   const [membersOpen, setMembersOpen] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const team = useTeamWorkspace({ projectId, taskIndex: taskView || !!writingKind })
+  const team = useTeamWorkspace({ projectId, taskIndex: taskView || calendarView || !!writingKind, calendar: calendarView })
   const { session, restoring, workspace, data, pending, error, refreshError, clearError, accessLost } = team
   const project = data?.projects.find((entry) => entry.id === projectId)
   const canWrite = !!data && data.role !== 'viewer'
@@ -138,11 +141,11 @@ export default function TeamPage() {
     navigate(id ? `/team/projects/${encodeURIComponent(id)}` : '/team')
   }
 
-  function openTask(task?: Task, status: TaskStatus = 'todo', fromProject?: string, workflowStatusId?: string | null) {
+  function openTask(task?: Task, status: TaskStatus = 'todo', fromProject?: string, workflowStatusId?: string | null, dueDate?: string) {
     clearError()
     setTaskDraft(task
       ? { ...task, sourceProjectId: task.projectId, description: sanitizeSharedRichText(task.description ?? ''), priority: task.priority ?? 'none', dueDate: task.dueDate ?? null }
-      : { projectId: fromProject ?? project?.id ?? (projectFilter !== 'all' ? projectFilter : data?.projects[0]?.id ?? ''), title: '', description: '', priority: 'none', dueDate: null, status, workflowStatusId, assigneeId: null })
+      : { projectId: fromProject ?? project?.id ?? (projectFilter !== 'all' ? projectFilter : data?.projects[0]?.id ?? ''), title: '', description: '', priority: 'none', dueDate: dueDate ?? null, status, workflowStatusId, assigneeId: null })
   }
 
   function moveTask(task: Task, status: TaskStatus, workflowStatusId?: string | null) {
@@ -155,8 +158,8 @@ export default function TeamPage() {
     <AppShell team={{
       name: workspace?.name ?? 'Team',
       accountName: session?.account.name,
-      title: !session ? 'Connect' : project?.name ?? (writingKind ? writingTitle : taskView ? 'Tasks' : 'Projects'),
-      view: writingKind ?? (projectId ? 'project' : taskView ? 'tasks' : 'projects'),
+      title: !session ? 'Connect' : project?.name ?? (writingKind ? writingTitle : calendarView ? 'Calendar' : taskView ? 'Tasks' : 'Projects'),
+      view: writingKind ?? (projectId ? 'project' : calendarView ? 'calendar' : taskView ? 'tasks' : 'projects'),
       projectId,
       projects: data?.projects ?? [],
     }}>
@@ -164,9 +167,9 @@ export default function TeamPage() {
       {project && (
         <Button size="sm" variant="ghost" onClick={() => openProject('')}><ArrowLeft className="size-3.5" /> All projects</Button>
       )}
-      {!(writingKind && session && workspace && data) ? <PageHeader
+      {!((writingKind || calendarView) && session && workspace && data) ? <PageHeader
         eyebrow={workspace?.name ?? 'Team workspace'}
-        title={project?.name ?? (taskView && session ? 'Tasks' : workspace ? 'Projects' : 'Team workspaces')}
+        title={project?.name ?? (calendarView && session ? 'Calendar' : taskView && session ? 'Tasks' : workspace ? 'Projects' : 'Team workspaces')}
         description={project ? [project.description || `Created by ${project.createdBy}`, project.targetDate && `Target ${formatDate(project.targetDate, 'long')}`].filter(Boolean).join(' · ') :
           session ? `Signed in as ${session.account.name}${data ? ` · ${ROLES[data.role]}` : ''}` :
           'Connect to your team and work on shared projects.'}
@@ -247,6 +250,48 @@ export default function TeamPage() {
           {workspace && data?.taskScope === 'workspace' && writingKind && (
             <TeamWriting key={workspace.id + ':' + writingKind} session={session} workspace={workspace}
               kind={writingKind} projectId={searchParams.get('project')} projects={data.projects} tasks={data.tasks} canWrite={canWrite} />
+          )}
+          {calendarView && data?.taskScope === 'workspace' && (
+            <WorkspaceCalendar
+              key={workspace?.id + ':' + (searchParams.get('project') ?? '')}
+              entries={[
+                ...data.tasks.map((task): CalendarEntry => ({
+                  id: task.id, title: task.title, date: task.dueDate, kind: 'issue', projectId: task.projectId,
+                  key: task.key, status: labelOf(task), completed: task.status === 'done', checklist: task.checklist,
+                  assignee: data.people.find(({ id }) => id === task.assigneeId)?.name,
+                })),
+                ...(data.calendarMilestones ?? []).map((entry): CalendarEntry => ({
+                  id: 'milestone:' + entry.id, title: entry.title, date: entry.dueDate,
+                  kind: 'milestone', projectId: entry.projectId, status: entry.status === 'done' ? 'Complete' : 'Milestone',
+                  completed: entry.status === 'done',
+                })),
+                ...data.projects.map((entry): CalendarEntry => ({
+                  id: `target:${entry.id}`, title: entry.name, date: entry.targetDate,
+                  kind: 'target', projectId: entry.id, status: 'Project target',
+                })),
+              ]}
+              projects={data.projects}
+              initialProject={searchParams.get('project') ?? undefined}
+              createLabel="New task"
+              actions={<>
+                <span className="px-1 text-[11px] text-fg-muted">{ROLES[data.role]}</span>
+                <Button size="sm" variant="ghost" disabled={pending} onClick={() => void signOut()}>
+                  <LogOut aria-hidden="true" className="size-3.5" /> Sign out
+                </Button>
+              </>}
+              onCreate={canWrite && data.projects.length ? (date, id) => openTask(undefined, 'todo', id, undefined, date) : undefined}
+              onOpen={(entry) => {
+                if (entry.kind !== 'issue' && entry.projectId) {
+                  navigate('/team/projects/' + encodeURIComponent(entry.projectId) + '?tab=' + (entry.kind === 'milestone' ? 'milestones' : 'overview'))
+                  return
+                }
+                const task = data.tasks.find((candidate) => candidate.id === entry.id)
+                if (task) openTask(task)
+              }}
+            />
+          )}
+          {calendarView && data && data.taskScope !== 'workspace' && !refreshError && (
+            <p role="status" className="text-sm text-fg-muted">Loading calendar…</p>
           )}
           {data && projectOverview && (
             <TeamProjectOverview projects={data.projects} canWrite={canWrite} onAddTask={(id) => openTask(undefined, 'todo', id)} />

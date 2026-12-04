@@ -15,7 +15,7 @@ import type { WorkflowStatus } from '@/lib/types'
 
 type TeamIdentity = Pick<Session, 'account' | 'workspaces'>
 type Credentials = Pick<Session, 'origin' | 'token'>
-type WorkspaceView = { projectId: string; taskIndex: boolean }
+type WorkspaceView = { projectId: string; taskIndex: boolean; calendar?: boolean }
 export type TeamProjectDraft = Pick<TeamProject, 'name' | 'description' | 'targetDate'> & Partial<Pick<TeamProject, 'id' | 'revision'>>
 export type TeamTaskDraft = Pick<Task, 'title' | 'status' | 'assigneeId' | 'projectId' | 'description' | 'priority' | 'dueDate' | 'workflowStatusId' | 'checklist' | 'parentId'> & Partial<Pick<Task, 'id' | 'revision' | 'key'>> & { sourceProjectId?: string }
 
@@ -61,7 +61,7 @@ function useTeamSession() {
 
 //=====> Workspace Queries & Actions <=====//
 
-export function useTeamWorkspace({ projectId, taskIndex }: WorkspaceView) {
+export function useTeamWorkspace({ projectId, taskIndex, calendar }: WorkspaceView) {
   const { session, setSession, restoring, error, setError } = useTeamSession()
   const [selectedId, setSelectedId] = useState('')
   const [data, setData] = useState<TeamData | null>(null)
@@ -78,6 +78,7 @@ export function useTeamWorkspace({ projectId, taskIndex }: WorkspaceView) {
     const connection = session
     const controller = new AbortController()
     const params = new URLSearchParams({ project: projectId, view: taskIndex ? 'tasks' : 'projects' })
+    if (calendar) params.set('include', 'milestones')
     let timer: number | undefined
 
     async function poll() {
@@ -111,7 +112,7 @@ export function useTeamWorkspace({ projectId, taskIndex }: WorkspaceView) {
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [session, workspaceId, workspacePath, projectId, taskIndex, refresh, setSession, setError])
+  }, [session, workspaceId, workspacePath, projectId, taskIndex, calendar, refresh, setSession, setError])
 
   const clearError = useCallback(() => setError(''), [setError])
 

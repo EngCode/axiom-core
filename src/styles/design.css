@@ -1,0 +1,202 @@
+/* Workspace navigation */
+.sidebar-frame {
+  --sidebar-surface: color-mix(in oklab, var(--canvas) 70%, var(--surface));
+  background: var(--sidebar-surface);
+}
+
+.sidebar-frame a {
+  text-decoration: none;
+}
+
+.sidebar-nav-link,
+.sidebar-project-link {
+  position: relative;
+}
+
+:is(.sidebar-nav-link, .sidebar-project-link)[aria-current='page'] {
+  background: linear-gradient(108deg, var(--surface-2) 35%, color-mix(in oklab, var(--accent) 16%, var(--surface-2)));
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 10%, var(--line));
+}
+
+.sidebar-nav-link[aria-current='page']::after {
+  position: absolute;
+  inset-block: 26%;
+  inset-inline-end: 0;
+  width: 2px;
+  border-radius: 4px;
+  background: var(--accent);
+  content: '';
+}
+
+.sidebar-section-title {
+  color: var(--fg-subtle);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.sidebar-project-children {
+  margin-inline-start: 1rem;
+  padding-inline-start: 0.5rem;
+  border-inline-start: 1px solid var(--line);
+}
+
+/* Calendar */
+.calendar-surface,
+.calendar-toolbar {
+  background: color-mix(in oklab, var(--surface) 88%, var(--canvas));
+}
+
+.calendar-mode {
+  background: var(--canvas);
+}
+
+.calendar-mode-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: var(--theme-radius-control);
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+
+.calendar-mode-option:hover,
+.calendar-mode-option[aria-pressed='true'] {
+  color: var(--fg);
+  background: var(--surface-2);
+}
+
+.calendar-board {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-width: 44rem;
+  background: var(--line);
+  gap: 1px;
+}
+
+.calendar-board-detailed {
+  min-width: 64rem;
+}
+
+.calendar-weekday {
+  padding: 0.6rem 0.75rem;
+  background: var(--surface);
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+.calendar-day {
+  min-width: 0;
+  min-height: 6.4rem;
+  padding: 0.4rem;
+  background: var(--surface);
+}
+
+.calendar-board-detailed .calendar-day {
+  min-height: 27rem;
+  padding: 0.6rem;
+}
+
+.calendar-day-selected {
+  background: color-mix(in oklab, var(--surface) 90%, var(--accent-soft));
+}
+
+.calendar-day-adjacent {
+  background: color-mix(in oklab, var(--surface) 55%, var(--canvas));
+}
+
+.calendar-day-adjacent .calendar-day-number {
+  color: var(--fg-subtle);
+}
+
+.calendar-day-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 1.6rem;
+  min-height: 1.6rem;
+  padding-inline: 0.375rem;
+  border-radius: var(--theme-radius-control);
+  color: var(--fg-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.calendar-day-number:hover {
+  background: var(--surface-3);
+  color: var(--fg);
+}
+
+.calendar-day-number-selected {
+  background: var(--surface-3);
+  color: var(--fg);
+}
+
+.calendar-day-number[aria-current='date'] {
+  background: var(--accent-strong);
+  color: var(--accent-fg);
+}
+
+.calendar-day-items {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+}
+
+.calendar-board-detailed .calendar-day-items {
+  gap: 0.65rem;
+  margin-top: 0.65rem;
+}
+
+.calendar-event {
+  --event-accent: var(--calendar-color, var(--accent));
+  display: block;
+  padding: 0.3rem 0.45rem;
+  border-inline-start: 2px solid var(--event-accent);
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--event-accent) 13%, var(--surface-2));
+  color: var(--fg);
+  font-size: 11px;
+}
+
+.calendar-event:hover {
+  background: color-mix(in oklab, var(--event-accent) 22%, var(--surface-2));
+}
+
+.calendar-event-detail {
+  padding: 0.8rem 0.7rem;
+  border-radius: var(--theme-radius-control);
+  font-size: 13px;
+  box-shadow: var(--shadow-sm);
+}
+
+.calendar-status {
+  color: var(--fg);
+  background: color-mix(in oklab, var(--event-accent) 18%, var(--surface-3));
+}
+
+/* Appearance */
+.appearance-preview {
+  background: var(--canvas);
+  color: var(--fg);
+}
+
+.appearance-swatch {
+  background: var(--canvas);
+  border-color: var(--line);
+  color: var(--accent);
+}
+
+.appearance-swatch [data-swatch-dot] {
+  background: var(--accent);
+}
+
+.appearance-preview-cover {
+  background:
+    radial-gradient(ellipse at 32% 8%, color-mix(in oklab, var(--accent) 17%, transparent), transparent 55%),
+    linear-gradient(155deg, var(--surface-2), var(--surface));
+}

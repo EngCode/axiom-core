@@ -24,6 +24,7 @@ export interface IssueDialogConfig {
   status?: Status
   workflowStatusId?: string
   projectId?: string | null
+  dueDate?: string
 }
 
 interface IssueDialogState {
@@ -32,6 +33,7 @@ interface IssueDialogState {
   status?: Status
   workflowStatusId?: string
   projectId?: string | null
+  dueDate?: string
 }
 
 //=====> Provider & Shortcuts <=====//
@@ -67,6 +69,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
       status: config?.status,
       workflowStatusId: config?.workflowStatusId,
       projectId: config?.projectId,
+      dueDate: config?.dueDate,
     })
   }, [])
 
