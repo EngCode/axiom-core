@@ -1,30 +1,24 @@
 /* Dashboard surfaces and charts */
+.dashboard {
+  --dashboard-gap: clamp(1.125rem, 2vw, 1.75rem);
+}
+
+.dashboard-grid {
+  gap: var(--dashboard-gap);
+}
+
 .dashboard :is(.material-panel, .dashboard-note) {
-  --card-highlight: light-dark(rgb(255 255 255 / .9), rgb(255 255 255 / .23));
-  --card-edge-shadow: light-dark(rgb(70 48 30 / .2), rgb(0 0 0 / .64));
   --card-light-tint: var(--accent);
   position: relative;
   isolation: isolate;
-  border-color: transparent;
+  border-color: color-mix(in oklab, var(--line) 60%, transparent);
   background-clip: padding-box;
-  box-shadow: var(--material-panel-shadow);
+  box-shadow: inset 0 1px 1px color-mix(in oklab, var(--material-highlight) 40%, transparent),
+    var(--material-panel-shadow);
 }
 
 .dashboard .material-panel {
   background-color: color-mix(in oklab, var(--surface) 68%, transparent);
-}
-
-.dashboard :is(.material-panel, .dashboard-note)::after {
-  position: absolute;
-  inset: -1px;
-  z-index: 1;
-  padding: 1px;
-  border-radius: inherit;
-  background: linear-gradient(145deg, var(--card-highlight), var(--line) 46%, var(--card-edge-shadow));
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-  content: '';
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -82,14 +76,10 @@
   .dashboard-metrics, .dashboard-notes-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-
-  .dashboard-resource-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 @media (min-width: 920px) {
-  .dashboard-progress-row {
+  .dashboard-paired-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -453,8 +443,7 @@
     box-shadow: none;
   }
 
-  .dashboard :is(.material-panel, .dashboard-note)::before,
-  .dashboard :is(.material-panel, .dashboard-note)::after {
+  .dashboard :is(.material-panel, .dashboard-note)::before {
     content: none;
   }
 

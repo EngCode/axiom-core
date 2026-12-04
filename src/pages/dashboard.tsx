@@ -7,7 +7,7 @@ import { useState, type FormEvent, type PointerEvent } from 'react'
 import { Activity, CalendarClock, CircleCheck, CircleDashed, FileText, Layers, ListTodo, NotebookPen, Pin, Plus, Wrench } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import { CompletionWidget, DashboardBrief, DashboardMetric, DashboardResourceWidget, DeadlineWidget, WidgetIcon, WidgetLink } from '@/components/dashboard/dashboard-widgets'
+import { CompletionWidget, DashboardBrief, DashboardMetric, DashboardResourceWidget, WidgetIcon, WidgetLink } from '@/components/dashboard/dashboard-widgets'
 import { DashboardSchedule } from '@/components/dashboard/dashboard-schedule'
 import { IssueRow } from '@/components/issues/issue-row'
 import { ProjectDot } from '@/components/issues/issue-bits'
@@ -19,7 +19,7 @@ import { useApp } from '@/lib/store'
 import { categoryLabel, TOOLS } from '@/lib/tools/tools'
 import type { Issue } from '@/lib/types'
 import { useUI } from '@/lib/ui'
-import { addDaysISO, daysFromToday, formatRelative, greeting, localISODate, pluralize, truncate } from '@/lib/utils'
+import { addDaysISO, formatRelative, greeting, localISODate, pluralize, truncate } from '@/lib/utils'
 
 //=====> Dashboard Data <=====//
 
@@ -40,14 +40,8 @@ function trackCardLight(event: PointerEvent<HTMLDivElement>) {
 function clearCardLight(event: PointerEvent<HTMLDivElement>) {
   if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return
   const card = event.target.closest<HTMLElement>(DASHBOARD_CARD)
-  if (!card || (event.relatedTarget instanceof Node && card.contains(event.relatedTarget))) return
+  if (!card || (event.relatedTarget instanceof Element && event.relatedTarget.closest(DASHBOARD_CARD) === card)) return
   delete card.dataset.lit
-}
-
-function isUpcoming(issue: Issue): issue is Issue & { dueDate: string } {
-  if (issue.status === 'done' || !issue.dueDate) return false
-  const offset = daysFromToday(issue.dueDate)
-  return offset > 0 && offset <= 7
 }
 
 //=====> Dashboard Page <=====//
@@ -63,10 +57,8 @@ export default function DashboardPage() {
   const focus = focusIssues(issues, 6)
   const activeProjects = state.projects.filter((project) => project.status === 'active')
     .map((project) => ({ project, progress: projectProgress(project.id, issues) }))
-  const projectNames = new Map(state.projects.map(({ id, name }) => [id, name]))
   const recentNotes = sortNotes(state.notes).slice(0, 4)
   const recentDocuments = [...state.documents].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5)
-  const upcoming = issues.filter(isUpcoming).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 4)
   const statusCounts = STATUS_ORDER.map((status) => ({ status, count: issues.filter((issue) => issue.status === status).length }))
   const donePercent = stats.total === 0 ? 0 : Math.round((stats.done / stats.total) * 100)
   const today = localISODate()
@@ -96,7 +88,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="dashboard animate-fade-in space-y-4" onPointerMove={trackCardLight} onPointerOut={clearCardLight}>
+    <div className="dashboard dashboard-grid grid grid-cols-1 animate-fade-in" onPointerMove={trackCardLight} onPointerOut={clearCardLight}>
       <DashboardBrief title={`${greeting()}, ${state.identity.ownerName}`} date={today} stats={stats} actions={
         <>
           <Button variant="primary" onClick={() => openIssueDialog()}><Plus aria-hidden="true" className="size-4" /> New issue</Button>
@@ -104,7 +96,7 @@ export default function DashboardPage() {
         </>
       } />
 
-      <section aria-label="Workspace metrics" className="dashboard-metrics grid gap-3 sm:grid-cols-2">
+      <section aria-label="Workspace metrics" className="dashboard-metrics dashboard-grid grid sm:grid-cols-2">
         <DashboardMetric label="Open tasks" value={stats.open} caption={`${stats.inProgress} in progress`} icon={CircleDashed} to="/issues"
           kind="tasks" series={createdSeries} chartLabel="Tasks created by day" />
         <DashboardMetric label="Due this week" value={stats.dueThisWeek} caption={`${stats.dueToday} today · ${stats.overdue} overdue`} icon={CalendarClock} to="/calendar"
@@ -115,7 +107,7 @@ export default function DashboardPage() {
           kind="projects" series={activeProjects.slice(0, 8).map(({ progress }) => progress.open)} chartLabel="Open tasks by active project" />
       </section>
 
-      <div className="grid gap-4 min-[1180px]:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]">
+      <div className="dashboard-grid grid min-[1180px]:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]">
         <Card aria-label="Focus queue" className="min-w-0">
           <CardHeader title="Focus queue" hint={pluralize(focus.length, 'task')} icon={<WidgetIcon icon={ListTodo} />} action={<WidgetLink to="/issues">All issues</WidgetLink>} />
           <form onSubmit={handleQuickAdd} className="flex items-center gap-2 px-4 pb-3">
@@ -149,13 +141,13 @@ export default function DashboardPage() {
             />
           )}
         </Card>
-        <DeadlineWidget items={upcoming} projectNames={projectNames} openIssue={openIssue} />
+        <DashboardResourceWidget title="Tools" icon={Wrench} to="/tools" items={TOOL_LINKS} />
       </div>
 
-      <section aria-label="Recent notes" className="min-w-0">
+      <Card aria-label="Recent notes" className="min-w-0">
         <CardHeader title="Recent notes" icon={<WidgetIcon icon={NotebookPen} />} action={<WidgetLink to="/notes">All notes</WidgetLink>} />
         {recentNotes.length > 0 ? (
-          <div className="dashboard-notes-grid grid gap-3 sm:grid-cols-2">
+          <div className="dashboard-notes-grid grid gap-4 px-4 pb-4 sm:grid-cols-2">
             {recentNotes.map((note) => (
               <Link key={note.id} to={`/notes?note=${encodeURIComponent(note.id)}`} className="dashboard-note dashboard-widget-link flex min-w-0 flex-col rounded-card border p-4">
                 <span className="dashboard-note-icon" aria-hidden="true">{note.pinned ? <Pin /> : <NotebookPen />}</span>
@@ -173,11 +165,11 @@ export default function DashboardPage() {
             action={<Button size="sm" onClick={() => navigate('/notes?new=1')}>Write a note</Button>}
           />
         )}
-      </section>
+      </Card>
 
       <DashboardSchedule issues={issues} today={today} statusLabel={statusLabel} openIssue={openIssue} />
 
-      <div className="dashboard-progress-row grid gap-4">
+      <div className="dashboard-grid dashboard-paired-row grid">
         <CompletionWidget series={series} donePercent={donePercent} buckets={statusCounts} />
         <Card aria-label="Project progress" className="min-w-0">
           <CardHeader title="Project progress" icon={<WidgetIcon icon={Layers} />} action={<WidgetLink to="/projects">Projects</WidgetLink>} />
@@ -205,7 +197,7 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <div className="dashboard-resource-row grid gap-4">
+      <div className="dashboard-grid dashboard-paired-row grid">
         <Card aria-label="Recent activity" className="min-w-0">
           <CardHeader title="Activity" icon={<WidgetIcon icon={Activity} />} />
           {state.activity.length > 0 ? (
@@ -236,7 +228,6 @@ export default function DashboardPage() {
             detail: formatRelative(document.updatedAt),
             icon: FileText,
           }))} />
-        <DashboardResourceWidget title="Tools" icon={Wrench} to="/tools" items={TOOL_LINKS} />
       </div>
     </div>
   )

@@ -1,16 +1,16 @@
 /**======> Reference By Comment <======
  * ===> 01 - Daily Brief & Metrics
- * ===> 02 - Completion & Deadlines
+ * ===> 02 - Completion
  */
 
 import { useId, type ReactNode } from 'react'
 import { ArrowUpRight, CalendarDays, ChartNoAxesColumn, CircleCheck, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-import { Button, Card, CardHeader } from '@/components/ui'
+import { Card, CardHeader } from '@/components/ui'
 import type { DayBucket, WorkspaceStats } from '@/lib/derive'
 import { STATUS_META } from '@/lib/meta'
-import type { Issue, Status } from '@/lib/types'
+import type { Status } from '@/lib/types'
 import { cn, formatDate, pluralize } from '@/lib/utils'
 import { DashboardMotionIcon, GreetingCompanion } from './dashboard-motion'
 
@@ -144,7 +144,7 @@ export function DashboardMetric({ label, value, caption, icon, to, kind, series,
   )
 }
 
-//=====> Completion & Deadlines <=====//
+//=====> Completion <=====//
 
 const STATUS_COLORS: Record<Status, string> = {
   backlog: 'bg-fg-subtle/60',
@@ -202,38 +202,6 @@ export function CompletionWidget({ series, donePercent, buckets }: {
           ))}
         </ul>
       </div>
-    </Card>
-  )
-}
-
-export function DeadlineWidget({ items, projectNames, openIssue }: {
-  items: (Issue & { dueDate: string })[]
-  projectNames: Map<string, string>
-  openIssue: (id: string) => void
-}) {
-  return (
-    <Card aria-label="Upcoming deadlines">
-      <CardHeader title="Upcoming" hint="Next 7 days" icon={<WidgetIcon icon={CalendarDays} />} action={<WidgetLink to="/calendar">Calendar</WidgetLink>} />
-      {items.length > 0 ? (
-        <ul className="space-y-1 px-3 pb-3">
-          {items.map((issue) => (
-            <li key={issue.id}>
-              <Button variant="ghost" className="dashboard-widget-link h-auto min-h-11 w-full justify-start gap-3 p-1.5 text-start" onClick={() => openIssue(issue.id)}>
-                <time dateTime={issue.dueDate} className="dashboard-inset flex min-w-13 shrink-0 items-center justify-center rounded-control border border-line px-2 py-1.5 text-[11px] text-fg-muted">
-                  {formatDate(issue.dueDate)}
-                </time>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12px] font-medium text-fg">{issue.title}</span>
-                  <span className="block truncate text-[10px] text-fg-subtle">{(issue.projectId && projectNames.get(issue.projectId)) || issue.key}</span>
-                </span>
-                <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0 text-fg-subtle" />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="px-4 pb-4 text-[12px] text-fg-muted">No open tasks are due in the next seven days.</p>
-      )}
     </Card>
   )
 }
