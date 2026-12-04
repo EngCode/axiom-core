@@ -13,6 +13,7 @@ import type { ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 
 import { ActionButton } from '@/components/sdk-controls'
+import { ThemePicker } from '@/components/appearance/theme-picker'
 import { Avatar, IconButton, Kbd } from '@/components/ui'
 import { ProjectDot } from '@/components/issues/issue-bits'
 import { projectIssuesPath } from '@/lib/personal/issues-route'
@@ -209,7 +210,9 @@ export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; on
       </nav>
 
       <div className="space-y-1.5 border-t border-line p-2">
-        {!team && <SidebarLink entry={{ to: '/appearance', label: 'Appearance', icon: Palette }} collapsed={collapsed} onNavigate={onClose} />}
+        {team ? <ThemePicker placement="up" /> : (
+          <SidebarLink entry={{ to: '/appearance', label: 'Appearance', icon: Palette }} collapsed={collapsed} onNavigate={onClose} />
+        )}
         {team && !team.accountName ? null : (
           <Link to={team ? '/team' : '/user'} onClick={onClose} aria-label={team ? 'Team workspace home' : 'User settings'}
             className={cn('flex items-center gap-2 rounded-control border border-line bg-surface/70 px-2 py-1.5 hover:bg-surface-2', collapsed && 'lg:justify-center lg:px-0')}>

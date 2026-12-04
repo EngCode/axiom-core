@@ -4,7 +4,7 @@
  * ===> 03 - Palette Component
  */
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, CommandItem, CommandList } from '@ui-sdk/react/command'
 import { Dialog, DialogBackdrop, DialogContent } from '@ui-sdk/react/dialog'
 import {
@@ -29,7 +29,7 @@ import { useNavigate } from 'react-router-dom'
 import { STATUS_META } from '@/lib/meta'
 import { THEMES, nextTheme, themeMeta } from '@/lib/themes/registry'
 import { useApp } from '@/lib/store'
-import { useUI } from '@/lib/ui'
+import { PALETTE_SHORTCUT, useUI } from '@/lib/ui'
 
 import { StatusIcon } from '@/components/issues/issue-bits'
 import { Kbd } from './ui'
@@ -48,15 +48,9 @@ const GROUP_ORDER: PaletteItem['group'][] = ['Pages', 'Actions', 'Issues', 'Note
 
 export function CommandPalette() {
   const { state, setTheme, addNote } = useApp()
-  const { paletteOpen, closePalette, openIssueDialog } = useUI()
+  const { paletteQuery, setPaletteQuery, closePalette, openIssueDialog } = useUI()
   const navigate = useNavigate()
-  const [query, setQuery] = useState('')
-
-  useEffect(() => {
-    if (paletteOpen) {
-      setQuery('')
-    }
-  }, [paletteOpen])
+  const query = paletteQuery ?? ''
 
   const items = useMemo<PaletteItem[]>(() => {
     const openCount = state.issues.filter((issue) => issue.status !== 'done').length
@@ -246,7 +240,7 @@ export function CommandPalette() {
   }, [items, query])
 
   return (
-    <Dialog open={paletteOpen} persistentElements={['[data-axiom-title-bar]']} onOpenChange={(open) => { if (!open) closePalette() }}>
+    <Dialog open={paletteQuery !== null} persistentElements={['[data-axiom-title-bar]']} onOpenChange={(open) => { if (!open) closePalette() }}>
       <DialogBackdrop className="top-[var(--desktop-title-bar-height,0px)] z-[60] bg-black/55 backdrop-blur-[3px]" />
       <DialogContent
         aria-label="Command palette"
@@ -256,7 +250,7 @@ export function CommandPalette() {
         <Command
           data-axiom-control=""
           query={query}
-          onQueryChange={setQuery}
+          onQueryChange={setPaletteQuery}
           filter={false}
           onAction={(id) => {
             const item = visible.find((entry) => entry.id === id)
@@ -265,7 +259,7 @@ export function CommandPalette() {
             item.run()
           }}
         >
-          <div className="flex items-center gap-2.5 border-b border-line px-4">
+          <div className="command-search-row flex items-center gap-2.5 border-b border-line px-4">
             <Search aria-hidden="true" className="size-4 shrink-0 text-fg-subtle" />
             <CommandInput
               data-axiom-control=""
@@ -275,10 +269,12 @@ export function CommandPalette() {
             />
             <Kbd>Esc</Kbd>
           </div>
-          <CommandEmpty className="px-3 py-10 text-center text-[13px] text-fg-subtle">
-            No results for “{query.trim()}”
-          </CommandEmpty>
-          <CommandList data-axiom-control="" className="slim-scroll max-h-[52vh] overflow-y-auto p-2">
+          {visible.length === 0 && (
+            <CommandEmpty className="px-3 py-5 text-center text-[13px] text-fg-subtle">
+              No results for “{query.trim()}”
+            </CommandEmpty>
+          )}
+          <CommandList data-axiom-control="" className="slim-scroll max-h-[52vh] overflow-y-auto p-2 empty:p-0">
             {GROUP_ORDER.map((group) => {
               const groupItems = visible.filter((item) => item.group === group)
               if (groupItems.length === 0) return null
@@ -313,7 +309,7 @@ export function CommandPalette() {
           <div className="flex items-center gap-3 border-t border-line bg-surface-2/50 px-4 py-2 text-[10.5px] text-fg-subtle">
             <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> navigate</span>
             <span className="flex items-center gap-1"><Kbd>↵</Kbd> open</span>
-            <span className="ms-auto flex items-center gap-1"><Kbd>⌘K</Kbd> toggle</span>
+            <span className="ms-auto flex items-center gap-1"><Kbd>{PALETTE_SHORTCUT}</Kbd> toggle</span>
           </div>
         </Command>
       </DialogContent>

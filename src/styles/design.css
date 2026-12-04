@@ -392,3 +392,11 @@
 .team-sign-in {
   border-radius: 19px;
 }
+
+.command-search-row:has(input:focus-visible) {
+  border-bottom-color: var(--accent);
+}
+
+.command-search-row input:focus-visible {
+  outline: none;
+}
