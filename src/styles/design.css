@@ -263,3 +263,37 @@
   background: var(--danger-soft);
   color: var(--danger);
 }
+/* Workspace frame */
+.workspace-shell {
+  overflow: hidden;
+}
+
+.workspace-content {
+  background: color-mix(in oklab, var(--canvas) 52%, transparent);
+}
+
+@media (min-width: 1024px) {
+  .workspace-shell {
+    padding: 10px;
+  }
+
+  .workspace-frame {
+    overflow: hidden;
+    border: 1px solid color-mix(in oklab, var(--line) 84%, transparent);
+    border-radius: 23px;
+    background: color-mix(in oklab, var(--surface) 42%, transparent);
+    box-shadow: 0 12px 36px color-mix(in oklab, var(--canvas) 72%, transparent);
+  }
+
+  .workspace-frame > .sidebar-frame {
+    background: transparent;
+  }
+
+  .workspace-content {
+    margin-block: 7px;
+    margin-inline-end: 7px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 17px;
+  }
+}
