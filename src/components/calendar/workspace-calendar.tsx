@@ -206,11 +206,11 @@ export function WorkspaceCalendar({ entries, projects, initialProject, onOpen, o
             <option value="">All projects</option>
             {projects.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
           </Select>
-          <div role="group" aria-label="Calendar view" className="calendar-mode flex items-center gap-0.5 rounded-control border border-line p-0.5">
-            <ToggleButton pressed={mode === 'compact'} onPressedChange={() => setMode('compact')} className="calendar-mode-option">
+          <div role="group" aria-label="Calendar view" className="selection-tray calendar-mode flex items-center gap-0.5 border border-line">
+            <ToggleButton pressed={mode === 'compact'} onPressedChange={() => setMode('compact')} className="selection-tab calendar-mode-option">
               <LayoutGrid aria-hidden="true" className="size-3.5" /> Compact
             </ToggleButton>
-            <ToggleButton pressed={mode === 'detailed'} onPressedChange={() => setMode('detailed')} className="calendar-mode-option">
+            <ToggleButton pressed={mode === 'detailed'} onPressedChange={() => setMode('detailed')} className="selection-tab calendar-mode-option">
               <List aria-hidden="true" className="size-3.5" /> Detailed
             </ToggleButton>
           </div>
