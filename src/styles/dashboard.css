@@ -1,0 +1,72 @@
+/* Dashboard surfaces and charts */
+.dashboard-brief {
+  background-image:
+    var(--material-grain),
+    radial-gradient(ellipse at 94% 0%, color-mix(in oklab, var(--accent) 13%, transparent), transparent 72%),
+    linear-gradient(145deg, var(--surface-2), transparent 78%);
+  background-blend-mode: soft-light, normal, normal;
+}
+
+.dashboard-inset {
+  background-color: color-mix(in oklab, var(--control-field-face) 84%, transparent);
+  box-shadow: var(--control-recess);
+}
+
+.dashboard-widget-icon {
+  color: var(--accent);
+  background-color: color-mix(in oklab, var(--accent-soft) 55%, var(--surface-2));
+}
+
+.dashboard-widget-link,
+.dashboard-metric {
+  text-decoration: none;
+  transition: background-color var(--control-motion), border-color var(--control-motion),
+    color var(--control-motion), box-shadow var(--control-motion);
+}
+
+.dashboard-chart-track {
+  background-color: color-mix(in oklab, var(--surface-2), transparent 25%);
+}
+
+.dashboard-chart-fill {
+  background-color: color-mix(in oklab, var(--accent) 52%, var(--surface-3));
+  box-shadow: inset 0 1px var(--material-highlight);
+}
+
+.dashboard-chart-fill[data-today] {
+  background-color: var(--accent-strong);
+}
+
+@media (hover: hover) {
+  .dashboard-widget-link:hover,
+  .dashboard-metric:hover {
+    background-color: var(--surface-2);
+    border-color: var(--line-strong);
+    color: var(--fg);
+  }
+
+  .dashboard-metric:hover {
+    box-shadow: var(--control-raised);
+  }
+
+  .dashboard-chart-track:hover .dashboard-chart-fill {
+    background-color: var(--accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-widget-link,
+  .dashboard-metric {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .dashboard-brief {
+    background-image: none;
+  }
+
+  .dashboard-chart-fill {
+    border: 1px solid CanvasText;
+  }
+}
