@@ -9,7 +9,6 @@
   --material-focus: light-dark(#765e9f, #8a6ab5);
 }
 
-:root:not([data-theme]),
 [data-theme='graphite'] {
   --material-focus: #a45962;
 }
@@ -104,6 +103,10 @@
     var(--material-grain),
     linear-gradient(150deg, color-mix(in oklab, var(--surface-2) 72%, transparent), transparent 72%);
   background-blend-mode: soft-light, normal;
+}
+
+.calendar-surface {
+  background-color: color-mix(in oklab, var(--surface) 90%, transparent);
 }
 
 @layer components {

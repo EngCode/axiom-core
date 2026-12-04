@@ -1,4 +1,3 @@
-:root:not([data-theme]),
 [data-theme='graphite'],
 [data-theme='paper'],
 [data-theme='mist'] {
@@ -8,7 +7,6 @@
   --theme-radius-control: 9px;
 }
 
-:root:not([data-theme]),
 [data-theme='graphite'] {
   color-scheme: dark;
   --canvas: #121119;

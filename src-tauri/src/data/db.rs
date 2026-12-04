@@ -484,7 +484,7 @@ pub fn load_state(connection: &Connection) -> Result<Option<AppState>> {
         return Ok(None);
     }
 
-    let theme = meta_value(connection, "theme")?.unwrap_or_else(|| "graphite".to_string());
+    let theme = meta_value(connection, "theme")?.unwrap_or_else(|| "classic".to_string());
     let sidebar_collapsed = meta_value(connection, "sidebarCollapsed")?.as_deref() == Some("1");
 
     let identity = Identity {

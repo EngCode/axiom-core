@@ -166,7 +166,7 @@ export function TaskTriage({ tasks, showAssignee = false, emptyMessage = 'No tas
   const metadata = cn('hidden', activeDepth !== 'inspect' && 'md:block')
 
   return (
-    <div className={cn(!renderList && 'material-panel rounded-card border border-line bg-surface')}>
+    <div className={cn(!renderList && 'material-panel rounded-card border border-line bg-surface/90')}>
       {renderList && <p className="px-3 py-2 text-xs text-fg-muted">Select an issue to view its details.</p>}
       <div className={cn('grid lg:motion-safe:transition-[grid-template-columns] lg:motion-safe:duration-200 motion-reduce:transition-none',
         activeDepth === 'inspect' ? 'lg:grid-cols-[minmax(0,1fr)_52%]' :
@@ -210,7 +210,7 @@ export function TaskTriage({ tasks, showAssignee = false, emptyMessage = 'No tas
           className={cn('min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
             !renderList && 'overflow-hidden',
             activeDepth !== 'list' && (renderList
-              ? 'mt-3 material-panel rounded-card border border-line bg-surface lg:sticky lg:top-4 lg:ms-3 lg:mt-0 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto'
+              ? 'mt-3 material-panel rounded-card border border-line bg-surface/90 lg:sticky lg:top-4 lg:ms-3 lg:mt-0 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto'
               : 'border-t border-line lg:border-s lg:border-t-0'))}>
           {selected && activeDepth !== 'list' && <div className="space-y-3 p-4">
             <div className="flex flex-wrap gap-2">

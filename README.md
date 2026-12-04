@@ -2,16 +2,29 @@
 
 **A local-first desktop workspace for people who own their work from brief to delivery.**
 
-Use Axiom Core to turn a project brief into tasks, keep notes and documents with the work, and see
-what is due next. Personal runs offline without an account and keeps its workspace in SQLite on
-your computer. Team is an opt-in collaboration pilot with separate accounts and shared records.
+Plan projects, track tasks and milestones, and keep notes and documents with the work.
+Personal runs offline without an account and stores your workspace in SQLite on your computer.
+Team is an opt-in collaboration pilot with separate accounts and shared records.
 
 [Download Axiom Core](https://github.com/EngCode/axiom-core/releases/latest) ·
 [Connect AI agents](#connect-ai-agents) ·
 [Try the Team pilot](#try-the-team-pilot) ·
 [Develop from source](#develop-from-source)
 
-![Axiom Core dashboard showing open tasks, project progress and recent activity](docs/assets/screens/preview-dashboard.png)
+![Axiom Core dashboard in Classic showing work in progress and organized project shortcuts](docs/assets/screens/preview-dashboard.png)
+
+## Workspace
+
+Use **Calendar** to scan the month in Compact view, then switch to Detailed view for the week.
+Open a project from the sidebar to get to its issues, calendar, milestones, or documents.
+The toolbar search opens the command palette for pages, issues, notes, and actions.
+
+![Compact Calendar showing scheduled work and project filters](docs/assets/screens/preview-calendar.png)
+
+Start with **Classic**, or choose Graphite, Paper, or Mist in **Appearance**. The live preview
+shows changes to the theme and background before you leave settings.
+
+![Appearance showing the Classic theme and live workspace preview](docs/assets/screens/preview-appearance.png)
 
 ## Install and update
 
@@ -34,13 +47,15 @@ for signing, troubleshooting and platform details.
 | --- | --- |
 | Projects | Write a brief, set a target date, track milestones and progress, and archive completed projects. |
 | Tasks | Switch between a board and list, set custom statuses, filter and sort, and use subtasks, checklists and attachments. |
+| Calendar | Review dated tasks, milestones and project targets in a compact month or detailed week view. |
 | Notes and documents | Write with rich text, organize content in folders, link it to projects or tasks, and nest document pages. |
 | Dashboard | Review open and overdue tasks, project progress, and recent activity. |
 | Library | Index local media across volumes, browse categories and genres, and track watch progress. |
 | Mini tools | Resize, convert and tint images, extract palettes, and check WCAG contrast. Image tools support batch workflows and presets where applicable. |
 
 Press **Ctrl+K** or **⌘K** for the command palette. Use **Ctrl+Alt+Space** in the desktop app for
-quick capture. Closing the main window leaves Axiom running in the tray. See the
+quick capture. On Windows, drag the integrated title bar to move the window. Closing the main
+window leaves Axiom running in the tray. See the
 [keyboard guide](docs/features/keyboard.md) for more shortcuts.
 
 ### Back up and move your workspace

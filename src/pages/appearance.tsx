@@ -80,7 +80,7 @@ function WorkspacePreview({ name, theme, background }: { name: string; theme: st
                   <Plus aria-hidden="true" className="size-3" /> New issue
                 </span>
               </div>
-              <div className="material-panel mt-5 space-y-3 rounded-card border border-line bg-surface p-4">
+              <div className="material-panel mt-5 space-y-3 rounded-card border border-line bg-surface/90 p-4">
                 <p className="text-xs font-semibold">Launch checklist</p>
                 <p className="text-[11px] leading-relaxed text-fg-muted">Review the brief, confirm the dates, and get the first set of tasks ready.</p>
                 <div className="flex items-center gap-1.5 rounded-control bg-surface-2 p-2 text-[11px] text-fg-muted">
@@ -127,7 +127,7 @@ export default function AppearancePage() {
       </header>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(19rem,1fr)]">
         <WorkspacePreview name={state.identity.appName} theme={selected.name} background={background} />
-        <aside aria-label="Appearance settings" className="material-panel space-y-5 rounded-card border border-line bg-surface p-4 sm:p-5">
+        <aside aria-label="Appearance settings" className="material-panel space-y-5 rounded-card border border-line bg-surface/90 p-4 sm:p-5">
           <section aria-labelledby="theme-style-label">
             <h2 id="theme-style-label" className="text-[14px] font-semibold">Theme style</h2>
             <div role="group" aria-label="Themes" className="mt-3 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">

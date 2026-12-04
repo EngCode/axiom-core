@@ -34,7 +34,7 @@ const buttonVariants: Record<ButtonVariant, string> = {
   primary:
     'border-0 bg-accent-strong text-accent-fg shadow-sm hover:brightness-110 active:brightness-95',
   secondary:
-    'material-control border border-line bg-surface-2 text-fg hover:border-line-strong hover:bg-surface-3',
+    'material-control border border-line bg-surface-2/90 text-fg hover:border-line-strong hover:bg-surface-3/95',
   ghost: 'border-0 bg-transparent text-fg-muted hover:bg-surface-2 hover:text-fg',
   danger:
     'border border-danger/25 bg-danger/10 text-danger hover:border-danger/40 hover:bg-danger/15',
@@ -153,7 +153,7 @@ export function Field({
 
 export function Card({ className, children, ...props }: HTMLAttributes<HTMLElement>) {
   return (
-    <section {...props} className={cn('material-panel rounded-card border border-line bg-surface', className)}>{children}</section>
+    <section {...props} className={cn('material-panel rounded-card border border-line bg-surface/90', className)}>{children}</section>
   )
 }
 
@@ -188,7 +188,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return (
     <TextControl
       className={cn(
-        'material-field h-9 w-full rounded-control border border-line bg-surface-2 px-3 text-[13px] text-fg',
+        'material-field h-9 w-full rounded-control border border-line bg-surface-2/90 px-3 text-[13px] text-fg',
         'transition-colors outline-none placeholder:text-fg-subtle',
         'hover:border-line-strong focus:border-accent/60 focus:ring-2 focus:ring-accent/20',
         className,
@@ -237,7 +237,7 @@ export function Select({
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         className={cn(
-          'material-control flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-control border border-line bg-surface-2 py-0 ps-3 pe-2.5',
+          'material-control flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-control border border-line bg-surface-2/90 py-0 ps-3 pe-2.5',
           'text-[13px] text-fg transition-colors outline-none',
           'hover:border-line-strong focus:border-accent/60 focus:ring-2 focus:ring-accent/20',
           className,
@@ -248,7 +248,7 @@ export function Select({
         <SelectValue className="min-w-0 truncate" />
         <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-fg-subtle" />
       </SelectTrigger>
-      <SelectContent className="material-dialog z-[75] rounded-control border border-line bg-surface p-1 text-fg shadow-lg" />
+      <SelectContent className="material-dialog z-[75] rounded-control border border-line bg-surface/95 p-1 text-fg shadow-lg" />
     </SdkSelect>
   )
 }
@@ -365,7 +365,7 @@ export function Modal({
         className={cn(
           'material-dialog animate-pop-in fixed inset-auto top-[8vh] left-1/2 m-0 block h-fit max-h-[84dvh]',
           'w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 overflow-auto rounded-card border border-line p-0',
-          'bg-surface text-fg shadow-[0_32px_80px_-24px_rgba(0,0,0,0.55)] sm:top-[12vh] sm:max-h-[76dvh]',
+          'bg-surface/95 text-fg shadow-[0_32px_80px_-24px_rgba(0,0,0,0.55)] sm:top-[12vh] sm:max-h-[76dvh]',
           className,
         )}
       >
