@@ -8,6 +8,7 @@ import type { Window } from '@tauri-apps/api/window'
 import { Copy, Minus, Square, X } from 'lucide-react'
 
 import { IconButton } from './ui'
+import { BrandMark } from './brand-mark'
 
 export function WindowTitleBar({ appWindow }: { appWindow: Window }) {
   const [maximized, setMaximized] = useState(false)
@@ -34,7 +35,7 @@ export function WindowTitleBar({ appWindow }: { appWindow: Window }) {
   return (
     <div dir="ltr" data-axiom-title-bar="" data-tauri-drag-region="deep" className="relative z-[100] flex h-8 shrink-0 select-none items-center justify-between border-b border-line bg-surface">
       <div className="flex items-center gap-2 ps-3 text-[11px] font-medium text-fg-muted">
-        <img src="/brand/axiom-mark.png" alt="" draggable={false} className="size-4 rounded-[4px]" />
+        <BrandMark className="size-4 rounded-[4px]" />
         <span>Axiom Core</span>
       </div>
       <div data-tauri-drag-region="false" className="flex">
