@@ -287,6 +287,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         projectId: input?.projectId ?? null,
         tags: input?.tags ?? [],
         pinned: input?.pinned ?? false,
+        template: input?.template ?? false,
         createdAt: now,
         updatedAt: now,
       },
