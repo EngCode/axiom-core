@@ -140,11 +140,11 @@ export function CategoriesDialog({
 
   return (
     <Modal open={open} onClose={onClose} label="Manage library categories" className="max-w-xl">
-      <div className="max-h-[80vh] overflow-y-auto p-5">
-        <h2 className="font-display text-[17px] font-semibold tracking-[-0.02em] text-fg">
+      <div className="max-h-[80vh] overflow-y-auto px-5 py-4">
+        <h2 className="pe-10 font-display text-[17px] font-semibold tracking-[-0.02em] text-fg">
           Categories
         </h2>
-        <p className="mt-1 text-[11.5px] leading-5 text-fg-muted">
+        <p className="mt-1 pe-10 text-[11.5px] leading-5 text-fg-muted">
           Movies and Series use these data-driven groups. Renaming keeps the internal key, so saved
           filters keep working; hiding removes a category from the tree without touching titles.
         </p>
@@ -157,7 +157,7 @@ export function CategoriesDialog({
 
         <div className="mt-4 space-y-2">
           {categories.length === 0 ? (
-            <p className="rounded-control border border-line/60 bg-surface-2 px-3 py-4 text-center text-[11.5px] text-fg-subtle">
+            <p className="rounded-control border border-line/60 bg-surface-2 px-4 py-3 text-center text-[11.5px] text-fg-subtle">
               No categories yet. Add the first one below.
             </p>
           ) : (

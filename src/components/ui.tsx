@@ -172,7 +172,7 @@ export function CardHeader({
   className?: string
 }) {
   return (
-    <div className={cn('flex items-center justify-between gap-3 px-4 pt-3.5 pb-2.5', className)}>
+    <div className={cn('flex items-center justify-between gap-3 px-4 py-2.5', className)}>
       <div className="flex min-w-0 items-center gap-2">
         {icon}
         <h2 className="truncate text-[13px] font-medium tracking-[-0.01em] text-fg">{title}</h2>
@@ -370,7 +370,7 @@ export function Modal({
           className,
         )}
       >
-        <IconButton label="Close" onClick={onClose} className="absolute top-3 right-3 z-10">
+        <IconButton label="Close" onClick={onClose} className="absolute end-3 top-3 z-10">
           <X className="size-4" />
         </IconButton>
         {children}

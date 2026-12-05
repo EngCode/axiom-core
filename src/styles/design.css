@@ -1,4 +1,15 @@
 /* Workspace navigation */
+.workspace-content {
+  --workspace-inset-inline: clamp(1rem, 2.25vw, 2rem);
+  --workspace-inset-block: clamp(1rem, 1.7vw, 1.5rem);
+}
+
+.workspace-page, .workspace-page-footer {
+  padding-inline: var(--workspace-inset-inline);
+}
+
+.workspace-page { padding-block: var(--workspace-inset-block); }
+
 .sidebar-frame {
   --sidebar-surface: color-mix(in oklab, var(--canvas) 70%, var(--surface));
   --sidebar-control-radius: 8px;
