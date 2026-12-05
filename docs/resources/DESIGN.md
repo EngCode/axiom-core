@@ -97,8 +97,8 @@ and task status. Keep fine grain on panels and the shell so form controls stay e
 
 | State | Treatment |
 | --- | --- |
-| Rest | Secondary buttons and selects use the same matte face. Text fields use a recessed fill. |
-| Hover | Use a soft edge and shallow shadow. Selectable tabs get a slightly brighter face. |
+| Rest | Secondary buttons and sidebar workspace tabs share a textured face, a soft reflection, and an inset rim. Selects use a matte face and text fields use a recessed fill. |
+| Hover | Secondary buttons and sidebar workspace tabs brighten slightly and cast a shallow shadow. |
 | Pressed, selected, open | Use a darker face, an inset shadow and a visible border. Match the existing ARIA or SDK state. |
 | Focus visible | Keep a theme-accent outline independent of hover and selection. |
 | Disabled | Reduce emphasis and keep the resting geometry. |
