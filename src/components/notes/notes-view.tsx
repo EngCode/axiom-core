@@ -76,6 +76,12 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
   const savedNote = filtered.find((note) => note.id === selectedId) ?? filtered[0]
   const draft = savedNote && entryDraft?.(savedNote.id)
   const selected = savedNote ? { ...savedNote, ...draft } : null
+  const backlinks = useMemo(() => {
+    if (!selected) return []
+    const needle = selected.title.trim().toLowerCase()
+    if (needle.length < 3) return []
+    return state.notes.filter((note) => note.id !== selected.id && note.content.toLowerCase().includes(needle))
+  }, [selected, state.notes])
 
   useEffect(() => {
     setTagDraft('')
@@ -277,6 +283,23 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
                   ))}
                 </Select>
                 {actions && <>
+                  <Select
+                    value=""
+                    onValueChange={(selectedValue) => {
+                      if (!selectedValue || !actions || !selected) return
+                      const target = state.notes.find((note) => note.id === selectedValue)
+                      if (!target) return
+                      const token = `[[${target.title || 'Untitled note'}]]`
+                      actions.updateNote(selected.id, { content: `${selected.content}\n${token}`.trim() })
+                    }}
+                    aria-label="Insert link to note"
+                    className="writing-select"
+                  >
+                    <option value="">Insert link…</option>
+                    {state.notes.filter((note) => note.id !== selected.id).map((note) => (
+                      <option key={note.id} value={note.id}>{note.title || 'Untitled note'}</option>
+                    ))}
+                  </Select>
                   <IconButton
                     label={selected.pinned ? 'Unpin note' : 'Pin note'}
                     onClick={() => actions?.toggleNotePin(selected.id)}
@@ -352,6 +375,21 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
                 shared={Boolean(workspaceName)}
               /> : <RichContent content={selected.content} className="mt-3" />}
               {entryActions?.(selected.id)}
+              {backlinks.length > 0 && (
+                <div className="mt-3 border-t border-line pt-2">
+                  <p className="text-[10.5px] font-medium text-fg-subtle">Linked from</p>
+                  <ul className="mt-1 space-y-1">
+                    {backlinks.map((note) => (
+                      <li key={note.id}>
+                        <ActionButton type="button" onClick={() => selectNote(note.id)}
+                          className="text-[11.5px] text-fg-muted hover:text-fg">
+                          {note.title || 'Untitled note'}
+                        </ActionButton>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </Card>
         ) : (
