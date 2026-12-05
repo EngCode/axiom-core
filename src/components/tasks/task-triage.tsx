@@ -167,13 +167,13 @@ export function TaskTriage({ tasks, showAssignee = false, emptyMessage = 'No tas
 
   return (
     <div className={cn(!renderList && 'material-panel rounded-card border')}>
-      {renderList && <p className="px-3 py-2 text-xs text-fg-muted">Select an issue to view its details.</p>}
+      {renderList && <p className="px-4 py-2 text-xs text-fg-muted">Select an issue to view its details.</p>}
       <div className={cn('grid lg:motion-safe:transition-[grid-template-columns] lg:motion-safe:duration-200 motion-reduce:transition-none',
         activeDepth === 'inspect' ? 'lg:grid-cols-[minmax(0,1fr)_52%]' :
           activeDepth === 'preview' ? 'lg:grid-cols-[minmax(0,1fr)_30%]' : 'lg:grid-cols-[minmax(0,1fr)_0%]')}>
         <div ref={list} role="group" aria-label="Triage tasks" className="min-w-0">
           {renderList ? renderList(rowProps) : <>
-          <div aria-hidden="true" className={cn(columns, 'border-b border-line bg-surface-2/50 px-3 py-2 text-xs font-medium text-fg-subtle')}>
+          <div aria-hidden="true" className={cn(columns, 'border-b border-line bg-surface-2/50 px-4 py-2 text-xs font-medium text-fg-subtle')}>
             <span>Key</span><span>Title</span><span className={metadata}>Status</span>
             {showAssignee && <span className={metadata}>Assignee</span>}
             <span className={metadata}>Updated</span>
@@ -184,7 +184,7 @@ export function TaskTriage({ tasks, showAssignee = false, emptyMessage = 'No tas
               const date = new Date(task.updatedAt)
               return (
                 <ActionButton key={task.id} type="button" {...rowProps(task.id)}
-                  className={cn(columns, 'w-full px-3 py-2 text-start text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
+                  className={cn(columns, 'w-full px-4 py-2 text-start text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
                     current ? 'bg-accent-soft text-fg' : 'hover:bg-surface-2')}>
                   <span className="truncate font-mono text-fg-subtle">{task.key}</span>
                   <span className="truncate font-medium text-fg">{task.title}</span>
@@ -196,7 +196,7 @@ export function TaskTriage({ tasks, showAssignee = false, emptyMessage = 'No tas
                 </ActionButton>
               )
             })}
-            {!tasks.length && <p className="px-4 py-6 text-sm text-fg-muted">{emptyMessage}</p>}
+            {!tasks.length && <p className="px-4 py-4 text-sm text-fg-muted">{emptyMessage}</p>}
           </div></>}
         </div>
 
@@ -224,7 +224,7 @@ export function TaskTriage({ tasks, showAssignee = false, emptyMessage = 'No tas
           </div>}
         </aside>
       </div>
-      {!!tasks.length && <p className="border-t border-line px-3 py-2 text-xs text-fg-subtle">
+      {!!tasks.length && <p className="border-t border-line px-4 py-2 text-xs text-fg-subtle">
         {activeDepth === 'inspect' ? 'Esc Back to preview' : '↑ ↓ Select  ·  Space Preview  ·  Enter Inspect'}
       </p>}
     </div>

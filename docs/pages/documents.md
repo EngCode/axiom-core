@@ -2,7 +2,7 @@
 
 **Route:** `/documents` · **Status:** shipped ·
 **Source:** [`src/pages/documents.tsx`](../../src/pages/documents.tsx) ·
-**List:** [`document-list.tsx`](../../src/components/documents/document-list.tsx)
+**Explorer:** [`document-explorer.tsx`](../../src/components/documents/document-explorer.tsx)
 
 ![Documents page](../assets/screens/preview-documents.png)
 
@@ -14,15 +14,21 @@ inside a project.
 | Control | Behaviour |
 | --- | --- |
 | Title | inline, autosaves through `updateDocument` |
-| Project | optional; assigns the document to a project |`n| Task | optional; links the document to a specific task |
+| Project | Assigns the document to an optional project |
+| Task | Links the document to an optional task |
 | Write / Preview | shared rich-text editor or rendered preview |
 | Pin | keeps the document at the top of lists |
 | Delete | confirmed; removes the document |
 | Search | filters title and content |
 | `?doc=<id>` | deep link to a document |
 
-The list is shared with the project detail page: `DocumentList` owns the rows, project badges and
-empty states.
+The explorer has **List** and **Grid** folder modes. List shows the nested tree. Grid shows the
+current folder’s children and a parent control. The mode is remembered on the current device and
+shared with Notes. Search filters the page list within the selected branch. Folder actions are
+available only in workspaces where you have permission to write.
+
+Statistics show when the current set of documents, pinned documents, and nested pages were last
+edited over the past seven days.
 
 ## Project documents
 
@@ -38,7 +44,7 @@ Documents live in `AppState.documents` and persist as JSON in the SQLite `meta` 
 
 ## Known gaps
 
-- No hierarchy, backlinks or table of contents yet.
+- No backlinks or table of contents yet.
 - Rich preview resolves relative links against the bundled docs, not the document graph.
 - No export to PDF/Markdown.
 - No collaborative history or versions.

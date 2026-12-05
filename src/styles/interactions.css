@@ -10,10 +10,11 @@
   --control-raised: var(--control-rim), 0 2px 6px var(--material-shadow);
   --control-recess: inset 0 2px 4px var(--material-shadow), inset 0 -1px var(--material-highlight);
   --control-motion: 150ms ease-out;
-  --tactile-edge: light-dark(
+  --tactile-tray: light-dark(
     color-mix(in oklab, var(--canvas), black 6%),
     color-mix(in oklab, var(--canvas), black 18%)
   );
+  --tactile-edge: color-mix(in oklab, var(--tactile-tray), var(--line-strong) 50%);
   --tactile-face: light-dark(
     color-mix(in oklab, var(--surface-2), white 15%),
     color-mix(in oklab, var(--surface-2), white 5%)
@@ -25,6 +26,13 @@
   --tactile-contact-shadow: light-dark(rgb(59 45 29 / 0.15), rgb(0 0 0 / 0.44));
   --tactile-rim: light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.10));
   --tactile-reflection: light-dark(rgb(255 255 255 / 0.31), rgb(255 255 255 / 0.065));
+  --tactile-inset: inset 0 1px var(--tactile-rim), inset 0 -1px color-mix(in oklab, var(--tactile-reflection) 60%, transparent);
+}
+
+@layer components {
+  :where(button, [role='button']):where(:not(:disabled, [aria-disabled='true'], [data-disabled])) {
+    cursor: pointer;
+  }
 }
 
 :where(.action-control, .selection-tab, .workspace-tab, .control-field) {
@@ -44,7 +52,7 @@
     radial-gradient(ellipse at 93% 116%, var(--tactile-reflection), transparent 62%),
     linear-gradient(142deg, var(--tactile-mold), var(--tactile-face) 73%);
   background-blend-mode: soft-light, normal, normal;
-  box-shadow: inset 0 1px var(--tactile-rim), 0 1px 2px var(--tactile-contact-shadow);
+  box-shadow: var(--tactile-inset), 0 1px 2px var(--tactile-contact-shadow);
 }
 
 .control-field {
@@ -89,6 +97,7 @@
   :is(.workspace-tab, .action-control[data-action-variant='secondary']):where(
     :not(:disabled, [aria-disabled='true'], [data-disabled], [data-checked], [aria-pressed='true'], [data-open])
   ):hover {
+    box-shadow: var(--tactile-inset), 0 2px 5px var(--tactile-contact-shadow);
     filter: brightness(1.12);
   }
 }
@@ -122,6 +131,7 @@
 :is(.workspace-tab, .action-control[data-action-variant='secondary']):where(
   :not(:disabled, [aria-disabled='true'], [data-disabled])
 ):is([data-checked], [aria-pressed='true'], [data-open], :active) {
+  border-color: var(--tactile-edge);
   background-image: var(--material-grain), linear-gradient(155deg, var(--control-pressed-face), var(--tactile-mold));
   background-blend-mode: soft-light, normal;
   box-shadow: var(--control-recess);

@@ -92,18 +92,18 @@ export function RootsDialog({
 
   return (
     <Modal open={open} onClose={onClose} label="Scan roots" className="max-w-2xl">
-      <div className="max-h-[82vh] overflow-y-auto px-5 pt-5 pb-4 pe-12">
-        <h2 className="font-display text-[17px] font-semibold tracking-[-0.02em] text-fg">
+      <div className="max-h-[82vh] overflow-y-auto px-5 py-4">
+        <h2 className="pe-10 font-display text-[17px] font-semibold tracking-[-0.02em] text-fg">
           Scan roots
         </h2>
-        <p className="mt-1 text-[11.5px] leading-5 text-fg-muted">
+        <p className="mt-1 pe-10 text-[11.5px] leading-5 text-fg-muted">
           Each root tells the scanner what kind of media a folder holds and which category its files
           belong to. Folder names can still override the category.
         </p>
 
         <div className="mt-3 space-y-1">
           {(overview?.roots ?? []).length === 0 ? (
-            <p className="rounded border border-line border-dashed px-3 py-4 text-center text-[11.5px] text-fg-subtle">
+            <p className="rounded-control border border-line border-dashed px-4 py-3 text-center text-[11.5px] text-fg-subtle">
               No roots yet. Add the folders your media lives in.
             </p>
           ) : (

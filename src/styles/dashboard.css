@@ -18,80 +18,22 @@
 }
 
 .dashboard-widget-link,
-.dashboard-metric {
-  text-decoration: none;
-  transition: background-color var(--control-motion), border-color var(--control-motion),
-    color var(--control-motion), box-shadow var(--control-motion);
+.dashboard-widget-header {
+  padding-block: .625rem;
+  padding-inline: 1rem;
 }
-
-.dashboard-metric {
-  --metric-color: var(--accent);
-}
-
-.dashboard .dashboard-metric { --card-light-tint: var(--metric-color); }
 
 @media (min-width: 1180px) {
   .dashboard-metrics, .dashboard-notes-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-}
-
-@media (min-width: 920px) {
-  .dashboard-paired-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .dashboard-list-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-}
-
-.dashboard-metric[data-kind='dates'] { --metric-color: var(--warn); }
-.dashboard-metric[data-kind='done'] { --metric-color: var(--ok); }
-.dashboard-metric[data-kind='projects'] { --metric-color: var(--info); }
-
-.dashboard-metric .dashboard-widget-icon {
-  color: var(--metric-color);
-  background-color: color-mix(in oklab, var(--metric-color) 13%, var(--surface));
 }
 
 .dashboard-lottie svg path[stroke] {
   stroke: currentColor;
-}
-
-.dashboard-metric-trend {
-  position: absolute;
-  inset: 56% 0 0;
-  z-index: -1;
-  border-radius: inherit;
-  overflow: hidden;
-  color: var(--metric-color);
-  mask-image: linear-gradient(to right, rgb(0 0 0 / .1), rgb(0 0 0 / .35) 46%, black 95%);
-  pointer-events: none;
-}
-
-.dashboard-metric-trend:dir(rtl) {
-  transform: scaleX(-1);
-}
-
-.dashboard-metric-line {
-  animation: dashboard-fill 750ms ease-out both;
-}
-
-.dashboard-metric-area {
-  animation: dashboard-fill 800ms 120ms ease-out both;
-}
-
-.dashboard-chart-fill {
-  transform-box: fill-box;
-  transform-origin: bottom center;
-  animation: dashboard-grow 680ms ease-out both;
-}
-
-@keyframes dashboard-fill {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes dashboard-grow {
-  from { transform: scaleY(0); }
-  to { transform: scaleY(1); }
 }
 
 .dashboard-schedule-grid {
@@ -136,7 +78,7 @@
   inset-inline-start: 0;
   z-index: 1;
   inline-size: 10.5rem;
-  padding: .45rem .55rem;
+  padding: .375rem .625rem;
   background-color: var(--surface);
 }
 
@@ -329,28 +271,11 @@
   65% { transform: rotate(10deg); }
 }
 
-.dashboard-chart-track {
-  background-color: color-mix(in oklab, var(--surface-2), transparent 25%);
-}
-
-.dashboard-chart-fill {
-  background-color: color-mix(in oklab, var(--accent) 52%, var(--surface-3));
-  box-shadow: inset 0 1px var(--material-highlight);
-}
-
-.dashboard-chart-fill[data-today] {
-  background-color: var(--accent-strong);
-}
-
 @media (hover: hover) {
   .dashboard-widget-link:not(.dashboard-note):hover {
     background-color: var(--surface-2);
     border-color: var(--line-strong);
     color: var(--fg);
-  }
-
-  .dashboard-chart-track:hover .dashboard-chart-fill {
-    background-color: var(--accent);
   }
 
   .dashboard-schedule-event:hover {
@@ -364,9 +289,6 @@
     transition: none;
   }
 
-  .dashboard-metric-line,
-  .dashboard-metric-area,
-  .dashboard-chart-fill,
   .dashboard-companion-body,
   .dashboard-companion[data-waving] .dashboard-companion-body {
     animation: none;
@@ -379,15 +301,5 @@
 
   .dashboard-schedule-event {
     transition: none;
-  }
-}
-
-@media (forced-colors: active) {
-  .dashboard-metric-trend {
-    mask-image: none;
-  }
-
-  .dashboard-chart-fill {
-    border: 1px solid CanvasText;
   }
 }
