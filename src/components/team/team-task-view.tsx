@@ -9,9 +9,10 @@ import { PriorityIcon } from '@/components/issues/issue-bits'
 import { TaskBoard, TaskBoardSortPicker } from '@/components/tasks/task-board'
 import { TaskCompletion, TaskRow, TaskTitle } from '@/components/tasks/task-row-controls'
 import { TaskStatusSection } from '@/components/tasks/task-status-section'
-import { Card, Input, Select } from '@/components/ui'
+import { Button, Card, Input, Select } from '@/components/ui'
 import { sortTaskBoard, type TaskBoardSort } from '@/lib/derive'
-import type { Task, TaskStatus, TeamData } from '@/lib/team/team-api'
+import { PRIORITY_META, PRIORITY_ORDER } from '@/lib/meta'
+import type { SavedView, Task, TaskStatus, TeamData } from '@/lib/team/team-api'
 import { teamColumnId, teamColumns } from '@/lib/team/team-workflow'
 import type { WorkflowStatus } from '@/lib/types'
 
@@ -26,18 +27,27 @@ interface TeamTaskFiltersProps {
   taskQuery: string
   taskFilter: string
   projectFilter: string
+  priorityFilter: string
   boardSort: TaskBoardSort
   setTaskQuery: (value: string) => void
   setTaskFilter: (value: string) => void
   setProjectFilter: (value: string) => void
+  setPriorityFilter: (value: string) => void
   setBoardSort: (value: TaskBoardSort) => void
   triageView: boolean
   onViewChange: (view: 'board' | 'list' | 'triage') => void
+  savedViews: SavedView[]
+  savedViewId: string
+  canWrite: boolean
+  onSaveView: () => void
+  onApplyView: (id: string) => void
+  onDeleteView: (id: string) => void
 }
 
 export function TeamTaskFilters({
-  projects, columns, boardReady, boardView, triageView, workspaceTasksReady, taskQuery, taskFilter, projectFilter, boardSort,
-  setTaskQuery, setTaskFilter, setProjectFilter, setBoardSort, onViewChange,
+  projects, columns, boardReady, boardView, triageView, workspaceTasksReady, taskQuery, taskFilter, projectFilter, priorityFilter, boardSort,
+  setTaskQuery, setTaskFilter, setProjectFilter, setPriorityFilter, setBoardSort, onViewChange,
+  savedViews, savedViewId, canWrite, onSaveView, onApplyView, onDeleteView,
 }: TeamTaskFiltersProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -50,6 +60,11 @@ export function TeamTaskFilters({
         onValueChange={(selectedValue) => setTaskFilter(selectedValue)}>
         <option value="all">Any status</option>
         {columns.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+      </Select>
+      <Select className="h-8 w-32" aria-label="Filter team task priority" value={priorityFilter}
+        onValueChange={(selectedValue) => setPriorityFilter(selectedValue)}>
+        <option value="all">Any priority</option>
+        {PRIORITY_ORDER.map((priority) => <option key={priority} value={priority}>{PRIORITY_META[priority].label}</option>)}
       </Select>
       {workspaceTasksReady && <Select className="h-8 w-40" aria-label="Filter team projects" value={projectFilter}
         onValueChange={(selectedValue) => setProjectFilter(selectedValue)}>
@@ -67,6 +82,23 @@ export function TeamTaskFilters({
         <option value="triage">Triage</option>
       </Select>}
       {boardReady && boardView && <TaskBoardSortPicker value={boardSort} onChange={setBoardSort} available={['task-order', 'priority', 'due-date', 'title']} />}
+      {savedViews.length > 0 && (
+        <Select className="h-8 w-36" aria-label="Saved views" value={savedViewId}
+          onValueChange={(selectedValue) => { if (selectedValue) onApplyView(selectedValue) }}>
+          <option value="">Saved views…</option>
+          {savedViews.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+        </Select>
+      )}
+      {canWrite && (
+        <Button size="sm" variant="secondary" onClick={onSaveView} title="Save the current filters as a named view">
+          Save view
+        </Button>
+      )}
+      {canWrite && savedViewId && (
+        <Button size="sm" variant="ghost" onClick={() => onDeleteView(savedViewId)} title="Delete the selected saved view">
+          Delete view
+        </Button>
+      )}
     </div>
   )
 }

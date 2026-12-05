@@ -42,7 +42,7 @@ export function insertProject(database, workspace, account, body, activity) {
   return id
 }
 
-export function createWorkspaceHandler(database, { membershipFor, projectFor, requireWriter }, { tasksFor, tasksForWorkspace }, { activity, workflow }) {
+export function createWorkspaceHandler(database, { membershipFor, projectFor, requireWriter }, { tasksFor, tasksForWorkspace }, { activity, workflow, viewsFor }) {
   const projectsFor = database.prepare(`
     SELECT p.id, p.name, p.description, p.target_date AS targetDate, p.revision, a.name AS createdBy,
       COUNT(t.id) AS taskCount, COUNT(CASE WHEN t.status = 'done' THEN 1 END) AS doneCount
@@ -82,6 +82,7 @@ export function createWorkspaceHandler(database, { membershipFor, projectFor, re
         tasks: project ? tasksFor(project) : searchParams.get('view') === 'tasks' ? tasksForWorkspace(workspace) : [],
         people: members.map(({ id, name }) => ({ id, name })),
         members: access.role === 'admin' ? members : [],
+        savedViews: viewsFor(workspace),
         ...(searchParams.get('include') === 'milestones' ? { calendarMilestones: calendarMilestones.all(workspace) } : {}),
       })
     }

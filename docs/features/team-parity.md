@@ -52,7 +52,9 @@ coverage table is a candidate for one of the rows above; the table there still l
 
 ## Cross-cutting decisions before implementation
 
-- **Shared vs per-user views** for Team saved views (workspace presets vs personal).
+- **Saved views (AXI-307) — resolved:** workspace-shared presets. Every member can
+  read and apply them; admin and member can create and delete. Filters captured:
+  status, project, priority, query, view (list/board/triage) and board sort.
 - **Time/cost attribution** — should a member's time and a project's cost carry an
   actor and revision like the rest of Team data.
 - **Reminder delivery** — Team reminders need a delivery channel and a policy for

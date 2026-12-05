@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { callTeam, errorText, TeamError,
-  type Role, type Task, type TeamProject, type TeamData } from './team-api'
+  type Role, type Task, type TeamProject, type TeamData, type SavedViewFilters } from './team-api'
 
 import type { WorkflowStatus } from '@/lib/types'
 import { useTeamSession } from './team-session'
@@ -139,5 +139,7 @@ export function useTeamWorkspace({ projectId, taskIndex, calendar }: WorkspaceVi
       : write('POST', '/projects', fields),
     changeMemberRole: (id: string, role: Role) => write('PATCH', `/members/${encodeURIComponent(id)}`, { role }),
     removeMember: (id: string) => write('DELETE', `/members/${encodeURIComponent(id)}`),
+    saveView: (name: string, filters: SavedViewFilters) => write('POST', '/views', { name, filters }),
+    deleteView: (id: string) => write('DELETE', '/views/' + encodeURIComponent(id)),
   }
 }

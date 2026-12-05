@@ -35,7 +35,7 @@ import { formatDate } from '@/lib/utils'
 import { isTauri } from '@/lib/tauri'
 
 import { ROLES, TEAM_STATUS_ORDER, teamColumnId, teamColumns } from '@/lib/team/team-workflow'
-import { type Task, type TaskStatus } from '@/lib/team/team-api'
+import { type Task, type TaskStatus, type SavedViewFilters } from '@/lib/team/team-api'
 import { useTeamSession } from '@/lib/team/team-session'
 import { useTeamWorkspace, type TeamTaskDraft } from '@/lib/team/use-team-workspace'
 
@@ -72,6 +72,8 @@ export default function TeamPage() {
   const [taskFilter, setTaskFilter] = useState('all')
   const [manageStatuses, setManageStatuses] = useState(false)
   const [projectFilter, setProjectFilter] = useState('all')
+  const [priorityFilter, setPriorityFilter] = useState('all')
+  const [savedViewId, setSavedViewId] = useState('')
   const [signInOpen, setSignInOpen] = useState(true)
   const signInAction = useRef<HTMLDivElement>(null)
   const [projectDialog, setProjectDialog] = useState<'new' | 'edit' | null>(null)
@@ -79,7 +81,7 @@ export default function TeamPage() {
   const [membersOpen, setMembersOpen] = useState(false)
   const auth = useTeamSession()
   const team = useTeamWorkspace({ projectId, taskIndex: taskView || calendarView || !!writingKind, calendar: calendarView })
-  const { session, restoring, workspace, data, error, refreshError, clearError, accessLost } = team
+  const { session, restoring, workspace, data, error, refreshError, clearError, accessLost, saveView, deleteView } = team
   const pending = team.pending || auth.authPending
   const project = data?.projects.find((entry) => entry.id === projectId)
   const canWrite = !!data && data.role !== 'viewer'
@@ -96,6 +98,7 @@ export default function TeamPage() {
     (!blockedOnly || blocked(task)) &&
     (activeFilter === 'all' || teamColumnId(task) === activeFilter) &&
     (!taskView || projectFilter === 'all' || task.projectId === projectFilter) &&
+    (priorityFilter === 'all' || (task.priority ?? 'none') === priorityFilter) &&
     [task.key, task.title].some((value) => value?.toLowerCase().includes(taskQuery.trim().toLowerCase()))
   )
 
@@ -108,6 +111,7 @@ export default function TeamPage() {
     setProjectDialog(null)
     setTaskFilter('all')
     setProjectFilter('all')
+    setPriorityFilter('all')
     setTaskQuery('')
     clearError()
   }, [location.pathname, clearError])
@@ -151,6 +155,47 @@ export default function TeamPage() {
     if (!canWrite || pending) return
     const { id, projectId, title, assigneeId, revision, description, priority, dueDate } = task
     void team.saveTask({ id, projectId, title, assigneeId, revision, description, priority, dueDate, status, workflowStatusId })
+  }
+
+  function changeView(view: 'board' | 'list' | 'triage') {
+    const params = new URLSearchParams(searchParams)
+    if (view === 'board') params.delete('view')
+    else params.set('view', view)
+    setSearchParams(params)
+  }
+
+  const viewKind = triageView ? 'triage' : boardView ? 'board' : 'list'
+
+  function saveCurrentView() {
+    if (!canWrite) return
+    const name = window.prompt('Name this view')?.trim()
+    if (!name) return
+    const filters: SavedViewFilters = {
+      status: activeFilter,
+      project: projectFilter,
+      query: taskQuery,
+      priority: priorityFilter,
+      view: viewKind,
+      sort: boardSort,
+    }
+    void saveView(name, filters)
+  }
+
+  function applySavedView(id: string) {
+    setSavedViewId(id)
+    const found = data?.savedViews.find((entry) => entry.id === id)
+    if (!found) return
+    setTaskFilter(found.filters.status)
+    setProjectFilter(found.filters.project)
+    setPriorityFilter(found.filters.priority)
+    setTaskQuery(found.filters.query)
+    setBoardSort(found.filters.sort)
+    changeView(found.filters.view)
+  }
+
+  function deleteSavedView(id: string) {
+    void deleteView(id)
+    if (savedViewId === id) setSavedViewId('')
   }
 
   return (
@@ -299,14 +344,11 @@ export default function TeamPage() {
           {data && ((boardReady && projectTasksActive) || workspaceTasksReady) && (
             <TeamTaskFilters projects={data.projects} columns={columns} boardReady={boardReady} boardView={boardView} triageView={triageView}
               workspaceTasksReady={workspaceTasksReady} taskQuery={taskQuery} taskFilter={activeFilter} projectFilter={projectFilter}
-              boardSort={boardSort} setTaskQuery={setTaskQuery} setTaskFilter={setTaskFilter}
-              setProjectFilter={setProjectFilter} setBoardSort={setBoardSort}
-              onViewChange={(view) => {
-                const params = new URLSearchParams(searchParams)
-                if (view === 'board') params.delete('view')
-                else params.set('view', view)
-                setSearchParams(params)
-              }} />
+              priorityFilter={priorityFilter} boardSort={boardSort} setTaskQuery={setTaskQuery} setTaskFilter={setTaskFilter}
+              setProjectFilter={setProjectFilter} setPriorityFilter={setPriorityFilter} setBoardSort={setBoardSort}
+              onViewChange={changeView}
+              savedViews={data.savedViews ?? []} savedViewId={savedViewId} canWrite={canWrite}
+              onSaveView={saveCurrentView} onApplyView={applySavedView} onDeleteView={deleteSavedView} />
           )}
           {taskView && !workspaceTasksReady && !refreshError && <p role="status" className="text-sm text-fg-muted">Loading team tasks…</p>}
           {data && projectId && !project && <Card className="p-4 text-sm text-fg-muted">This project is unavailable in the selected workspace.</Card>}

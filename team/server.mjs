@@ -14,6 +14,7 @@ import { createActivity } from './activity.mjs'
 import { createWorkflow } from './workflow-handlers.mjs'
 import { createTaskHandlers } from './task-handlers.mjs'
 import { createWritingHandler } from './writing-handlers.mjs'
+import { createSavedViewsHandler } from './saved-views-handlers.mjs'
 import { createWorkspaceAccess, createWorkspaceHandler } from './workspace-handlers.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -30,10 +31,11 @@ const { handleMilestone, createMilestone } = createMilestoneHandler(database, ac
 const workflow = createWorkflow(database, access, activity)
 const tasks = createTaskHandlers(database, access, { activity, workflow })
 const { handleWriting, createEntry } = createWritingHandler(database, access)
+const savedViews = createSavedViewsHandler(database, access)
 const handleProjectCopy = createProjectCopyHandler(database, access, {
   createTask: tasks.createTask, createMilestone, createEntry, addAttachment,
 }, activity)
-const handleWorkspace = createWorkspaceHandler(database, access, tasks, { activity, workflow })
+const handleWorkspace = createWorkspaceHandler(database, access, tasks, { activity, workflow, viewsFor: savedViews.viewsFor })
 
 async function api(request, response, pathname, searchParams) {
   if (request.method === 'POST' && pathname === '/api/team/sessions') {
@@ -52,6 +54,7 @@ async function api(request, response, pathname, searchParams) {
   if (await handleProjectCopy(request, response, pathname, identity.account)) return
   if (await tasks.handle(request, response, pathname, identity.account)) return
   if (await handleWriting(request, response, pathname, identity.account)) return
+  if (await savedViews.handle(request, response, pathname, identity.account)) return
   return handleWorkspace(request, response, pathname, searchParams, identity.account)
 }
 

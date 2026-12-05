@@ -114,6 +114,7 @@ test('team access follows current workspace membership for all existing sessions
     await verifyWriting(call, workspace, tokens, created.data.id, task.data.id, folder, member.id)
     await verifyTaskParity(call, workspace, tokens, created.data.id, task.data.id)
     await verifyProjectCopy(call, workspace, tokens)
+    await verifySavedViews(call, workspace, tokens)
     const overview = await call(workspace, { token: tokens.member })
     assert.equal(overview.data.projects.find(project => project.id === created.data.id).doneCount, 1)
 
@@ -373,6 +374,26 @@ async function verifyProjectCopy(call, workspace, tokens) {
   assert.equal(rest.projects.filter(({ name }) => name === project.name).length, 1)
   assert.equal(rest.projects.some(({ name }) => name === 'Rollback check'), false)
   assert.equal((await send(tokens.member, { ...invalid, tasks: [task], documents: [], milestones: [], attachments: [] })).status, 201)
+}
+
+async function verifySavedViews(call, workspace, tokens) {
+  const member = (path, method, body) => call(path, { token: tokens.member, method, body })
+  const viewer = (path, method = 'GET', body) => call(path, { token: tokens.viewer, method, body })
+  const views = workspace + '/views'
+  assert.equal((await viewer(views, 'POST', { name: 'Forbidden', filters: {} })).status, 403)
+  const created = await member(views, 'POST', {
+    name: 'My todo', filters: { status: 'todo', project: 'all', query: 'ship', priority: 'high', view: 'list', sort: 'priority' },
+  })
+  assert.equal(created.status, 201)
+  assert.equal(created.data.name, 'My todo')
+  assert.deepEqual(created.data.filters, { status: 'todo', project: 'all', query: 'ship', priority: 'high', view: 'list', sort: 'priority' })
+  const list = await viewer(views)
+  assert.equal(list.status, 200)
+  assert.ok(list.data.some((view) => view.id === created.data.id))
+  assert.ok((await viewer(workspace)).data.savedViews.some((view) => view.id === created.data.id))
+  assert.equal((await member(views, 'POST', { name: '', filters: {} })).status, 400)
+  assert.equal((await member(views + '/' + created.data.id, 'DELETE')).status, 200)
+  assert.equal((await member(views + '/' + created.data.id, 'DELETE')).status, 404)
 }
 
 

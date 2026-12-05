@@ -6,6 +6,7 @@
 //=====> Team API Models <=====//
 
 import type { ChecklistItem, HistoryEntry, Priority, Status, WorkflowStatus } from '@/lib/types'
+import type { TaskBoardSort } from '@/lib/derive'
 
 export type Role = 'admin' | 'member' | 'viewer'
 type Account = { id: string; name: string; email: string }
@@ -54,7 +55,16 @@ export type TeamTaskDetails = {
 export type TeamActivity = HistoryEntry & { actor: string }
 export type Member = Account & { role: Role }
 type TeamCalendarMilestone = Pick<TeamMilestone, 'id' | 'title' | 'dueDate' | 'status'> & { projectId: string }
-export type TeamData = { calendarMilestones?: TeamCalendarMilestone[]; role: Role; workflowStatuses?: WorkflowStatus[]; projects: TeamProject[]; members: Member[]; taskProjectId: string | null; taskScope: 'project' | 'workspace' | null; tasks: Task[]; people: Pick<Account, 'id' | 'name'>[] }
+export type SavedViewFilters = {
+  status: string
+  project: string
+  query: string
+  priority: string
+  view: 'list' | 'board' | 'triage'
+  sort: TaskBoardSort
+}
+export type SavedView = { id: string; name: string; createdBy: string; filters: SavedViewFilters }
+export type TeamData = { calendarMilestones?: TeamCalendarMilestone[]; role: Role; workflowStatuses?: WorkflowStatus[]; projects: TeamProject[]; members: Member[]; taskProjectId: string | null; taskScope: 'project' | 'workspace' | null; tasks: Task[]; people: Pick<Account, 'id' | 'name'>[]; savedViews: SavedView[] }
 export type Session = { origin: string; token: string; account: Account; workspaces: Workspace[] }
 
 
