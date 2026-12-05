@@ -212,6 +212,17 @@
     var(--surface);
 }
 
+.milestone-summary-stat {
+  --milestone-stat-tone: var(--info);
+  border-color: var(--line);
+  background: color-mix(in oklab, var(--canvas) 32%, transparent);
+}
+
+.milestone-summary-stat[data-tone='complete'] { --milestone-stat-tone: var(--ok); }
+.milestone-summary-stat[data-tone='overdue'] { --milestone-stat-tone: var(--warn); }
+
+.milestone-summary-icon { color: var(--milestone-stat-tone); }
+
 .milestone-rail {
   margin-inline-start: 0.45rem;
   padding-inline-start: 0.95rem;
