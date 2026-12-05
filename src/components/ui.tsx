@@ -57,7 +57,7 @@ export function Button({
       type={type}
       data-action-variant={variant}
       className={cn(
-        'action-control inline-flex w-auto cursor-default select-none items-center justify-center whitespace-normal font-medium outline-none',
+        'action-control inline-flex w-auto select-none items-center justify-center whitespace-normal font-medium outline-none',
         'focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-0',
         'disabled:pointer-events-none disabled:opacity-50',
         buttonVariants[variant],
