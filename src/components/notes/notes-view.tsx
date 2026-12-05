@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { NotebookPen, Pin, Plus, Search, Trash2, X } from 'lucide-react'
+import { NotebookPen, Pin, Plus, Trash2, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 
 import {
@@ -14,11 +14,11 @@ import {
   Card,
   EmptyState,
   IconButton,
-  Input,
   PageHeader,
   Select,
 } from '@/components/ui'
 import { FolderTree } from '@/components/folder-tree'
+import { WritingSearch } from '@/components/writing-search'
 import { sortNotes } from '@/lib/derive'
 import { RichContent, RichTextEditor, plainText } from '@/lib/rich-text'
 import type { NotesActions, WritingViewProps } from '@/lib/writing'
@@ -26,7 +26,7 @@ import { cn, formatRelative, truncate } from '@/lib/utils'
 import { ActionButton, TextControl } from '@/components/sdk-controls'
 
 export function NotesView({ state, actions, workspaceName, projectId, entryDraft, entryActions }: WritingViewProps<NotesActions>) {
-  const [folderId, setFolderId] = useState<string | null>(null)
+  const [selectedFolder, setFolderId] = useState<string | null>(null)
   const [searchParams, setSearchParams] = useSearchParams()
   const [query, setQuery] = useState('')
   const [tagDraft, setTagDraft] = useState('')
@@ -35,6 +35,7 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
   const ordered = useMemo(() => sortNotes(state.notes), [state.notes])
   const project = state.projects.find((item) => item.id === projectId)
   const selectedId = searchParams.get('note')
+  const folderId = state.folders.some(({ id, kind }) => id === selectedFolder && kind === 'notes') ? selectedFolder : null
 
 
   const folderScope = useMemo(() => {
@@ -54,11 +55,12 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
   const folderCounts = useMemo(() => {
     const result: Record<string, number> = {}
     for (const note of state.notes) {
+      if (projectId && note.projectId !== projectId) continue
       const assigned = state.noteFolders[note.id]
       if (assigned) result[assigned] = (result[assigned] ?? 0) + 1
     }
     return result
-  }, [state.notes, state.noteFolders])
+  }, [state.notes, state.noteFolders, projectId])
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -132,37 +134,23 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
         )}
       />
 
-      <div className="material-grid grid lg:h-[calc(100vh-13rem)] lg:min-h-[540px] lg:grid-cols-[290px_1fr]">
-        <Card className="flex min-h-0 flex-col overflow-hidden">
+      <div className="writing-workspace">
+        <Card aria-label="Notes explorer" className="writing-rail">
           <FolderTree
             folders={state.folders}
             kind="notes"
             selectedId={folderId}
             onSelect={setFolderId}
             counts={folderCounts}
-            total={state.notes.length}
+            total={projectId ? state.notes.filter((note) => note.projectId === projectId).length : state.notes.length}
             onCreate={actions && ((parentId, name) => actions.addFolder('notes', name, parentId))}
             onRename={actions && ((folder, name) => actions.updateFolder(folder.id, { name }))}
             onDelete={actions && ((folder) => actions.deleteFolder(folder.id))}
           />
 
-          <div className="flex items-center gap-1.5 border-b border-line p-2.5">
-            <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute top-1/2 start-2.5 size-3.5 -translate-y-1/2 text-fg-subtle" />
-              <Input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search notes…"
-                aria-label="Search notes"
-                className="h-8 ps-8 text-[12.5px]"
-              />
-            </div>
-            {actions && <IconButton label="New note" onClick={createNote}>
-              <Plus className="size-4" />
-            </IconButton>}
-          </div>
+          <WritingSearch kind="notes" query={query} onQueryChange={setQuery} onCreate={actions && createNote} />
 
-          <div className="slim-scroll min-h-0 flex-1 overflow-y-auto p-1.5">
+          <div className="writing-results slim-scroll" aria-label="Notes list">
             {filtered.length === 0 ? (
               <p className="px-3 py-8 text-center text-[12px] text-fg-subtle">
                 {query.trim() ? 'No notes match that search.' : 'No notes yet.'}
@@ -175,9 +163,10 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
                     key={note.id}
                     type="button"
                     onClick={() => selectNote(note.id)}
+                    aria-pressed={isActive}
                     className={cn(
-                      'block w-full rounded-lg px-2.5 py-2 text-start transition-colors',
-                      isActive ? 'bg-surface-2' : 'hover:bg-surface-2/60',
+                      'writing-note-row',
+                      isActive && 'writing-result-selected',
                     )}
                   >
                     <div className="flex items-center gap-1.5">
@@ -207,18 +196,22 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
         </Card>
 
         {selected ? (
-          <Card className="flex min-h-0 flex-col overflow-hidden">
-            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-4 py-2">
-              <span className="shrink-0 whitespace-nowrap text-[10.5px] text-fg-subtle">
-                {selected.pinned ? 'Pinned' : 'Note'} · saved {formatRelative(selected.updatedAt)}
-              </span>
-              <div className="ms-auto flex flex-wrap items-center gap-1.5">
+          <Card aria-label="Note editor" className="writing-editor">
+            <div className="writing-editor-head">
+              <div className="writing-editor-meta">
+                <NotebookPen aria-hidden="true" className="size-4 text-accent" />
+                <span>{selected.pinned ? 'Pinned note' : 'Note'}</span>
+                <span className="ms-auto">Edited {formatRelative(selected.updatedAt)}</span>
+              </div>
+              <TextControl value={selected.title} onChange={(event) => actions?.updateNote(selected.id, { title: event.target.value })}
+                placeholder="Untitled note" readOnly={!actions} aria-label="Note title" className="writing-title" />
+              <div className="writing-editor-controls">
                 <Select
                   value={(draft ? draft.folderId : state.noteFolders[selected.id]) ?? ''}
                   onValueChange={(selectedValue) => actions?.setNoteFolder(selected.id, selectedValue || null)}
                   disabled={!actions}
                   aria-label="Note folder"
-                  className="h-6 w-auto min-w-[104px] border-transparent bg-transparent pr-6 text-[10.5px] text-fg-subtle hover:border-line"
+                  className="writing-select"
                 >
                   <option value="">No folder</option>
                   {state.folders
@@ -234,7 +227,7 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
                   onValueChange={(selectedValue) => actions?.updateNote(selected.id, { projectId: selectedValue || null })}
                   disabled={!actions}
                   aria-label="Note project"
-                  className="h-6 w-auto min-w-[112px] border-transparent bg-transparent pr-6 text-[10.5px] text-fg-subtle hover:border-line"
+                  className="writing-select"
                 >
                   <option value="">No project</option>
                   {state.projects.map((project) => (
@@ -248,7 +241,7 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
                   onValueChange={(selectedValue) => actions?.linkTask(`note:${selected.id}`, selectedValue || null)}
                   disabled={!actions}
                   aria-label="Linked task"
-                  className="h-6 w-auto min-w-[112px] border-transparent bg-transparent pr-6 text-[10.5px] text-fg-subtle hover:border-line"
+                  className="writing-select"
                 >
                   <option value="">No task</option>
                   {state.issues.map((issue) => (
@@ -276,17 +269,8 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
               </div>
             </div>
 
-            <div className="slim-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-4 sm:px-6">
-              <TextControl
-                value={selected.title}
-                onChange={(event) => actions?.updateNote(selected.id, { title: event.target.value })}
-                placeholder="Untitled note"
-                readOnly={!actions}
-                aria-label="Note title"
-                className="w-full bg-transparent font-display text-[22px] font-semibold tracking-[-0.02em] text-fg outline-none placeholder:text-fg-subtle/70"
-              />
-
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <div className="writing-editor-body">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {selected.tags.map((tag) => (
                   <span
                     key={tag}

@@ -12,9 +12,9 @@ type CreateResult = string | null | Promise<string | null>
 type DeleteResult = void | Promise<boolean>
 
 export interface WritingActions {
-  addFolder: (kind: FolderKind, name: string, parentId?: string | null) => void
-  updateFolder: (id: string, patch: Partial<FolderRecord>) => void
-  deleteFolder: (id: string) => void
+  addFolder: (kind: FolderKind, name: string, parentId?: string | null) => void | string | Promise<void>
+  updateFolder: (id: string, patch: Partial<FolderRecord>) => void | Promise<void>
+  deleteFolder: (id: string) => void | Promise<void>
   linkTask: (key: string, issueId: string | null) => void
 }
 

@@ -129,9 +129,16 @@ export function TeamWriting({ session, workspace, kind, projects, tasks, canWrit
   }
 
   const folderActions: WritingActions = {
-    addFolder: (_, name, parentId) => { void writing.saveFolder(name, parentId ?? null) },
-    updateFolder: (id, { name }) => { if (name) void writing.saveFolder(name, null, id) },
-    deleteFolder: (id) => { void writing.deleteFolder(id) },
+    addFolder: async (_, name, parentId) => {
+      if (!await writing.saveFolder(name, parentId ?? null)) throw new Error('Could not create the folder.')
+    },
+    updateFolder: async (id, { name }) => {
+      const folder = writing.data?.folders.find((entry) => entry.id === id)
+      if (name && (!folder || !await writing.saveFolder(name, folder.parentId, id))) throw new Error('Could not rename the folder.')
+    },
+    deleteFolder: async (id) => {
+      if (!(await writing.deleteFolder(id))?.changed) throw new Error('Could not delete the folder.')
+    },
     linkTask: (key, taskId) => edit(key.slice(key.indexOf(':') + 1), { taskId }),
   }
   const noteActions: NotesActions = {

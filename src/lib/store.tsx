@@ -326,6 +326,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           title: input?.title ?? 'Untitled document',
           content: '',
           projectId: input?.projectId ?? null,
+          folderId: input?.folderId ?? null,
+          parentId: input?.parentId ?? null,
           pinned: false,
           createdAt: now,
           updatedAt: now,

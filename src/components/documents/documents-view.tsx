@@ -3,12 +3,12 @@
  */
 
 import { useMemo, useState } from 'react'
-import { FileText, Files, Pin, Plus, Search } from 'lucide-react'
+import { FileText, Files, Pin, Plus } from 'lucide-react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { DocumentEditor } from '@/components/documents/document-editor'
 import { DocumentExplorer } from '@/components/documents/document-explorer'
 import { StatisticCard } from '@/components/statistic-card'
-import { Button, Card, Input, PageHeader } from '@/components/ui'
+import { Button, Card, PageHeader } from '@/components/ui'
 import { sortNotes } from '@/lib/derive'
 import { addDaysISO, formatDate, localISODate } from '@/lib/utils'
 import type { DocumentRecord } from '@/lib/types'
@@ -29,11 +29,12 @@ export function DocumentsView({ state, actions, workspaceName, projectId, entryD
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const [query, setQuery] = useState('')
-  const [folderId, setFolderId] = useState<string | null>(null)
+  const [selectedFolder, setFolderId] = useState<string | null>(null)
 
   const project = state.projects.find((item) => item.id === projectId)
   const sorted = useMemo(() => sortNotes(state.documents), [state.documents])
-  const scopedDocuments = projectId ? sorted.filter((document) => document.projectId === projectId) : sorted
+  const scopedDocuments = useMemo(() => projectId ? sorted.filter((document) => document.projectId === projectId) : sorted, [projectId, sorted])
+  const folderId = state.folders.some(({ id, kind }) => id === selectedFolder && kind === 'documents') ? selectedFolder : null
   const pinnedDocuments = scopedDocuments.filter(({ pinned }) => pinned)
   const nestedDocuments = scopedDocuments.filter(({ parentId }) => parentId)
 
@@ -53,23 +54,22 @@ export function DocumentsView({ state, actions, workspaceName, projectId, entryD
 
   const folderCounts = useMemo(() => {
     const result: Record<string, number> = {}
-    for (const document of state.documents) {
+    for (const document of scopedDocuments) {
       if (document.folderId) {
         result[document.folderId] = (result[document.folderId] ?? 0) + 1
       }
     }
     return result
-  }, [state.documents])
+  }, [scopedDocuments])
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    return sorted.filter((document) => {
-      if (projectId && document.projectId !== projectId) return false
+    return scopedDocuments.filter((document) => {
       if (folderScope && !folderScope.has(document.folderId ?? '')) return false
       if (!needle) return true
       return `${document.title} ${document.content}`.toLowerCase().includes(needle)
     })
-  }, [folderScope, projectId, query, sorted])
+  }, [folderScope, query, scopedDocuments])
 
   const requested = searchParams.get('doc')
   const savedDocument = filtered.find((document) => document.id === requested) ?? filtered[0]
@@ -116,18 +116,7 @@ export function DocumentsView({ state, actions, workspaceName, projectId, entryD
         <StatisticCard label="Nested pages" value={nestedDocuments.length} icon={<Files className="size-4" />} tone="info"
           chart={recentEdits('Current nested pages by last edit, last seven days', nestedDocuments)} />
       </section>
-      <div className="material-grid grid lg:grid-cols-[300px_minmax(0,1fr)]">
-        <div className="space-y-2">
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 start-2.5 size-3.5 -translate-y-1/2 text-fg-subtle" />
-            <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search documents…"
-              aria-label="Search documents"
-              className="h-8 ps-8 text-[12px]"
-            />
-          </div>
+      <div className="writing-workspace">
           <DocumentExplorer
             documents={filtered}
             projects={state.projects}
@@ -136,15 +125,15 @@ export function DocumentsView({ state, actions, workspaceName, projectId, entryD
             selectedId={selected?.id ?? null}
             folderId={folderId}
             counts={folderCounts}
-            total={state.documents.length}
+            total={scopedDocuments.length}
             query={query}
+            onQueryChange={setQuery}
             onSelectFolder={setFolderId}
             onCreateFolder={actions && ((parentId, name) => actions.addFolder('documents', name, parentId))}
             onRenameFolder={actions && ((folder, name) => actions.updateFolder(folder.id, { name }))}
             onDeleteFolder={actions && ((folder) => actions.deleteFolder(folder.id))}
             onCreateDocument={actions && (() => createDocument())}
           />
-        </div>
 
         {selected ? (
           <DocumentEditor
