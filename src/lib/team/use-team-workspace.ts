@@ -139,7 +139,7 @@ export function useTeamWorkspace({ projectId, taskIndex, calendar }: WorkspaceVi
       : write('POST', '/projects', fields),
     changeMemberRole: (id: string, role: Role) => write('PATCH', `/members/${encodeURIComponent(id)}`, { role }),
     removeMember: (id: string) => write('DELETE', `/members/${encodeURIComponent(id)}`),
-    saveView: (name: string, filters: SavedViewFilters) => write('POST', '/views', { name, filters }),
+    saveView: (name: string, filters: SavedViewFilters) => write('POST', '/views', { name, filters, projectId: projectId || null }),
     deleteView: (id: string) => write('DELETE', '/views/' + encodeURIComponent(id)),
   }
 }

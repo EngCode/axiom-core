@@ -82,7 +82,7 @@ export function createWorkspaceHandler(database, { membershipFor, projectFor, re
         tasks: project ? tasksFor(project) : searchParams.get('view') === 'tasks' ? tasksForWorkspace(workspace) : [],
         people: members.map(({ id, name }) => ({ id, name })),
         members: access.role === 'admin' ? members : [],
-        savedViews: viewsFor(workspace),
+        savedViews: viewsFor(workspace, project),
         ...(searchParams.get('include') === 'milestones' ? { calendarMilestones: calendarMilestones.all(workspace) } : {}),
       })
     }

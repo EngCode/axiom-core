@@ -114,7 +114,7 @@ test('team access follows current workspace membership for all existing sessions
     await verifyWriting(call, workspace, tokens, created.data.id, task.data.id, folder, member.id)
     await verifyTaskParity(call, workspace, tokens, created.data.id, task.data.id)
     await verifyProjectCopy(call, workspace, tokens)
-    await verifySavedViews(call, workspace, tokens)
+    await verifySavedViews(call, workspace, tokens, created.data.id)
     const overview = await call(workspace, { token: tokens.member })
     assert.equal(overview.data.projects.find(project => project.id === created.data.id).doneCount, 1)
 
@@ -376,22 +376,31 @@ async function verifyProjectCopy(call, workspace, tokens) {
   assert.equal((await send(tokens.member, { ...invalid, tasks: [task], documents: [], milestones: [], attachments: [] })).status, 201)
 }
 
-async function verifySavedViews(call, workspace, tokens) {
+async function verifySavedViews(call, workspace, tokens, projectId) {
   const member = (path, method, body) => call(path, { token: tokens.member, method, body })
   const viewer = (path, method = 'GET', body) => call(path, { token: tokens.viewer, method, body })
   const views = workspace + '/views'
   assert.equal((await viewer(views, 'POST', { name: 'Forbidden', filters: {} })).status, 403)
-  const created = await member(views, 'POST', {
-    name: 'My todo', filters: { status: 'todo', project: 'all', query: 'ship', priority: 'high', view: 'list', sort: 'priority' },
-  })
+
+  const filters = { status: 'todo', project: 'all', query: 'ship', priority: 'high', view: 'list', sort: 'priority' }
+  const created = await member(views, 'POST', { name: 'My todo', filters, projectId })
   assert.equal(created.status, 201)
   assert.equal(created.data.name, 'My todo')
-  assert.deepEqual(created.data.filters, { status: 'todo', project: 'all', query: 'ship', priority: 'high', view: 'list', sort: 'priority' })
-  const list = await viewer(views)
-  assert.equal(list.status, 200)
-  assert.ok(list.data.some((view) => view.id === created.data.id))
-  assert.ok((await viewer(workspace)).data.savedViews.some((view) => view.id === created.data.id))
+  assert.deepEqual(created.data.filters, filters)
+
+  //===> Views Are Scoped To The Project They Were Saved In <===//
+  assert.ok((await viewer(workspace + '?project=' + projectId)).data.savedViews.some((view) => view.id === created.data.id))
+  assert.equal((await viewer(workspace + '?view=tasks')).data.savedViews.some((view) => view.id === created.data.id), false)
+  assert.equal((await viewer(workspace)).data.savedViews.some((view) => view.id === created.data.id), false)
+
+  //===> Workspace-Scoped Views Live Outside Any Project <===//
+  const workspaceView = await member(views, 'POST', { name: 'All open', filters: { ...filters, status: 'all' }, projectId: null })
+  assert.equal(workspaceView.status, 201)
+  assert.ok((await viewer(workspace + '?view=tasks')).data.savedViews.some((view) => view.id === workspaceView.data.id))
+  assert.equal((await viewer(workspace + '?project=' + projectId)).data.savedViews.some((view) => view.id === workspaceView.data.id), false)
+
   assert.equal((await member(views, 'POST', { name: '', filters: {} })).status, 400)
+  assert.equal((await member(views, 'POST', { name: 'Bad project', filters: {}, projectId: 'missing' })).status, 404)
   assert.equal((await member(views + '/' + created.data.id, 'DELETE')).status, 200)
   assert.equal((await member(views + '/' + created.data.id, 'DELETE')).status, 404)
 }

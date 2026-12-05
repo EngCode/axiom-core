@@ -35,16 +35,16 @@ function parseFilters(raw) {
 
 //=====> Saved View Requests <=====//
 
-export function createSavedViewsHandler(database, { membershipFor, requireWriter }) {
+export function createSavedViewsHandler(database, { membershipFor, projectFor, requireWriter }) {
   const rowsFor = database.prepare(`
     SELECT v.id, v.name, a.name AS createdBy, v.filters, v.created_at AS createdAt
     FROM team_saved_views v JOIN accounts a ON a.id = v.created_by
-    WHERE v.workspace_id = ? ORDER BY v.name, v.id
+    WHERE v.workspace_id = ? AND v.project_id IS ? ORDER BY v.name, v.id
   `)
   const get = database.prepare('SELECT id FROM team_saved_views WHERE workspace_id = ? AND id = ?')
 
-  function viewsFor(workspace) {
-    return rowsFor.all(workspace).map((row) => ({
+  function viewsFor(workspace, projectId) {
+    return rowsFor.all(workspace, projectId).map((row) => ({
       id: row.id,
       name: row.name,
       createdBy: row.createdBy,
@@ -56,11 +56,13 @@ export function createSavedViewsHandler(database, { membershipFor, requireWriter
   function create(workspace, account, body) {
     const name = typeof body.name === 'string' ? body.name.trim() : ''
     if (!name || name.length > 60) throw new RequestError(400, 'Name the view (60 characters or fewer)')
+    const projectId = typeof body.projectId === 'string' && body.projectId ? body.projectId : null
+    if (projectId && !projectFor.get(workspace, projectId)) throw new RequestError(404, 'Project not found')
     const filters = sanitizeFilters(body.filters)
     const id = randomUUID()
-    database.prepare('INSERT INTO team_saved_views (id, workspace_id, name, created_by, filters, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(id, workspace, name, account.id, JSON.stringify(filters), new Date().toISOString())
-    return viewsFor(workspace).find((view) => view.id === id)
+    database.prepare('INSERT INTO team_saved_views (id, workspace_id, project_id, name, created_by, filters, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(id, workspace, projectId, name, account.id, JSON.stringify(filters), new Date().toISOString())
+    return viewsFor(workspace, projectId).find((view) => view.id === id)
   }
 
   function remove(workspace, id) {
@@ -76,9 +78,7 @@ export function createSavedViewsHandler(database, { membershipFor, requireWriter
     const [, workspace, id] = route
     const method = request.method
     if (!membershipFor.get(workspace, account.id)) throw new RequestError(403, 'You do not have workspace access')
-    if (method === 'GET' && !id) {
-      json(response, 200, viewsFor(workspace))
-    } else if (method === 'POST' && !id) {
+    if (method === 'POST' && !id) {
       requireWriter(workspace, account.id)
       const body = await readBody(request, 8192)
       json(response, 201, create(workspace, account, body))

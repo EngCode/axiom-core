@@ -112,6 +112,7 @@ export default function TeamPage() {
     setTaskFilter('all')
     setProjectFilter('all')
     setPriorityFilter('all')
+    setSavedViewId('')
     setTaskQuery('')
     clearError()
   }, [location.pathname, clearError])

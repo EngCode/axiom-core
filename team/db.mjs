@@ -207,11 +207,17 @@ function migrate(database) {
     CREATE INDEX IF NOT EXISTS writing_entries_workspace ON writing_entries(workspace_id, kind);
     CREATE TABLE IF NOT EXISTS team_saved_views (
       id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+      project_id TEXT REFERENCES projects(id),
       name TEXT NOT NULL, created_by TEXT NOT NULL REFERENCES accounts(id),
       filters TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS team_saved_views_workspace ON team_saved_views(workspace_id);
+    CREATE INDEX IF NOT EXISTS team_saved_views_project ON team_saved_views(workspace_id, project_id);
   `)
+
+  addMissingColumns(database, 'team_saved_views', {
+    project_id: 'TEXT REFERENCES projects(id)',
+  })
 }
 
 //=====> First-Run Pilot Data <=====//
