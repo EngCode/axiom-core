@@ -7,8 +7,9 @@ import { PriorityIcon } from '@/components/issues/issue-bits'
 import { TaskChecklist } from '@/components/tasks/task-checklist'
 import { TeamTaskDetailsPanel } from './team-task-details'
 import { TaskEditor, taskDialogClassName } from '@/components/tasks/task-editor'
-import { Button, Field, Modal, Select } from '@/components/ui'
+import { Button, Field, Input, Modal, Select } from '@/components/ui'
 import { TeamActivityPanel } from './team-activity'
+import { useState } from 'react'
 import type { Session, Task, TeamData } from '@/lib/team/team-api'
 import { teamColumnId, teamColumns } from '@/lib/team/team-workflow'
 import { PRIORITY_META, STATUS_META } from '@/lib/meta'
@@ -33,6 +34,36 @@ interface TeamTaskDialogProps {
   onReload: (id: string) => Promise<void>
   onOpenTask: (task: Task) => void
   onClose: () => void
+}
+
+function TaskLabelsField({ labels, onChange }: { labels: string[]; onChange: (labels: string[]) => void }) {
+  const [draft, setDraft] = useState('')
+
+  function add() {
+    const value = draft.trim()
+    setDraft('')
+    if (!value || labels.includes(value)) return
+    onChange([...labels, value])
+  }
+
+  return (
+    <Field label="Labels">
+      {labels.length > 0 && (
+        <div className="mb-1.5 flex flex-wrap gap-1">
+          {labels.map((label) => (
+            <span key={label} className="inline-flex items-center gap-1 rounded border border-line bg-surface-2 px-1.5 py-0.5 text-[10px] text-fg-muted">
+              {label}
+              <button type="button" aria-label={`Remove ${label}`} onClick={() => onChange(labels.filter((item) => item !== label))}
+                className="text-fg-subtle transition-colors hover:text-danger">×</button>
+            </span>
+          ))}
+        </div>
+      )}
+      <Input className="h-7 text-[11.5px]" value={draft} onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ',') { event.preventDefault(); add() } }}
+        placeholder="Add a label…" aria-label="Add label" />
+    </Field>
+  )
 }
 
 export function TeamTaskDialog({
@@ -129,6 +160,7 @@ export function TeamTaskDialog({
               {parents.map((task) => <option key={task.id} value={task.id}>{task.key} · {task.title}</option>)}
             </Select>
           </Field>
+          <TaskLabelsField labels={taskDraft.labels ?? []} onChange={(labels) => setTaskDraft({ ...taskDraft, labels })} />
         </>}
       >
         {children}

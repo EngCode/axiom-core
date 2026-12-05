@@ -34,6 +34,7 @@ export type Task = {
   workflowStatusId?: string | null
   parentId?: string | null
   checklist?: ChecklistItem[]
+  labels: string[]
   assigneeId: string | null
   updatedBy: string
   updatedAt: string

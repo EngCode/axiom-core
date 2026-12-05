@@ -11,7 +11,7 @@ import { RequestError, dateField, json, readBody } from './http.mjs'
 export function createTaskHandlers(database, { membershipFor, projectFor, requireWriter }, { activity, workflow }) {
   const taskProjection = `
     SELECT t.id, 'TEAM-' || t.task_number AS key, t.project_id AS projectId, t.title, t.status, t.workflow_status_id AS workflowStatusId, t.assignee_id AS assigneeId,
-      t.description, t.priority, t.due_date AS dueDate, t.checklist, t.parent_id AS parentId, a.name AS updatedBy, t.updated_at AS updatedAt, t.revision
+      t.description, t.priority, t.due_date AS dueDate, t.checklist, t.labels, t.parent_id AS parentId, a.name AS updatedBy, t.updated_at AS updatedAt, t.revision
     FROM tasks t JOIN accounts a ON a.id = t.updated_by
   `
   const tasksFor = database.prepare(taskProjection + ' WHERE t.project_id = ? ORDER BY t.updated_at DESC, t.id')
@@ -26,7 +26,16 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
   const nextNumber = database.prepare('UPDATE team_task_counter SET value = value + 1 WHERE id = 1 RETURNING value')
 
   function present(task) {
-    return task ? { ...task, checklist: JSON.parse(task.checklist) } : task
+    return task ? { ...task, checklist: JSON.parse(task.checklist), labels: JSON.parse(task.labels) } : task
+  }
+
+  function labelsField(value) {
+    if (!Array.isArray(value) || value.length > 20 ||
+        value.some((label) => typeof label !== 'string' || !label.trim() || label.trim().length > 40)) {
+      throw new RequestError(400, 'Use up to 20 labels of 40 characters or fewer each')
+    }
+    const labels = [...new Set(value.map((label) => label.trim()))]
+    return JSON.stringify(labels)
   }
 
   function checklistField(value) {
@@ -80,6 +89,7 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
     if (!['urgent', 'high', 'medium', 'low', 'none'].includes(priority)) throw new RequestError(400, 'Invalid task priority')
     return [title.trim(), status, assigneeId, description, priority, dateField(dueDate, 'Due date'), workflowId,
       body.checklist === undefined ? current?.checklist ?? '[]' : checklistField(body.checklist),
+      body.labels === undefined ? current?.labels ?? '[]' : labelsField(body.labels),
       parentField(body, project, current)]
   }
 
@@ -113,6 +123,7 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
     if (before.priority !== after.priority) changes.push(`Priority changed to ${after.priority}`)
     if (before.dueDate !== after.dueDate) changes.push(after.dueDate ? `Due date set to ${after.dueDate}` : 'Due date cleared')
     if (before.checklist !== after.checklist) changes.push('Checklist updated')
+    if (before.labels !== after.labels) changes.push('Labels updated')
     if (before.parentId !== after.parentId) changes.push(after.parentId ? 'Parent task changed' : 'Parent task cleared')
     if (before.assigneeId !== after.assigneeId) changes.push(after.assigneeId ? 'Assignee changed' : 'Assignee cleared')
     return changes
@@ -123,8 +134,8 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
     const id = randomUUID()
     database.prepare(`
       INSERT INTO tasks (id, project_id, updated_by, updated_at, task_number,
-        title, status, assignee_id, description, priority, due_date, workflow_status_id, checklist, parent_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        title, status, assignee_id, description, priority, due_date, workflow_status_id, checklist, labels, parent_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(id, project, account.id, new Date().toISOString(), nextNumber.get().value, ...fields)
     const task = taskFor.get(project, id)
     recordTask(workspace, account, task, ['Task created'])
@@ -144,7 +155,7 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
       }
       const fields = taskFields(body, workspace, destination, current)
       database.prepare(`
-        UPDATE tasks SET title = ?, status = ?, assignee_id = ?, description = ?, priority = ?, due_date = ?, workflow_status_id = ?, checklist = ?, parent_id = ?,
+        UPDATE tasks SET title = ?, status = ?, assignee_id = ?, description = ?, priority = ?, due_date = ?, workflow_status_id = ?, checklist = ?, labels = ?, parent_id = ?,
           updated_by = ?, updated_at = ?, project_id = ?, revision = revision + 1
         WHERE project_id = ? AND id = ? AND revision = ?
       `).run(...fields, account.id, new Date().toISOString(), destination, project, task, body.revision)

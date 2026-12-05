@@ -58,6 +58,7 @@ function taskTable(name) {
     updated_at TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1,
     description TEXT NOT NULL DEFAULT '', priority TEXT NOT NULL DEFAULT 'none', due_date TEXT,
     task_number INTEGER, workflow_status_id TEXT, checklist TEXT NOT NULL DEFAULT '[]',
+    labels TEXT NOT NULL DEFAULT '[]',
     parent_id TEXT REFERENCES tasks(id) ON DELETE SET NULL
   );`
 }
@@ -72,9 +73,9 @@ function migrateTaskRoles(database) {
       database.exec(taskTable('tasks_with_backlog') + `
         INSERT INTO tasks_with_backlog
           (id, project_id, title, status, assignee_id, updated_by, updated_at, revision,
-           description, priority, due_date, task_number, workflow_status_id, checklist, parent_id)
+           description, priority, due_date, task_number, workflow_status_id, checklist, labels, parent_id)
         SELECT id, project_id, title, status, assignee_id, updated_by, updated_at, revision,
-           description, priority, due_date, task_number, workflow_status_id, checklist, parent_id FROM tasks ORDER BY rowid;
+           description, priority, due_date, task_number, workflow_status_id, checklist, labels, parent_id FROM tasks ORDER BY rowid;
         DROP TABLE tasks;
         ALTER TABLE tasks_with_backlog RENAME TO tasks;
       `)
@@ -128,6 +129,7 @@ function migrate(database) {
     task_number: 'INTEGER',
     workflow_status_id: 'TEXT',
     checklist: "TEXT NOT NULL DEFAULT '[]'",
+    labels: "TEXT NOT NULL DEFAULT '[]'",
     parent_id: 'TEXT REFERENCES tasks(id) ON DELETE SET NULL',
   })
 

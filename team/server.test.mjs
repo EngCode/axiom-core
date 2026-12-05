@@ -216,7 +216,7 @@ async function verifyTaskParity(call, workspace, tokens, projectId, existingTask
   const base = workspace + '/projects/' + projectId
   const destination = (await writer(workspace + '/projects', 'POST', { name: 'Destination' })).data
   const draft = { title: 'Lifecycle', status: 'done', assigneeId: null, workflowStatusId: qa.data.id,
-    checklist: [{ id: 'test', text: 'Verify output', done: true }], parentId: existingTaskId }
+    checklist: [{ id: 'test', text: 'Verify output', done: true }], labels: ['backend', 'qa'], parentId: existingTaskId }
   assert.equal((await writer(base + '/tasks', 'POST', { ...draft, status: 'todo' })).status, 400)
   const created = await writer(base + '/tasks', 'POST', draft)
   assert.equal(created.status, 201)
@@ -224,6 +224,7 @@ async function verifyTaskParity(call, workspace, tokens, projectId, existingTask
   assert.match(task.key, /^TEAM-\d+$/)
   assert.equal(task.parentId, existingTaskId)
   assert.deepEqual(task.checklist, draft.checklist)
+  assert.deepEqual(task.labels, draft.labels)
   const stable = workspace + '/tasks/' + task.id
   const oldPath = base + '/tasks/' + task.id
   assert.equal((await writer(oldPath, 'PATCH', { ...draft, parentId: task.id, revision: 1 })).status, 400)

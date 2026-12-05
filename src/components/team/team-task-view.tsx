@@ -140,6 +140,13 @@ export function TeamTaskView({
                 <PriorityIcon priority={task.priority ?? 'none'} />
                 {task.dueDate && <span>Due {task.dueDate}</span>}
               </div>
+              {task.labels?.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {task.labels.map((label) => (
+                    <span key={label} className="rounded border border-line bg-surface-2 px-1.5 py-px text-[10px] text-fg-muted">{label}</span>
+                  ))}
+                </div>
+              )}
               <div>{data.people.find((person) => person.id === task.assigneeId)?.name ?? 'Unassigned'}</div>
               <div className="text-[10px] text-fg-subtle">Updated by {task.updatedBy}</div>
             </div>
@@ -164,6 +171,13 @@ export function TeamTaskView({
                       <TaskTitle title={task.title} done={task.status === 'done'} onOpen={() => openTask(task)} />
                       {workspaceTasksReady && taskProject && <Link className="max-w-36 truncate text-[11px] text-fg-muted hover:text-accent" to={`/team/projects/${encodeURIComponent(task.projectId)}`}>{taskProject.name}</Link>}
                       <PriorityIcon priority={task.priority ?? 'none'} />
+                      {task.labels?.length > 0 && (
+                        <span className="hidden shrink-0 items-center gap-1 lg:flex">
+                          {task.labels.slice(0, 2).map((label) => (
+                            <span key={label} className="rounded border border-line bg-surface-2 px-1.5 py-px text-[10px] text-fg-muted">{label}</span>
+                          ))}
+                        </span>
+                      )}
                       {task.dueDate && <span className="text-[11px] text-fg-muted">{task.dueDate}</span>}
                       <span className="text-[11px] text-fg-muted">{assignee ?? 'Unassigned'}</span>
                     </TaskRow>

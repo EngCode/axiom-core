@@ -149,13 +149,13 @@ export default function TeamPage() {
     clearError()
     setTaskDraft(task
       ? { ...task, sourceProjectId: task.projectId, description: sanitizeSharedRichText(task.description ?? ''), priority: task.priority ?? 'none', dueDate: task.dueDate ?? null }
-      : { projectId: fromProject ?? project?.id ?? (projectFilter !== 'all' ? projectFilter : data?.projects[0]?.id ?? ''), title: '', description: '', priority: 'none', dueDate: dueDate ?? null, status, workflowStatusId, assigneeId: null })
+      : { projectId: fromProject ?? project?.id ?? (projectFilter !== 'all' ? projectFilter : data?.projects[0]?.id ?? ''), title: '', description: '', priority: 'none', dueDate: dueDate ?? null, status, workflowStatusId, assigneeId: null, labels: [] })
   }
 
   function moveTask(task: Task, status: TaskStatus, workflowStatusId?: string | null) {
     if (!canWrite || pending) return
-    const { id, projectId, title, assigneeId, revision, description, priority, dueDate } = task
-    void team.saveTask({ id, projectId, title, assigneeId, revision, description, priority, dueDate, status, workflowStatusId })
+    const { id, projectId, title, assigneeId, revision, description, priority, dueDate, labels } = task
+    void team.saveTask({ id, projectId, title, assigneeId, revision, description, priority, dueDate, labels, status, workflowStatusId })
   }
 
   function changeView(view: 'board' | 'list' | 'triage') {
