@@ -43,6 +43,23 @@ includes tasks across projects, while a project Issues tab includes changes asso
 with that project. A task moved between projects can appear in both timelines. Project
 metadata edits appear under the project's own Activity tab.
 
+## Saved views
+
+Use **Save view** to store the current combination of status, priority, search and
+view mode under a name. Select a saved view from the dropdown to restore it. Views
+are stored per workspace (or per project) in the browser.
+
+## Recurring tasks
+
+Set **Repeat** on a task to daily, weekly, or monthly. When the task is marked done,
+the next occurrence is created automatically with the due date advanced and status
+todo.
+
+## Dependencies
+
+Set **Blocked by** on a task to another issue. A **Blocked** badge appears while the
+blocker is open. Double-click a row in the triage table to open the full task editor.
+
 ## Row anatomy
 
 | Element | Behaviour |
@@ -94,6 +111,6 @@ completing issues.
 ## Known gaps
 
 - List row order is manual. Board card sorting is available separately from status ordering.
-- No bulk selection, multi-select or saved views.
-- Filter state is not persisted across reloads.
-- No task dependencies or recurring tasks.
+- No bulk selection or multi-select.
+- Filter state is not persisted across reloads (saved views are stored per workspace).
+- Task dependencies support a single blocker per task.

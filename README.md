@@ -54,9 +54,9 @@ for signing, troubleshooting and platform details.
 | Area | Available now |
 | --- | --- |
 | Projects | Write a brief, set a target date, track milestones and progress, and archive completed projects. |
-| Tasks | Switch between a board and list, set custom statuses, filter and sort, and use subtasks, checklists and attachments. |
+| Tasks | Switch between a board and list, set custom statuses, filter, sort and save views, use subtasks, checklists, attachments, recurring tasks and task dependencies. |
 | Calendar | Review dated tasks, milestones and project targets in a compact month or detailed week view. |
-| Notes and documents | Write with rich text, organize content in folders, link it to projects or tasks, and nest document pages. |
+| Notes and documents | Write with rich text, organize content in folders, link it to projects or tasks, nest document pages, and reuse note templates with backlinks. |
 | Dashboard | Review open and overdue tasks, project progress, and recent activity. |
 | Library | Index local media across volumes, browse categories and genres, and track watch progress. |
 | Mini tools | Resize, convert and tint images, extract palettes, and check WCAG contrast. Image tools support batch workflows and presets where applicable. |
