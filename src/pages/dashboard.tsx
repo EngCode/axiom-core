@@ -151,12 +151,12 @@ export default function DashboardPage() {
       <DashboardSchedule issues={issues} today={today} statusLabel={statusLabel} openIssue={openIssue} />
 
       <div className="material-grid dashboard-list-row grid">
-        <Card aria-label="Recent activity" className="min-w-0">
+        <Card aria-label="Recent activity" className="min-w-0 overflow-hidden">
           <DashboardListHeader title="Activity" icon={Activity} />
           {state.activity.length > 0 ? (
-            <ul className="mx-4 my-2 divide-y divide-line/60">
+            <ul className="my-2 divide-y divide-line/60">
               {state.activity.slice(0, 6).map((entry) => (
-                <li key={entry.id} className="flex min-h-10 items-center gap-2.5 px-2.5 py-1.5">
+                <li key={entry.id} className="flex min-h-10 items-center gap-2.5 rounded-control px-3 py-1.5 transition-colors hover:bg-surface-2">
                   <DashboardRowIcon icon={ACTIVITY_ICONS[entry.kind] ?? Activity} />
                   <p className="min-w-0 flex-1 text-[12px] leading-4 wrap-break-word text-fg">{entry.message}</p>
                   <time dateTime={entry.at} className="shrink-0 text-end text-[11px] text-fg-muted">{formatRelative(entry.at)}</time>
@@ -174,10 +174,10 @@ export default function DashboardPage() {
             detail: formatRelative(document.updatedAt),
             icon: FileText,
           }))} />
-        <Card aria-label="Project progress" className="min-w-0">
+        <Card aria-label="Project progress" className="min-w-0 overflow-hidden">
           <DashboardListHeader title="Project progress" icon={Layers} action={<WidgetLink to="/projects">Projects</WidgetLink>} />
           {activeProjects.length ? (
-            <ul className="mx-4 my-2 divide-y divide-line/60">
+            <ul className="my-2 divide-y divide-line/60">
               {activeProjects.map(({ project, progress }) => (
                 <li key={project.id}>
                   <Link to={projectIssuesPath(project.id)} title={`${project.name} · ${progress.done} of ${progress.total} done`}
