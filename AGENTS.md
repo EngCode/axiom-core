@@ -94,7 +94,7 @@ Before saying a change is done:
 
 ### Known bugs and debt (open tasks)
 
-None open. The documentation and screenshot refresh is in Testing QA under AXI-299.
+None open.
 
 ### Planned features (new)
 
@@ -132,7 +132,7 @@ None open. The documentation and screenshot refresh is in Testing QA under AXI-2
 
 Work happens on `main`, with `staging` kept as the previous promotion line. Releases: bump the version, update the changelog, push the tag `v<version>`.
 
-- **Testing QA (awaiting maintainer):** AXI-299, AXI-306, AXI-304, AXI-305.
+- **Testing QA (awaiting maintainer):** none.
 - **Todo:** AXI-303.
 - **Backlog:** none.
 
