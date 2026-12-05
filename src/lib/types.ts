@@ -163,6 +163,8 @@ export interface IssueExtras {
   attachments: Attachment[]
   /** Present when this issue is a subtask. */
   parentId: string | null
+  /** Issue ids that block this one. */
+  blockedBy: string[]
 }
 export interface AppState {
   version: number

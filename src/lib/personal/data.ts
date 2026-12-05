@@ -1286,6 +1286,7 @@ export function createSeedState(): AppState {
         ],
         attachments: [],
         parentId: null,
+        blockedBy: [],
       },
       'i-axiom-4': {
         checklist: [
@@ -1295,8 +1296,9 @@ export function createSeedState(): AppState {
         ],
         attachments: [],
         parentId: null,
+        blockedBy: [],
       },
-      'i-api-55': { checklist: [], attachments: [], parentId: 'i-api-52' },
+      'i-api-55': { checklist: [], attachments: [], parentId: 'i-api-52', blockedBy: [] },
     },
     folders,
     noteFolders,

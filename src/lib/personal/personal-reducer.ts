@@ -123,7 +123,7 @@ function reducePersonalState(state: AppState, action: PersonalAction): AppState 
           issues: [issue, ...state.issues],
           issueExtras: workflow ? {
             ...state.issueExtras,
-            [issue.id]: { checklist: [], attachments: [], parentId: null, workflowStatusId: workflow.id },
+            [issue.id]: { checklist: [], attachments: [], parentId: null, blockedBy: [], workflowStatusId: workflow.id },
           } : state.issueExtras,
           counters: { ...state.counters, issue: next },
         },
@@ -212,7 +212,7 @@ function reducePersonalState(state: AppState, action: PersonalAction): AppState 
           nextState.issueExtras = {
             ...state.issueExtras,
             [current.id]: {
-              ...(extras ?? { checklist: [], attachments: [], parentId: null }),
+              ...(extras ?? { checklist: [], attachments: [], parentId: null, blockedBy: [] }),
               workflowStatusId: action.workflowStatusId ?? null,
             },
           }
