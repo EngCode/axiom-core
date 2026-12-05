@@ -3,8 +3,9 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, HardDrive, Library, RefreshCw, Search, Tags } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Files, HardDrive, Library, RefreshCw, Search, Tags } from 'lucide-react'
 import { LibraryCategories, type LibrarySelection } from '@/components/library/library-tree'
+import { StatisticCard } from '@/components/statistic-card'
 import {
   Button,
   Card,
@@ -203,22 +204,11 @@ export default function LibraryPage() {
         </Card>
       ) : null}
 
-      <div className="grid gap-2 sm:grid-cols-3">
-        {[
-          { label: 'Titles', value: overview?.totalItems ?? 0 },
-          { label: 'Files', value: overview?.totalCopies ?? 0 },
-          { label: 'Size', value: formatBytes(overview?.totalSizeBytes ?? 0) },
-        ].map((stat) => (
-          <Card key={stat.label} className="p-3.5">
-            <p className="text-[10px] font-medium tracking-[0.14em] text-fg-subtle uppercase">
-              {stat.label}
-            </p>
-            <p className="mt-1 text-[20px] leading-none font-semibold text-fg tabular-nums">
-              {stat.value}
-            </p>
-          </Card>
-        ))}
-      </div>
+      <section aria-label="Library statistics" className="material-grid grid md:grid-cols-3">
+        <StatisticCard label="Titles" value={overview?.totalItems ?? 0} icon={<Library className="size-4" />} />
+        <StatisticCard label="Files" value={overview?.totalCopies ?? 0} icon={<Files className="size-4" />} tone="info" />
+        <StatisticCard label="Size" value={formatBytes(overview?.totalSizeBytes ?? 0)} icon={<HardDrive className="size-4" />} tone="success" />
+      </section>
 
       {emptyLibrary ? (
         <Card>

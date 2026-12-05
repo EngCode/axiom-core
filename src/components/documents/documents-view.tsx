@@ -3,10 +3,11 @@
  */
 
 import { useMemo, useState } from 'react'
-import { FileText, Plus, Search } from 'lucide-react'
+import { FileText, Files, Pin, Plus, Search } from 'lucide-react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { DocumentEditor } from '@/components/documents/document-editor'
 import { DocumentExplorer } from '@/components/documents/document-explorer'
+import { StatisticCard } from '@/components/statistic-card'
 import { Button, Card, Input, PageHeader } from '@/components/ui'
 import { sortNotes } from '@/lib/derive'
 import type { DocumentsActions, WritingViewProps } from '@/lib/writing'
@@ -22,6 +23,7 @@ export function DocumentsView({ state, actions, workspaceName, projectId, entryD
 
   const project = state.projects.find((item) => item.id === projectId)
   const sorted = useMemo(() => sortNotes(state.documents), [state.documents])
+  const scopedDocuments = projectId ? sorted.filter((document) => document.projectId === projectId) : sorted
 
   const folderScope = useMemo(() => {
     if (!folderId) return null
@@ -94,6 +96,11 @@ export function DocumentsView({ state, actions, workspaceName, projectId, entryD
           </Button>
         )}
       />
+      <section aria-label="Document statistics" className="material-grid grid md:grid-cols-3">
+        <StatisticCard label="Documents" value={scopedDocuments.length} caption={projectId ? 'In this project' : 'In this workspace'} icon={<FileText className="size-4" />} />
+        <StatisticCard label="Pinned" value={scopedDocuments.filter(({ pinned }) => pinned).length} icon={<Pin className="size-4" />} tone="warning" />
+        <StatisticCard label="Nested pages" value={scopedDocuments.filter(({ parentId }) => parentId).length} icon={<Files className="size-4" />} tone="info" />
+      </section>
       <div className="material-grid grid lg:grid-cols-[300px_minmax(0,1fr)]">
         <div className="space-y-2">
           <div className="relative">

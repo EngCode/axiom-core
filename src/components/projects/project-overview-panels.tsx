@@ -3,9 +3,10 @@
  */
 
 import { Link, type To } from 'react-router-dom'
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, CircleDashed, Clock3, PlayCircle } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Card, CardHeader, EmptyState, Progress } from '@/components/ui'
+import { StatisticCard, type StatisticTone } from '@/components/statistic-card'
 import { formatDate, localISODate, pluralize } from '@/lib/utils'
 import type { Status } from '@/lib/types'
 
@@ -19,21 +20,17 @@ export function ProjectStats({ tasks }: { tasks: readonly ProjectTask[] }) {
   const today = localISODate()
   const overdue = open.filter(({ dueDate }) => dueDate && dueDate < today).length
   const stats = [
-    { label: 'Open', value: open.length, hint: `${tasks.length} total` },
-    { label: 'In progress', value: open.filter(({ status }) => status === 'in_progress').length, hint: 'being worked on' },
-    { label: 'Done', value: done, hint: `${tasks.length ? Math.round(100 * done / tasks.length) : 0}% complete` },
-    { label: 'Overdue', value: overdue, hint: overdue ? 'needs attention' : 'nothing late' },
-  ]
+    { label: 'Open', value: open.length, caption: `${tasks.length} total`, icon: CircleDashed, tone: 'accent' },
+    { label: 'In progress', value: open.filter(({ status }) => status === 'in_progress').length, caption: 'In active work', icon: PlayCircle, tone: 'info' },
+    { label: 'Done', value: done, caption: `${tasks.length ? Math.round(100 * done / tasks.length) : 0}% complete`, icon: CheckCircle2, tone: 'success' },
+    { label: 'Overdue', value: overdue, caption: overdue ? 'Needs attention' : 'Nothing late', icon: Clock3, tone: 'warning' },
+  ] satisfies { label: string; value: number; caption: string; icon: typeof CircleDashed; tone: StatisticTone }[]
   return (
-    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-      {stats.map(({ label, value, hint }) => (
-        <Card key={label} className="p-3.5">
-          <p className="text-[10px] font-medium tracking-[0.14em] text-fg-subtle uppercase">{label}</p>
-          <p className="mt-1 text-[20px] leading-none font-semibold tracking-[-0.02em] text-fg tabular-nums">{value}</p>
-          <p className="mt-1 text-[10.5px] text-fg-subtle">{hint}</p>
-        </Card>
+    <section aria-label="Project statistics" className="material-grid grid sm:grid-cols-2 xl:grid-cols-4">
+      {stats.map(({ icon: Icon, ...stat }) => (
+        <StatisticCard key={stat.label} {...stat} icon={<Icon className="size-4" />} />
       ))}
-    </div>
+    </section>
   )
 }
 

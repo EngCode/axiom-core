@@ -45,7 +45,7 @@ export function DashboardSchedule({ issues, today, statusLabel, openIssue }: {
         <Button variant="ghost" size="sm" onClick={() => setDate(today)}>This week</Button>
       </div>
       <div className="dashboard-schedule-scroll slim-scroll mx-3 mb-3 overflow-x-auto rounded-control border border-line" role="region" aria-label="Task dates by weekday" tabIndex={0}>
-        <table className="dashboard-schedule-grid w-full table-fixed text-[11px]" style={{ minInlineSize: `${10.5 + days.length * 5.75}rem` }}>
+        <table className="dashboard-schedule-grid w-full table-fixed text-[11px]" style={{ minInlineSize: `${10.5 + days.length * 6.5}rem` }}>
           <thead>
             <tr>
               <th scope="col" className="dashboard-schedule-name text-start font-medium text-fg-muted">Task</th>
@@ -70,9 +70,9 @@ export function DashboardSchedule({ issues, today, statusLabel, openIssue }: {
                     <span className="block truncate text-[10px] font-normal text-fg-subtle">{issue.key}</span>
                   </th>
                   {days.map((day) => (
-                    <td key={day} data-today={day === today || undefined} className="px-1 py-1">
+                    <td key={day} data-today={day === today || undefined} className="px-2 py-1.5">
                       {dueDate === day && (
-                        <ActionButton data-tone={tone} className="dashboard-schedule-event flex min-h-8 w-full min-w-0 items-center gap-1 rounded-control px-1 py-1 text-start leading-tight"
+                        <ActionButton data-tone={tone} className="dashboard-schedule-event flex min-h-9 w-full min-w-0 items-center gap-2 rounded-control px-3 py-2 text-start leading-tight"
                           aria-label={`${issue.title}, ${tone === 'overdue' ? `Overdue, ${label}` : label}, ${formatDate(day)}`} title={`${issue.title} · ${label}`}
                           onClick={() => openIssue(issue.id)}>
                           <Icon aria-hidden="true" className="size-3 shrink-0" />

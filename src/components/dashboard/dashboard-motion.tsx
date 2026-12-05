@@ -100,7 +100,7 @@ export function DashboardMotionIcon({ kind, icon: Icon }: { kind: MetricMotion; 
   }, [kind])
 
   return (
-    <span aria-hidden="true" className="dashboard-widget-icon grid size-9 shrink-0 place-items-center rounded-control border border-line"
+    <span className="grid size-full place-items-center"
       onPointerEnter={() => { if (ready) player.current?.goToAndPlay(0, true) }}>
       {!ready && <Icon className="col-start-1 row-start-1 size-4" />}
       <span ref={holder} data-lottie={kind} className="dashboard-lottie col-start-1 row-start-1 size-6" hidden={!ready} />

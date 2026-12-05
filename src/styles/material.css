@@ -115,6 +115,30 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.statistic-card {
+  --metric-color: var(--accent);
+  --card-light-tint: var(--metric-color);
+  --statistic-padding: clamp(1.125rem, 1.7vw, 1.5rem);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: var(--statistic-padding);
+  text-decoration: none;
+}
+
+.statistic-card[data-tone='info'] { --metric-color: var(--info); }
+.statistic-card[data-tone='success'] { --metric-color: var(--ok); }
+.statistic-card[data-tone='warning'] { --metric-color: var(--warn); }
+.statistic-card[data-tone='danger'] { --metric-color: var(--danger); }
+
+.statistic-icon {
+  color: var(--metric-color);
+  background-color: color-mix(in oklab, var(--metric-color) 13%, var(--surface));
+}
+
+.statistic-value {
+  font-size: clamp(1.25rem, 2.05vw, 1.85rem);
+  white-space: nowrap;
+}
+
 @layer components {
   :is(.material-panel, .material-dialog, .calendar-surface, .dashboard-note) {
     position: relative;
@@ -137,8 +161,8 @@
     z-index: -1;
     border-radius: inherit;
     background: radial-gradient(ellipse 15rem 11rem at var(--card-light-x, 50%) var(--card-light-y, 50%),
-      color-mix(in oklab, var(--card-light-tint, var(--accent)) 22%, transparent),
-      color-mix(in oklab, var(--card-light-tint, var(--accent)) 7%, transparent) 58%, transparent);
+      color-mix(in oklab, var(--card-light-tint, var(--accent)) 12%, transparent),
+      color-mix(in oklab, var(--card-light-tint, var(--accent)) 4%, transparent) 58%, transparent);
     opacity: 0;
     transition: opacity 180ms ease-out;
     pointer-events: none;
