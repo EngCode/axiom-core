@@ -13,8 +13,42 @@ import { cn, localISODate } from '@/lib/utils'
 
 //=====> Task Timer Card <=====//
 
+/** Stops the running entry after asking for an optional description. */
+function StopTimerPrompt({ running, onDone }: { running: TimeEntry; onDone: () => void }) {
+  const { stopTimer } = useApp()
+  const [description, setDescription] = useState('')
+
+  function save() {
+    stopTimer(running.id, description.trim() || undefined)
+    onDone()
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <Input
+        autoFocus
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            save()
+          }
+        }}
+        placeholder="Add a note (optional)"
+        aria-label="Timer description"
+      />
+      <div className="flex justify-end gap-1.5">
+        <Button type="button" variant="ghost" size="sm" onClick={onDone}>Cancel</Button>
+        <Button type="button" variant="primary" size="sm" onClick={save}>Save</Button>
+      </div>
+    </div>
+  )
+}
+
 export function TaskTimerCard({ taskId, projectId }: { taskId: string; projectId: string | null }) {
-  const { state, startTimer, stopTimer, deleteTimeEntry } = useApp()
+  const { state, startTimer, deleteTimeEntry } = useApp()
+  const [stopping, setStopping] = useState(false)
   const entries = state.timeEntries.filter((entry) => entry.taskId === taskId)
   const running = entries.find((entry) => !entry.endedAt) ?? null
   const now = useNow(!!running)
@@ -34,28 +68,32 @@ export function TaskTimerCard({ taskId, projectId }: { taskId: string; projectId
         )}
       </div>
 
-      <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-        <div
-          className={cn(
-            'rounded-md border border-line bg-surface-2 px-2.5 py-1.5 font-mono text-[24px] leading-none tabular-nums tracking-[0.08em]',
-            running ? 'text-fg [text-shadow:0_0_14px_rgba(56,214,230,0.35)]' : 'text-fg-muted',
+      <div className="mt-2 space-y-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+          <div
+            className={cn(
+              'rounded-md border border-line bg-surface-2 px-2.5 py-1.5 font-mono text-[24px] leading-none tabular-nums tracking-[0.08em]',
+              running ? 'text-fg [text-shadow:0_0_14px_rgba(56,214,230,0.35)]' : 'text-fg-muted',
+            )}
+          >
+            {clock}
+          </div>
+          {running ? (
+            <Button type="button" variant="secondary" size="sm" onClick={() => setStopping(true)}
+              aria-label="Stop timer">
+              <CircleStop className="size-3.5" />
+              Stop
+            </Button>
+          ) : (
+            <Button type="button" variant="primary" size="sm" onClick={() => startTimer({ taskId, projectId })}
+              aria-label="Start timer">
+              <Play className="size-3.5" />
+              Start
+            </Button>
           )}
-        >
-          {clock}
         </div>
-        {running ? (
-          <Button type="button" variant="secondary" size="sm" onClick={() => stopTimer(running.id)}
-            aria-label="Stop timer">
-            <CircleStop className="size-3.5" />
-            Stop
-          </Button>
-        ) : (
-          <Button type="button" variant="primary" size="sm" onClick={() => startTimer({ taskId, projectId })}
-            aria-label="Start timer">
-            <Play className="size-3.5" />
-            Start
-          </Button>
-        )}
+
+        {running && stopping && <StopTimerPrompt running={running} onDone={() => setStopping(false)} />}
       </div>
 
       <p className="mt-1.5 text-[10.5px] text-fg-subtle">
@@ -116,7 +154,7 @@ function EntryRow({ entry, now }: { entry: TimeEntry; now: number }) {
 }
 
 export function ProjectTimePanel({ projectId }: { projectId: string }) {
-  const { state, addTimeEntry, stopTimer } = useApp()
+  const { state, addTimeEntry } = useApp()
   const entries = state.timeEntries
     .filter((entry) => entry.projectId === projectId)
     .sort((left, right) => right.startedAt.localeCompare(left.startedAt))
@@ -130,6 +168,7 @@ export function ProjectTimePanel({ projectId }: { projectId: string }) {
   const [date, setDate] = useState(() => localISODate())
   const [hours, setHours] = useState(0)
   const [minutes, setMinutes] = useState(0)
+  const [stopping, setStopping] = useState(false)
   const canAdd = description.trim().length > 0 && (hours > 0 || minutes > 0)
 
   function submitManual(event: FormEvent<HTMLFormElement>) {
@@ -200,12 +239,14 @@ export function ProjectTimePanel({ projectId }: { projectId: string }) {
                   onChange={(event) => setMinutes(Math.max(0, Math.min(59, Math.floor(Number(event.target.value) || 0))))} />
               </Field>
             </div>
-            {running && (
-              <Button type="button" variant="secondary" size="sm" className="w-full" onClick={() => stopTimer(running.id)}>
+            {running && (stopping ? (
+              <StopTimerPrompt running={running} onDone={() => setStopping(false)} />
+            ) : (
+              <Button type="button" variant="secondary" size="sm" className="w-full" onClick={() => setStopping(true)}>
                 <CircleStop className="size-3.5" />
                 Stop running timer
               </Button>
-            )}
+            ))}
             <Button type="submit" variant="primary" size="sm" className="w-full" disabled={!canAdd}>
               <Plus className="size-3.5" />
               Add entry

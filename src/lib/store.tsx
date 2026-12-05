@@ -97,7 +97,7 @@ interface AppContextValue {
   updateBackground: (patch: Partial<BackgroundSettings>) => void
   updatePageBackground: (path: string, patch: Partial<BackgroundSettings> | null) => void
   startTimer: (input: { taskId?: string | null; projectId?: string | null; description?: string }) => string
-  stopTimer: (id: string) => void
+  stopTimer: (id: string, description?: string) => void
   addTimeEntry: (input: {
     taskId?: string | null
     projectId?: string | null
@@ -507,8 +507,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [state.timeEntries],
   )
 
-  const stopTimer = useCallback((id: string) => {
-    dispatch({ type: 'time/update', id, patch: { endedAt: new Date().toISOString() } })
+  const stopTimer = useCallback((id: string, description?: string) => {
+    const patch: { endedAt: string; description?: string } = { endedAt: new Date().toISOString() }
+    if (description !== undefined) patch.description = description
+    dispatch({ type: 'time/update', id, patch })
   }, [])
 
   const addTimeEntry = useCallback(

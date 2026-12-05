@@ -82,7 +82,7 @@ export function TaskEditor({
             aria-label={titleLabel} onChange={(event) => onChange({ title: event.target.value })} />
           <RichTextEditor key={editorRevision} shared={sharedDescription} value={fields.description}
             onChange={(description) => onChange({ description })} placeholder="Add a description…"
-            className="mt-1" minHeight={260} />
+            className="mt-1" minHeight={220} />
           {children}
         </div>
 
