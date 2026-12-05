@@ -228,6 +228,8 @@ pub struct ScanRoot {
     pub kind: String,
     pub category_id: Option<String>,
     pub depth: i64,
+    /// 0 = auto-detect genre from folder names; >0 = use that 1-based folder level under the root.
+    pub genre_level: i64,
     pub last_scan_at: Option<String>,
     pub created_at: String,
 }

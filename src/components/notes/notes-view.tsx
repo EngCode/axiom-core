@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { NotebookPen, Pin, Plus, Trash2, X } from 'lucide-react'
+import { FileText, NotebookPen, Pin, Plus, Trash2, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 
 import {
@@ -76,6 +76,12 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
   const savedNote = filtered.find((note) => note.id === selectedId) ?? filtered[0]
   const draft = savedNote && entryDraft?.(savedNote.id)
   const selected = savedNote ? { ...savedNote, ...draft } : null
+  const backlinks = useMemo(() => {
+    if (!selected) return []
+    const needle = selected.title.trim().toLowerCase()
+    if (needle.length < 3) return []
+    return state.notes.filter((note) => note.id !== selected.id && note.content.toLowerCase().includes(needle))
+  }, [selected, state.notes])
 
   useEffect(() => {
     setTagDraft('')
@@ -127,10 +133,35 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
         title={project ? `${project.name} · Notes` : 'Notes'}
         description="Long-form thinking, meeting notes and the paragraphs that do not fit in a task."
         actions={actions && (
-          <Button variant="primary" onClick={createNote}>
-            <Plus className="size-3.5" />
-            New note
-          </Button>
+          <>
+            <Button variant="primary" onClick={createNote}>
+              <Plus className="size-3.5" />
+              New note
+            </Button>
+            {state.notes.some((note) => note.template) && (
+              <Select
+              aria-label="New note from template"
+              value=""
+              onValueChange={(selectedValue) => {
+                if (!selectedValue || !actions) return
+                const template = state.notes.find((note) => note.id === selectedValue)
+                if (!template) return
+                void Promise.resolve(actions.addNote({ title: template.title, content: template.content, projectId: template.projectId, tags: [...template.tags], template: false })).then((id) => {
+                  if (id) {
+                    if (template.projectId === null) actions.setNoteFolder?.(id, state.noteFolders[template.id] ?? null)
+                    selectNote(id)
+                  }
+                })
+              }}
+              className="h-8 text-[12.5px]"
+            >
+              <option value="">New from template…</option>
+              {state.notes.filter((note) => note.template).map((note) => (
+                <option key={note.id} value={note.id}>{note.title || 'Untitled template'}</option>
+              ))}
+            </Select>
+          )}
+          </>
         )}
       />
 
@@ -171,6 +202,7 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
                   >
                     <div className="flex items-center gap-1.5">
                       {note.pinned ? <Pin className="size-3 shrink-0 text-accent" /> : null}
+                      {note.template ? <FileText className="size-3 shrink-0 text-fg-subtle" aria-label="Template" /> : null}
                       <span className="truncate text-[12.5px] font-medium text-fg">
                         {note.title || 'Untitled note'}
                       </span>
@@ -251,12 +283,36 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
                   ))}
                 </Select>
                 {actions && <>
+                  <Select
+                    value=""
+                    onValueChange={(selectedValue) => {
+                      if (!selectedValue || !actions || !selected) return
+                      const target = state.notes.find((note) => note.id === selectedValue)
+                      if (!target) return
+                      const token = `[[${target.title || 'Untitled note'}]]`
+                      actions.updateNote(selected.id, { content: `${selected.content}\n${token}`.trim() })
+                    }}
+                    aria-label="Insert link to note"
+                    className="writing-select"
+                  >
+                    <option value="">Insert link…</option>
+                    {state.notes.filter((note) => note.id !== selected.id).map((note) => (
+                      <option key={note.id} value={note.id}>{note.title || 'Untitled note'}</option>
+                    ))}
+                  </Select>
                   <IconButton
                     label={selected.pinned ? 'Unpin note' : 'Pin note'}
                     onClick={() => actions?.toggleNotePin(selected.id)}
                     className={selected.pinned ? 'text-accent hover:text-accent' : ''}
                   >
                     <Pin className="size-3.5" />
+                  </IconButton>
+                  <IconButton
+                    label={selected.template ? 'Unmark template' : 'Mark as template'}
+                    onClick={() => actions?.updateNote(selected.id, { template: !selected.template })}
+                    className={selected.template ? 'text-accent hover:text-accent' : ''}
+                  >
+                    <FileText className="size-3.5" />
                   </IconButton>
                   <IconButton
                     label="Delete note"
@@ -319,6 +375,21 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
                 shared={Boolean(workspaceName)}
               /> : <RichContent content={selected.content} className="mt-3" />}
               {entryActions?.(selected.id)}
+              {backlinks.length > 0 && (
+                <div className="mt-3 border-t border-line pt-2">
+                  <p className="text-[10.5px] font-medium text-fg-subtle">Linked from</p>
+                  <ul className="mt-1 space-y-1">
+                    {backlinks.map((note) => (
+                      <li key={note.id}>
+                        <ActionButton type="button" onClick={() => selectNote(note.id)}
+                          className="text-[11.5px] text-fg-muted hover:text-fg">
+                          {note.title || 'Untitled note'}
+                        </ActionButton>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </Card>
         ) : (

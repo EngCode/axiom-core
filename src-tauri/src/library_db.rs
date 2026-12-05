@@ -123,7 +123,7 @@ pub fn category_keys(connection: &Connection) -> SqlResult<HashMap<String, Strin
 
 pub fn roots(connection: &Connection) -> SqlResult<Vec<ScanRoot>> {
     let mut statement = connection.prepare(
-        "SELECT id, path, volume_id, kind, category_id, depth, last_scan_at, created_at
+        "SELECT id, path, volume_id, kind, category_id, depth, genre_level, last_scan_at, created_at
          FROM scan_roots ORDER BY path",
     )?;
     let rows = statement
@@ -135,8 +135,9 @@ pub fn roots(connection: &Connection) -> SqlResult<Vec<ScanRoot>> {
                 kind: row.get(3)?,
                 category_id: row.get(4)?,
                 depth: row.get(5)?,
-                last_scan_at: row.get(6)?,
-                created_at: row.get(7)?,
+                genre_level: row.get(6)?,
+                last_scan_at: row.get(7)?,
+                created_at: row.get(8)?,
             })
         })?
         .collect::<SqlResult<Vec<_>>>()?;
@@ -149,6 +150,7 @@ pub fn save_root(
     kind: &str,
     category_id: Option<&str>,
     depth: i64,
+    genre_level: i64,
 ) -> SqlResult<ScanRoot> {
     let path = path.trim_end_matches(['/', '\\']).to_string();
     if path.is_empty() {
@@ -159,15 +161,16 @@ pub fn save_root(
     let id = format!("root-{}", library_scan::stable_id(&path));
     let volume_id = ensure_volume(connection, Path::new(&path))?;
     connection.execute(
-        "INSERT INTO scan_roots (id, path, volume_id, kind, category_id, depth, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, datetime('now'))
+        "INSERT INTO scan_roots (id, path, volume_id, kind, category_id, depth, genre_level, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, datetime('now'))
          ON CONFLICT(id) DO UPDATE SET
             path = excluded.path,
             volume_id = excluded.volume_id,
             kind = excluded.kind,
             category_id = excluded.category_id,
-            depth = excluded.depth",
-        params![id, path, volume_id, kind, category_id, depth],
+            depth = excluded.depth,
+            genre_level = excluded.genre_level",
+        params![id, path, volume_id, kind, category_id, depth, genre_level],
     )?;
     Ok(ScanRoot {
         id,
@@ -176,6 +179,7 @@ pub fn save_root(
         kind: kind.to_string(),
         category_id: category_id.map(str::to_string),
         depth,
+        genre_level,
         last_scan_at: None,
         created_at: String::new(),
     })
@@ -473,11 +477,11 @@ fn write_groups(
             "INSERT INTO media_items
                 (id, kind_id, title, sort_title, original_title, year, status, rating, notes,
                  attributes_json, cover_path, provider_ids_json, created_at, updated_at,
-                 category_id, external_key, folder_path, primary_path,
+                 category_id, genre, external_key, folder_path, primary_path,
                  copy_count, episode_count, season_count, total_size_bytes)
              VALUES (?1, ?2, ?3, ?4, NULL, ?5, 'acquired', NULL, '',
                      ?6, NULL, '{}', datetime('now'), datetime('now'),
-                     ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+                     ?7, ?15, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
              ON CONFLICT(id) DO UPDATE SET
                 kind_id = excluded.kind_id,
                 title = excluded.title,
@@ -507,7 +511,8 @@ fn write_groups(
                 group.copy_count as i64,
                 group.episode_count as i64,
                 group.season_count as i64,
-                group.total_size_bytes as i64
+                group.total_size_bytes as i64,
+                group.genre
             ],
         )?;
         items += 1;
@@ -608,6 +613,7 @@ pub fn plan(roots: &[ScanRoot], category_keys: &HashMap<String, String>) -> Scan
             kind: kind.clone(),
             category: category_key.clone(),
             depth,
+            genre_level: root.genre_level,
         };
         if !config.path.is_dir() {
             warnings.push(format!("Root is offline or missing: {}", root.path));
@@ -849,7 +855,7 @@ fn write_plan(connection: &mut Connection, plan: &ScanPlan) -> SqlResult<ImportS
             "UPDATE media_items
              SET title = ?2, sort_title = ?3, year = ?4, status = ?5, rating = ?6,
                  notes = ?7, cover_path = ?8, original_title = ?9, provider_ids_json = ?10,
-                 category_id = ?11, genre = ?12
+                 category_id = ?11, genre = COALESCE(?12, genre)
              WHERE id = ?1",
             params![
                 id,
@@ -1870,6 +1876,7 @@ mod tests {
                     kind: "movies".to_string(),
                     category_id: None,
                     depth: 0,
+                    genre_level: 0,
                     last_scan_at: None,
                     created_at: "2026-01-01 00:00:00".to_string(),
                 },
@@ -1878,6 +1885,7 @@ mod tests {
                     kind: "movies".to_string(),
                     category: None,
                     depth: 0,
+                    genre_level: 0,
                 },
                 category_key: None,
             }],
@@ -1885,6 +1893,7 @@ mod tests {
                 key: "movies/Test Film".to_string(),
                 kind: "movies".to_string(),
                 category: Some("english".to_string()),
+                genre: Some("Action".to_string()),
                 title: "Test Film".to_string(),
                 year: Some(2019),
                 folder_path: Some(format!("{root}\\Test Film")),

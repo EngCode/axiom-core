@@ -65,6 +65,8 @@ export function IssueRow({
     (candidate) => state.issueExtras[candidate.id]?.parentId === issue.id,
   ).length
   const done = issue.status === 'done'
+  const blockers = (extras?.blockedBy ?? []).map((id) => state.issues.find((candidate) => candidate.id === id)).filter(Boolean) as typeof state.issues
+  const unresolvedBlockers = blockers.filter((blocker) => blocker.status !== 'done')
 
   //===> Build Action Handlers <===//
   const actions: IssueActions = {
@@ -148,6 +150,11 @@ export function IssueRow({
         </span>
 
         <TaskTitle title={issue.title} done={done} onOpen={selection ? undefined : actions.edit} />
+        {unresolvedBlockers.length > 0 ? (
+          <span className="rounded border border-danger/30 bg-danger/5 px-1.5 py-px text-[10px] text-danger" title={`Blocked by ${unresolvedBlockers.map((b) => b.key).join(', ')}`}>
+            Blocked
+          </span>
+        ) : null}
 
         {issue.labels.length > 0 ? (
           <span className="hidden shrink-0 items-center gap-1 md:flex">

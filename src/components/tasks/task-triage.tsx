@@ -154,6 +154,10 @@ export function TaskTriage({ tasks, showAssignee = false, emptyMessage = 'No tas
         setSelectedId(id)
         setDepth(renderList && activeDepth === 'inspect' ? 'inspect' : 'preview')
       },
+      onDoubleClick: (event) => {
+        event.preventDefault()
+        onOpen(id)
+      },
       onKeyDown: handleRowKey,
     }
   }

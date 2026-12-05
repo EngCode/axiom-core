@@ -61,6 +61,7 @@ export interface ScanRoot {
   kind: ScanRootKind
   categoryId: string | null
   depth: number
+  genreLevel: number
   lastScanAt: string | null
   createdAt: string
 }
@@ -203,6 +204,7 @@ export interface ScanGroupSummary {
   key: string
   kind: string
   category: string | null
+  genre: string | null
   title: string
   year: number | null
   folderPath: string | null

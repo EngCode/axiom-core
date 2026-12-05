@@ -4,7 +4,7 @@
  * ===> 03 - Status Filter Controls
  */
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { GripVertical, ListChecks, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -33,6 +33,17 @@ import { cn, pluralize, uid } from '@/lib/utils'
 import { ToggleButton } from '@/components/sdk-controls'
 
 type PriorityFilter = Priority | 'all'
+
+type SavedIssueView = {
+  id: string
+  name: string
+  status: string
+  priority: PriorityFilter
+  query: string
+  blocked: boolean
+  view: 'list' | 'board' | 'activity'
+  boardSort: TaskBoardSort
+}
 export function PersonalIssuesView({ projectId }: { projectId?: string }) {
   const { state, updateIssue, reorderWorkflowStatus, saveWorkflowStatus, removeWorkflowStatus } = useApp()
   const [boardSort, setBoardSort] = useState<TaskBoardSort>('task-order')
@@ -47,6 +58,20 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
   const [query, setQuery] = useState('')
   const [manageStatuses, setManageStatuses] = useState(false)
+  const storageKey = `axiom.savedIssueViews.${projectId ?? 'workspace'}`
+  const [savedViews, setSavedViews] = useState<SavedIssueView[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(storageKey)
+      return raw ? (JSON.parse(raw) as SavedIssueView[]) : []
+    } catch {
+      return []
+    }
+  })
+  const [selectedView, setSelectedView] = useState('')
+  useEffect(() => {
+    try { window.localStorage.setItem(storageKey, JSON.stringify(savedViews)) } catch { /* ignore */ }
+  }, [savedViews, storageKey])
+
   const statuses = personalWorkflowStatuses(state)
   const selectedStatus = statuses.some(({ id }) => id === statusFilter) ? statusFilter : 'all'
   function statusOf(issue: (typeof state.issues)[number]) {
@@ -89,6 +114,48 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
     setSearchParams(next, { replace: true })
   }
 
+  function saveCurrentView() {
+    const name = window.prompt('Name this view')?.trim()
+    if (!name) return
+    const next: SavedIssueView = {
+      id: uid(),
+      name,
+      status: selectedStatus,
+      priority: priorityFilter,
+      query,
+      blocked: blockedOnly,
+      view,
+      boardSort,
+    }
+    setSavedViews((current) => [...current, next])
+    setSelectedView(next.id)
+  }
+
+  function applyView(id: string) {
+    setSelectedView(id)
+    const found = savedViews.find((entry) => entry.id === id)
+    if (!found) return
+    if (found.blocked) {
+      const next = new URLSearchParams(searchParams)
+      next.set('signal', 'blocked')
+      setSearchParams(next, { replace: true })
+    } else if (blockedOnly) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('signal')
+      setSearchParams(next, { replace: true })
+    }
+    setStatusFilter(found.status)
+    setPriorityFilter(found.priority)
+    setQuery(found.query)
+    setView(found.view)
+    setBoardSort(found.boardSort)
+  }
+
+  function deleteView(id: string) {
+    setSavedViews((current) => current.filter((entry) => entry.id !== id))
+    if (selectedView === id) setSelectedView('')
+  }
+
   function clearFilters() {
     if (blockedOnly) {
       const next = new URLSearchParams(searchParams)
@@ -128,6 +195,23 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
           <option value="activity">Activity</option>
         </Select>
         {view === 'board' && !ordering && <TaskBoardSortPicker value={boardSort} onChange={setBoardSort} />}
+        {savedViews.length > 0 && (
+          <Select className="h-8 w-36 text-[12.5px]" aria-label="Saved views" value={selectedView}
+            onValueChange={(selectedValue) => { if (selectedValue) applyView(selectedValue) }}>
+            <option value="">Saved views…</option>
+            {savedViews.map((entry) => (
+              <option key={entry.id} value={entry.id}>{entry.name}</option>
+            ))}
+          </Select>
+        )}
+        <Button size="sm" variant="secondary" onClick={saveCurrentView} title="Save the current filters as a named view">
+          Save view
+        </Button>
+        {selectedView && (
+          <Button size="sm" variant="ghost" onClick={() => deleteView(selectedView)} title="Delete the selected saved view">
+            Delete view
+          </Button>
+        )}
         {view !== 'activity' && (
           <>
             <Button size="sm" variant="secondary" aria-pressed={ordering} onClick={() => setOrdering(!ordering)}>

@@ -42,10 +42,10 @@ export function DashboardResourceWidget({ title, icon, to, items, empty }: {
   empty?: string
 }) {
   return (
-    <Card aria-label={title} className="min-w-0">
+    <Card aria-label={title} className="min-w-0 overflow-hidden">
       <DashboardListHeader title={title} icon={icon} action={<WidgetLink to={to}>View all</WidgetLink>} />
       {items.length ? (
-        <ul className="mx-4 my-2 divide-y divide-line/60">
+        <ul className="my-2 divide-y divide-line/60">
           {items.map(({ to: itemPath, name, detail, icon: Icon }) => (
             <li key={itemPath}>
               <Link to={itemPath} className="dashboard-widget-link flex min-h-10 items-center gap-2.5 rounded-control px-2.5 py-1.5">

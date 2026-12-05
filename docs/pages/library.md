@@ -140,9 +140,14 @@ status, rating and notes editing are planned.
 
 ## Genres and scan artwork
 
-Select a title and edit its optional Genre field. Existing genre names for the category
-appear as suggestions. Titles with a genre appear beneath their existing category.
-The parent category continues to show every title, including ones without a genre.
+Genres are auto-detected from genre-named folders while scanning (Action, Adventure,
+Drama, ...). A folder such as `Movies/English/Action/Title` sets the item genre to
+`Action` and shows it as a sub-node under English. Generic collection folders
+(Movies, Series, ...) are still treated as wrappers and are not recorded as genres.
+You can also edit a title's optional Genre field; existing genre names for the
+category appear as suggestions. Titles with a genre appear beneath their existing
+category. The parent category continues to show every title, including ones without
+a genre.
 
 A rebuild fills missing posters from supported PNG, JPEG or WebP files. The scanner
 tries an image matching the media filename first, then named covers and other artwork

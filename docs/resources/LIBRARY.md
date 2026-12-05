@@ -109,7 +109,7 @@ coerced.
 | `volumes` | id, label, volume_guid, serial, capacity_bytes, mount_path, type (internal / external / network), last_seen_at |
 | `media_tags` / `tags` | shared with notes |
 | `progress` | item_id, unit, position, total, updated_at (per-item; per-episode table later) |
-| `scan_roots` | path, volume_id, kind, category_id, depth, last_scan_at |
+| `scan_roots` | path, volume_id, kind, category_id, depth, genre_level, last_scan_at |
 | `scan_runs` | start/finish, kind, status, root_count, item_count, copy_count, message |
 | `metadata_cache` | provider, provider_id, payload_json, fetched_at (planned) |
 | `settings` | key/value (theme, API keys, scan preferences) |
@@ -139,7 +139,7 @@ Scanning is an **indexing pass over folders you choose**. It reads; it never ren
 deletes anything. Version 2 implements the following:
 
 1. **You register roots** — e.g. `D:\Movies Library`, `G:\Animation`. Each root stores a folder,
-   a kind (`movies`, `series`, `games`, `books`, `music` or `auto`), a default category and a depth.
+   a kind (`movies`, `series`, `games`, `books`, `music` or `auto`), a default category, a depth and a genre level (0 = auto).
 2. **The app walks each tree**, skipping hidden/system names and ignored folders (`Subs`, `Sample`,
    `Extras`, `Featurettes`, `Trailers`, `Artwork`, …). Limits are 60,000 files and 12 levels.
 3. **It classifies by extension** (video, book, music). A root kind decides the shape; with `auto`,

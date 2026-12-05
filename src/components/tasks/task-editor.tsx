@@ -4,11 +4,11 @@
 
 import type { ReactNode } from 'react'
 import { Trash2 } from 'lucide-react'
-import { PriorityPicker, StatusPicker } from '@/components/issues/issue-bits'
 import { TaskTitleInput } from './task-row-controls'
 import { Button, Field, Input, Select } from '@/components/ui'
 import { RichTextEditor } from '@/lib/rich-text'
 import type { Priority, WorkflowStatus } from '@/lib/types'
+import { PRIORITY_META, PRIORITY_ORDER } from '@/lib/meta'
 
 //=====> Task Editor Fields and Actions <=====//
 
@@ -19,6 +19,8 @@ export type TaskEditorFields = {
   priority: Priority
   projectId: string
   dueDate: string | null
+  recurrence?: 'none' | 'daily' | 'weekly' | 'monthly'
+  blockedBy?: string
 }
 
 interface TaskEditorProps {
@@ -49,7 +51,6 @@ export function TaskEditor({
   onSubmit, onCancel, onReload, onDelete,
 }: TaskEditorProps) {
   const status = statuses.find(({ id }) => id === fields.statusId) ?? statuses.find(({ role }) => role === 'todo')
-  const hasCustomStatuses = statuses.some(({ id, role }) => id !== role)
   const canSubmit = !pending && !!fields.title.trim() && (allowUnassignedProject || !!fields.projectId)
 
   return (
@@ -62,28 +63,28 @@ export function TaskEditor({
         event.currentTarget.requestSubmit()
       }
     }}>
-      <div className="px-5 pt-5 pb-4">
+      <div className="space-y-3.5 px-5 pt-5 pb-4">
         {identity}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Status">
+            <Select aria-label="Status" value={status?.id ?? ''} onValueChange={(selectedValue) => onChange({ statusId: selectedValue })}>
+              {statuses.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            </Select>
+          </Field>
+          <Field label="Priority">
+            <Select aria-label="Priority" value={fields.priority} onValueChange={(selectedValue) => onChange({ priority: selectedValue as Priority })}>
+              {PRIORITY_ORDER.map((priority) => <option key={priority} value={priority}>{PRIORITY_META[priority].label}</option>)}
+            </Select>
+          </Field>
+        </div>
         <TaskTitleInput autoFocus value={fields.title} maxLength={titleMaxLength} placeholder={titleLabel}
           aria-label={titleLabel} onChange={(event) => onChange({ title: event.target.value })} />
         <RichTextEditor key={editorRevision} shared={sharedDescription} value={fields.description}
           onChange={(description) => onChange({ description })} placeholder="Add a description…"
           className="mt-2.5" minHeight={80} />
+        {children}
       </div>
       <div className="space-y-3.5 border-t border-line px-5 py-4">
-        <Field label="Status">
-          {hasCustomStatuses ? (
-            <Select aria-label="Status" value={status?.id ?? ''} onValueChange={(selectedValue) => onChange({ statusId: selectedValue })}>
-              {statuses.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-            </Select>
-          ) : (
-            <StatusPicker value={status?.role ?? 'todo'} statuses={statuses.map(({ role }) => role)}
-              onChange={(statusId) => onChange({ statusId })} />
-          )}
-        </Field>
-        <Field label="Priority">
-          <PriorityPicker value={fields.priority} onChange={(priority) => onChange({ priority })} />
-        </Field>
         <div className="grid gap-3 sm:grid-cols-2">
           {projects && <Field label="Project">
             <Select aria-label="Task project" value={fields.projectId} onValueChange={(selectedValue) => onChange({ projectId: selectedValue })}>
@@ -95,9 +96,17 @@ export function TaskEditor({
             <Input type="date" aria-label="Due date" value={fields.dueDate ?? ''}
               onChange={(event) => onChange({ dueDate: event.target.value || null })} />
           </Field>
+          <Field label="Repeat">
+            <Select aria-label="Repeat" value={fields.recurrence ?? 'none'}
+              onValueChange={(selectedValue) => onChange({ recurrence: selectedValue as TaskEditorFields['recurrence'] })}>
+              <option value="none">Does not repeat</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </Select>
+          </Field>
           {additionalFields}
         </div>
-        {children}
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-2/50 px-4 py-3">

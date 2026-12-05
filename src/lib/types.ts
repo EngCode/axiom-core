@@ -46,6 +46,8 @@ export interface Issue {
   labels: string[]
   /** Local calendar date, YYYY-MM-DD. */
   dueDate: string | null
+  /** Simple recurrence rule for the next occurrence. */
+  recurrence?: 'none' | 'daily' | 'weekly' | 'monthly'
   createdAt: string
   updatedAt: string
   completedAt: string | null
@@ -58,6 +60,7 @@ export interface Note {
   projectId: string | null
   tags: string[]
   pinned: boolean
+  template?: boolean
   createdAt: string
   updatedAt: string
 }
@@ -118,6 +121,7 @@ export interface DocumentRecord {
   content: string
   projectId: string | null
   pinned: boolean
+  template?: boolean
   folderId?: string | null
   parentId?: string | null
   createdAt: string
@@ -159,6 +163,8 @@ export interface IssueExtras {
   attachments: Attachment[]
   /** Present when this issue is a subtask. */
   parentId: string | null
+  /** Issue ids that block this one. */
+  blockedBy: string[]
 }
 export interface AppState {
   version: number
@@ -192,6 +198,7 @@ export type IssueInput = {
   projectId?: string | null
   labels?: string[]
   dueDate?: string | null
+  recurrence?: 'none' | 'daily' | 'weekly' | 'monthly'
 }
 
 export type NoteInput = {
@@ -200,6 +207,7 @@ export type NoteInput = {
   projectId?: string | null
   tags?: string[]
   pinned?: boolean
+  template?: boolean
 }
 
 export type ProjectInput = {

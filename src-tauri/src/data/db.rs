@@ -15,7 +15,7 @@ use super::models::{
     MediaProgress, Note, Project, Volume,
 };
 
-pub const SCHEMA_VERSION: i64 = 3;
+pub const SCHEMA_VERSION: i64 = 4;
 
 /// Shape version of the workspace snapshot exchanged with the frontend.
 /// Keep this in sync with `APP_VERSION` in `src/lib/data.ts`; it is not the
@@ -157,6 +157,7 @@ CREATE TABLE IF NOT EXISTS scan_roots (
     kind         TEXT NOT NULL DEFAULT 'auto',
     category_id  TEXT REFERENCES media_categories(id) ON DELETE SET NULL,
     depth        INTEGER NOT NULL DEFAULT 0,
+    genre_level  INTEGER NOT NULL DEFAULT 0,
     last_scan_at TEXT,
     created_at   TEXT NOT NULL
 );
@@ -267,6 +268,12 @@ fn migrate(connection: &Connection) -> Result<()> {
         }
         connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
     }
+    if version < 4 {
+        if !column_exists(connection, "scan_roots", "genre_level")? {
+            connection.execute_batch("ALTER TABLE scan_roots ADD COLUMN genre_level INTEGER NOT NULL DEFAULT 0")?;
+        }
+        connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+    }
     Ok(())
 }
 
@@ -290,6 +297,7 @@ CREATE TABLE IF NOT EXISTS scan_roots (
     kind         TEXT NOT NULL DEFAULT 'auto',
     category_id  TEXT REFERENCES media_categories(id) ON DELETE SET NULL,
     depth        INTEGER NOT NULL DEFAULT 0,
+    genre_level  INTEGER NOT NULL DEFAULT 0,
     last_scan_at TEXT,
     created_at   TEXT NOT NULL
 );

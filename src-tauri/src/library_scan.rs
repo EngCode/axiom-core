@@ -47,6 +47,7 @@ pub struct ScanGroup {
     pub key: String,
     pub kind: String,
     pub category: Option<String>,
+    pub genre: Option<String>,
     pub title: String,
     pub year: Option<i64>,
     pub folder_path: Option<String>,
@@ -68,6 +69,7 @@ pub struct ScanGroupSummary {
     pub key: String,
     pub kind: String,
     pub category: Option<String>,
+    pub genre: Option<String>,
     pub title: String,
     pub year: Option<i64>,
     pub folder_path: Option<String>,
@@ -87,6 +89,7 @@ impl ScanGroup {
             key: self.key.clone(),
             kind: self.kind.clone(),
             category: self.category.clone(),
+            genre: self.genre.clone(),
             title: self.title.clone(),
             year: self.year,
             folder_path: self.folder_path.clone(),
@@ -108,6 +111,7 @@ pub struct ScanConfig {
     pub kind: String,
     pub category: Option<String>,
     pub depth: u32,
+    pub genre_level: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -822,6 +826,22 @@ fn detect_category(path: &Path) -> Option<String> {
     None
 }
 
+fn detect_genre(parts: &[&str]) -> Option<String> {
+    const GENERIC: &[&str] = &[
+        "movies", "movie", "films", "film", "series", "tv", "shows", "show", "other", "others", "new",
+    ];
+    for part in parts {
+        let lower = part.trim().to_ascii_lowercase();
+        if GENRE_BUCKETS.contains(&lower.as_str())
+            && !GENERIC.contains(&lower.as_str())
+            && !LANGUAGE_BUCKETS.contains(&lower.as_str())
+        {
+            return Some(part.trim().to_string());
+        }
+    }
+    None
+}
+
 fn resolve_kind(extension: &str, file_name: &str, requested: &str) -> Option<&'static str> {
     match requested {
         "anime" => return Some("series"),
@@ -873,6 +893,7 @@ struct SeasonAccumulator {
 struct GroupAccumulator {
     kind: String,
     category: Option<String>,
+    genre: Option<String>,
     title: String,
     year: Option<i64>,
     folder_path: Option<String>,
@@ -1191,6 +1212,13 @@ pub fn scan(config: &ScanConfig) -> Result<Vec<ScanGroup>, String> {
             .unwrap_or(0)
             > 1;
 
+        let genre = if config.genre_level > 0 {
+            let index = (config.genre_level as usize).saturating_sub(1);
+            parts.get(index).map(|value| value.trim().to_string())
+        } else {
+            detect_genre(&parts)
+        };
+
         let rel_path = path
             .strip_prefix(&root)
             .unwrap_or(&path)
@@ -1296,6 +1324,7 @@ pub fn scan(config: &ScanConfig) -> Result<Vec<ScanGroup>, String> {
             .or_insert_with(|| GroupAccumulator {
                 kind: kind.to_string(),
                 category,
+                genre,
                 title,
                 year,
                 folder_path: folder_path.clone(),
@@ -1363,6 +1392,7 @@ pub fn scan(config: &ScanConfig) -> Result<Vec<ScanGroup>, String> {
                 key,
                 kind: group.kind,
                 category: group.category,
+                genre: group.genre,
                 title: group.title,
                 year: group.year,
                 folder_path: group.folder_path,
@@ -1423,6 +1453,7 @@ mod tests {
             kind: kind.to_string(),
             category: category.map(str::to_string),
             depth: 8,
+            genre_level: 0,
         }
     }
 
