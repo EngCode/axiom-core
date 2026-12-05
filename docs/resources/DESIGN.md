@@ -97,8 +97,8 @@ and task status. Keep fine grain on panels and the shell so form controls stay e
 
 | State | Treatment |
 | --- | --- |
-| Rest | Secondary buttons and selects use the same matte face. Text fields use a recessed fill. |
-| Hover | Use a soft edge and shallow shadow. Selectable tabs get a slightly brighter face. |
+| Rest | Secondary buttons and sidebar workspace tabs share a textured face, a soft reflection, and an inset rim. Selects use a matte face and text fields use a recessed fill. |
+| Hover | Secondary buttons and sidebar workspace tabs brighten slightly and cast a shallow shadow. |
 | Pressed, selected, open | Use a darker face, an inset shadow and a visible border. Match the existing ARIA or SDK state. |
 | Focus visible | Keep a theme-accent outline independent of hover and selection. |
 | Disabled | Reduce emphasis and keep the resting geometry. |
@@ -110,6 +110,10 @@ Use the 150 ms transition in [interactions.css](../../src/styles/interactions.cs
 changes. Respect reduced motion and keep hovered controls in their original layout.
 
 ### Dashboard widgets
+
+The ribbon mark uses crimson on ink in Classic, crimson on charcoal in Graphite, copper in Paper, and steel blue in Mist. In-app branding follows the current theme. The installer and tray use Classic artwork.
+
+Shared panels use translucent faces, soft shadows, and a subtle inset highlight. Apply `material-panel` to card surfaces and `material-grid` or `material-stack` to related page layouts. The pointer light follows the mouse on these surfaces where hover is supported. Reduced motion and forced colors disable the light, and touch uses the static treatment.
 
 Use a single primary heading, then group metrics, deadlines, and activity by purpose.
 Use shared cards with a consistent heading and inset content when a widget contains rows.

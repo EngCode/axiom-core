@@ -82,7 +82,7 @@ export function DocumentsView({ state, actions, workspaceName, projectId, entryD
 
   //===> Render Page <===//
   return (
-    <div className="animate-fade-in space-y-4">
+    <div className="material-stack animate-fade-in">
       <PageHeader
         eyebrow={workspaceName ?? 'Personal'}
         title={project ? `${project.name} · Documents` : 'Documents'}
@@ -94,7 +94,7 @@ export function DocumentsView({ state, actions, workspaceName, projectId, entryD
           </Button>
         )}
       />
-      <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="material-grid grid lg:grid-cols-[300px_minmax(0,1fr)]">
         <div className="space-y-2">
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 start-2.5 size-3.5 -translate-y-1/2 text-fg-subtle" />

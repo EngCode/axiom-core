@@ -1,4 +1,4 @@
-﻿/**======> Reference By Comment <======
+/**======> Reference By Comment <======
  * ===> 01 - Imports
  * ===> 02 - Project Card
  * ===> 03 - Projects Page
@@ -48,7 +48,7 @@ export default function ProjectsPage() {
   const archived = state.projects.filter((project) => project.status === 'done')
 
   return (
-    <div className="animate-fade-in space-y-4">
+    <div className="material-stack animate-fade-in">
       <PageHeader
         eyebrow="Workspace"
         title="Projects"

@@ -3,6 +3,7 @@
 @import "@ui-sdk/core/web.css" layer(components);
 @import './styles/themes/classic.css';
 @import './styles/themes/presets.css';
+@import './styles/brand.css';
 @import './styles/design.css';
 @import './styles/material.css';
 @import './styles/interactions.css';

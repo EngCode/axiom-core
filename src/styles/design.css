@@ -3,27 +3,12 @@
   --sidebar-surface: color-mix(in oklab, var(--canvas) 70%, var(--surface));
   --sidebar-control-radius: 8px;
   --sidebar-row-height: 32px;
-  --sidebar-tray: light-dark(
-    color-mix(in oklab, var(--canvas), black 6%),
-    color-mix(in oklab, var(--canvas), black 18%)
-  );
-  --sidebar-face: light-dark(
-    color-mix(in oklab, var(--surface-2), white 15%),
-    color-mix(in oklab, var(--surface-2), white 5%)
-  );
-  --sidebar-mold: light-dark(
-    color-mix(in oklab, var(--surface-2), black 4%),
-    color-mix(in oklab, var(--surface-2), black 8%)
-  );
-  --sidebar-contact-shadow: light-dark(rgb(59 45 29 / 0.15), rgb(0 0 0 / 0.44));
-  --sidebar-rim: light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.10));
-  --sidebar-reflection: light-dark(rgb(255 255 255 / 0.31), rgb(255 255 255 / 0.065));
   --sidebar-pressed:
     var(--material-grain),
-    linear-gradient(155deg, var(--sidebar-mold), var(--surface-3));
+    linear-gradient(155deg, var(--tactile-mold), var(--surface-3));
   --sidebar-pressed-shadow:
-    inset 0 1px 3px var(--sidebar-contact-shadow),
-    inset 0 -1px var(--sidebar-rim);
+    inset 0 1px 3px var(--tactile-contact-shadow),
+    inset 0 -1px var(--tactile-rim);
   background: var(--sidebar-surface);
 }
 
@@ -322,9 +307,9 @@
   padding: var(--tab-inset);
   border: var(--tray-edge) solid var(--line);
   border-radius: calc(var(--sidebar-control-radius) + var(--tab-inset) + var(--tray-edge));
-  background: var(--material-grain), linear-gradient(150deg, var(--sidebar-tray), var(--sidebar-mold));
+  background: var(--material-grain), linear-gradient(150deg, var(--tactile-edge), var(--tactile-mold));
   background-blend-mode: soft-light, normal;
-  box-shadow: inset 0 1px 4px var(--sidebar-contact-shadow);
+  box-shadow: inset 0 1px 4px var(--tactile-contact-shadow);
 }
 
 .workspace-tab {
@@ -334,17 +319,9 @@
   justify-content: center;
   gap: 6px;
   padding: 0 4px;
-  border: 1px solid var(--sidebar-tray);
+  border: 1px solid;
   border-radius: var(--sidebar-control-radius);
-  background:
-    var(--material-grain),
-    radial-gradient(ellipse at 93% 116%, var(--sidebar-reflection), transparent 62%),
-    linear-gradient(142deg, var(--sidebar-mold), var(--sidebar-face) 73%);
-  background-blend-mode: soft-light, normal, normal;
   color: var(--fg-muted);
-  box-shadow:
-    inset 0 1px var(--sidebar-rim),
-    0 1px 2px var(--sidebar-contact-shadow);
   font-size: 11.5px;
   font-weight: 500;
 }

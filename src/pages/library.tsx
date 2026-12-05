@@ -156,7 +156,7 @@ export default function LibraryPage() {
   const emptyLibrary = totalItems === 0
 
   return (
-    <div className="animate-fade-in space-y-4">
+    <div className="material-stack animate-fade-in">
       <PageHeader
         eyebrow="Personal"
         title="Library"

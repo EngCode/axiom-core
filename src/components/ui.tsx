@@ -34,7 +34,7 @@ const buttonVariants: Record<ButtonVariant, string> = {
   primary:
     'border-0 bg-accent-strong text-accent-fg shadow-sm',
   secondary:
-    'control-face border border-line text-fg hover:border-line-strong',
+    'border text-fg',
   ghost: 'border-0 bg-transparent text-fg-muted hover:bg-surface-2 hover:text-fg',
   danger:
     'border border-danger/25 bg-danger/10 text-danger hover:border-danger/40 hover:bg-danger/15',
@@ -154,7 +154,7 @@ export function Field({
 
 export function Card({ className, children, ...props }: HTMLAttributes<HTMLElement>) {
   return (
-    <section {...props} className={cn('material-panel rounded-card border border-line bg-surface/90', className)}>{children}</section>
+    <section {...props} className={cn('material-panel rounded-card border', className)}>{children}</section>
   )
 }
 

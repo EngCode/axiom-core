@@ -3,7 +3,7 @@
  * ===> 02 - Dashboard Page
  */
 
-import { useState, type FormEvent, type PointerEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Activity, CalendarClock, CircleCheck, CircleDashed, FileText, Layers, ListTodo, NotebookPen, Pin, Plus, Wrench } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 
@@ -24,25 +24,8 @@ import { addDaysISO, formatRelative, greeting, localISODate, pluralize, truncate
 //=====> Dashboard Data <=====//
 
 const ACTIVITY_ICONS = { issue: ListTodo, note: NotebookPen, project: Layers }
-const DASHBOARD_CARD = '.material-panel, .dashboard-note'
 const TOOL_LINKS = TOOLS.map(({ id, name, category, icon }) => ({ to: `/tools/${id}`, name, detail: categoryLabel(category), icon }))
 
-function trackCardLight(event: PointerEvent<HTMLDivElement>) {
-  if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return
-  const card = event.target.closest<HTMLElement>(DASHBOARD_CARD)
-  if (!card || !event.currentTarget.contains(card)) return
-  const { left, top } = card.getBoundingClientRect()
-  card.style.setProperty('--card-light-x', `${event.clientX - left}px`)
-  card.style.setProperty('--card-light-y', `${event.clientY - top}px`)
-  card.dataset.lit = ''
-}
-
-function clearCardLight(event: PointerEvent<HTMLDivElement>) {
-  if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return
-  const card = event.target.closest<HTMLElement>(DASHBOARD_CARD)
-  if (!card || (event.relatedTarget instanceof Element && event.relatedTarget.closest(DASHBOARD_CARD) === card)) return
-  delete card.dataset.lit
-}
 
 //=====> Dashboard Page <=====//
 
@@ -88,7 +71,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="dashboard dashboard-grid grid grid-cols-1 animate-fade-in" onPointerMove={trackCardLight} onPointerOut={clearCardLight}>
+    <div className="dashboard material-grid grid grid-cols-1 animate-fade-in">
       <DashboardBrief title={`${greeting()}, ${state.identity.ownerName}`} date={today} stats={stats} actions={
         <>
           <Button variant="primary" onClick={() => openIssueDialog()}><Plus aria-hidden="true" className="size-4" /> New issue</Button>
@@ -96,7 +79,7 @@ export default function DashboardPage() {
         </>
       } />
 
-      <section aria-label="Workspace metrics" className="dashboard-metrics dashboard-grid grid sm:grid-cols-2">
+      <section aria-label="Workspace metrics" className="dashboard-metrics material-grid grid sm:grid-cols-2">
         <DashboardMetric label="Open tasks" value={stats.open} caption={`${stats.inProgress} in progress`} icon={CircleDashed} to="/issues"
           kind="tasks" series={createdSeries} chartLabel="Tasks created by day" />
         <DashboardMetric label="Due this week" value={stats.dueThisWeek} caption={`${stats.dueToday} today · ${stats.overdue} overdue`} icon={CalendarClock} to="/calendar"
@@ -107,7 +90,7 @@ export default function DashboardPage() {
           kind="projects" series={activeProjects.slice(0, 8).map(({ progress }) => progress.open)} chartLabel="Open tasks by active project" />
       </section>
 
-      <div className="dashboard-grid grid min-[1180px]:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]">
+      <div className="material-grid grid min-[1180px]:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]">
         <Card aria-label="Focus queue" className="min-w-0">
           <CardHeader title="Focus queue" hint={pluralize(focus.length, 'task')} icon={<WidgetIcon icon={ListTodo} />} action={<WidgetLink to="/issues">All issues</WidgetLink>} />
           <form onSubmit={handleQuickAdd} className="flex items-center gap-2 px-4 pb-3">
@@ -169,7 +152,7 @@ export default function DashboardPage() {
 
       <DashboardSchedule issues={issues} today={today} statusLabel={statusLabel} openIssue={openIssue} />
 
-      <div className="dashboard-grid dashboard-paired-row grid">
+      <div className="material-grid dashboard-paired-row grid">
         <CompletionWidget series={series} donePercent={donePercent} buckets={statusCounts} />
         <Card aria-label="Project progress" className="min-w-0">
           <CardHeader title="Project progress" icon={<WidgetIcon icon={Layers} />} action={<WidgetLink to="/projects">Projects</WidgetLink>} />
@@ -197,7 +180,7 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <div className="dashboard-grid dashboard-paired-row grid">
+      <div className="material-grid dashboard-paired-row grid">
         <Card aria-label="Recent activity" className="min-w-0">
           <CardHeader title="Activity" icon={<WidgetIcon icon={Activity} />} />
           {state.activity.length > 0 ? (

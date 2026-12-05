@@ -55,7 +55,7 @@ export function DocumentList({
 
   //===> Render Rows <===//
   return (
-    <div className="material-panel overflow-hidden rounded-card border border-line bg-surface/90">
+    <div className="material-panel overflow-hidden rounded-card border">
       {sortNotes(documents).map((document) => {
         const project = state.projects.find((candidate) => candidate.id === document.projectId)
 
