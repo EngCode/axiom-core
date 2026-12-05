@@ -14,7 +14,7 @@ series and any kinds you add. Version 2 changes the unit of the index: **one ent
 one per episode or season. A 55-series tree with 4,000 episode files becomes 55 cards with season
 and episode counts, and the page only loads the slice it is showing.
 
-## Data model (schema v2)
+## Data model (schema v4)
 
 | Table | Holds |
 | --- | --- |
@@ -22,7 +22,7 @@ and episode counts, and the page only loads the slice it is showing.
 | `media_categories` | user-editable categories: key, name, order, hidden, `applies_to` kind keys (JSON) |
 | `media_items` | one title: kind, category, title, year, status, rating, notes, attributes, cover, provider ids, aggregates |
 | `volumes` | a drive: label, volume GUID, serial, capacity, mount path, type, last seen |
-| `scan_roots` | a folder the scanner owns: path, kind, default category, depth, last scan |
+| `scan_roots` | a folder the scanner owns: path, kind, default category, depth, genre level (0 = auto), last scan |
 | `scan_runs` | history of rebuilds: start/finish, roots, imported items/copies, status, message |
 | `media_copies` | one file: item, volume, `rel_path`, size, quality, source, hash, season/episode, seen/missing timestamps |
 | `media_progress` | position/total per item (episodes, hours, pages) |
