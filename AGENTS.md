@@ -7,7 +7,7 @@
 - **Last updated:** 2026-12-05
 - **Axiom project:** Axiom Core (`AXI`)
 - **Branches:**
-  - `main` is the stable line and the working branch (latest tagged release `v0.3.11`).
+  - `main` is the stable line and the working branch (latest tagged release `v0.3.12`).
   - `staging` is kept as the previous promotion line.
   - `codex/*` feature branches were retired; work now happens on `main`.
 - **Maintainer:** Abdullah Ramadan
@@ -25,7 +25,7 @@ Axiom Core is Abdullah Ramadan's local-first project and task manager. Personal 
 | Item | Value |
 | --- | --- |
 | App name | Axiom Core |
-| Version | 0.3.11 |
+| Version | 0.3.12 |
 | Frontend | React 19 + TypeScript + Vite + Tailwind 4 |
 | Desktop | Tauri 2 (Rust) |
 | Database | SQLite (Personal) |
@@ -102,13 +102,14 @@ None open. The documentation and screenshot refresh is in Testing QA under AXI-2
 | --- | --- | --- |
 | i18n | Multi-language support | AXI-303 |
 
-### In progress (merged on main after v0.3.11)
+### Shipped in v0.3.12
 
 | Feature | Task |
 | --- | --- |
 | Two-column task details dialog | AXI-306 |
 | Project cost tracking (manual estimated/actual) | AXI-304 |
 | Time tracker for projects and issues | AXI-305 |
+| Documentation, README screenshots and AGENTS.md refresh | AXI-299 |
 
 ### Shipped in v0.3.11 (was recommended)
 
@@ -131,8 +132,7 @@ None open. The documentation and screenshot refresh is in Testing QA under AXI-2
 
 Work happens on `main`, with `staging` kept as the previous promotion line. Releases: bump the version, update the changelog, push the tag `v<version>`.
 
-- **Testing QA (awaiting maintainer):** AXI-299, AXI-306.
-- **In progress:** AXI-304, AXI-305.
+- **Testing QA (awaiting maintainer):** AXI-299, AXI-306, AXI-304, AXI-305.
 - **Todo:** AXI-303.
 - **Backlog:** none.
 
