@@ -145,8 +145,8 @@ See `docs/features/team-parity.md` for the gap inventory and delivery order.
 
 Work happens on `main`, with `staging` kept as the previous promotion line. Releases: bump the version, update the changelog, push the tag `v<version>`.
 
-- **Testing QA (awaiting maintainer):** AXI-307.
-- **Backlog:** AXI-308, AXI-309, AXI-310, AXI-311, AXI-312, AXI-313, AXI-314.
+- **Testing QA (awaiting maintainer):** AXI-307, AXI-308.
+- **Backlog:** AXI-309, AXI-310, AXI-311, AXI-312, AXI-313, AXI-314.
 
 Tasks are read and updated through the Axiom Core Local API (the `axiom-core` agent skill): list the AXI tasks, set a task to `in_progress` when you start, and add a note on what changed, the commits and how it was verified.
 
