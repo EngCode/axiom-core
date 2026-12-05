@@ -203,6 +203,7 @@ export interface ScanGroupSummary {
   key: string
   kind: string
   category: string | null
+  genre: string | null
   title: string
   year: number | null
   folderPath: string | null

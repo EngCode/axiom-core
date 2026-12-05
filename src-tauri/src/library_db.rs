@@ -473,11 +473,11 @@ fn write_groups(
             "INSERT INTO media_items
                 (id, kind_id, title, sort_title, original_title, year, status, rating, notes,
                  attributes_json, cover_path, provider_ids_json, created_at, updated_at,
-                 category_id, external_key, folder_path, primary_path,
+                 category_id, genre, external_key, folder_path, primary_path,
                  copy_count, episode_count, season_count, total_size_bytes)
              VALUES (?1, ?2, ?3, ?4, NULL, ?5, 'acquired', NULL, '',
                      ?6, NULL, '{}', datetime('now'), datetime('now'),
-                     ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+                     ?7, ?15, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
              ON CONFLICT(id) DO UPDATE SET
                 kind_id = excluded.kind_id,
                 title = excluded.title,
@@ -507,7 +507,8 @@ fn write_groups(
                 group.copy_count as i64,
                 group.episode_count as i64,
                 group.season_count as i64,
-                group.total_size_bytes as i64
+                group.total_size_bytes as i64,
+                group.genre
             ],
         )?;
         items += 1;
@@ -849,7 +850,7 @@ fn write_plan(connection: &mut Connection, plan: &ScanPlan) -> SqlResult<ImportS
             "UPDATE media_items
              SET title = ?2, sort_title = ?3, year = ?4, status = ?5, rating = ?6,
                  notes = ?7, cover_path = ?8, original_title = ?9, provider_ids_json = ?10,
-                 category_id = ?11, genre = ?12
+                 category_id = ?11, genre = COALESCE(?12, genre)
              WHERE id = ?1",
             params![
                 id,
@@ -1885,6 +1886,7 @@ mod tests {
                 key: "movies/Test Film".to_string(),
                 kind: "movies".to_string(),
                 category: Some("english".to_string()),
+                genre: Some("Action".to_string()),
                 title: "Test Film".to_string(),
                 year: Some(2019),
                 folder_path: Some(format!("{root}\\Test Film")),
