@@ -1,0 +1,245 @@
+/* Shared writing workspace */
+.writing-workspace {
+  --writing-inset: clamp(.875rem, 2vw, 1.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--material-layout-gap);
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .writing-workspace {
+    grid-template-columns: minmax(15.75rem, 18rem) minmax(0, 1fr);
+    align-items: stretch;
+  }
+}
+
+.writing-rail, .writing-editor { min-inline-size: 0; }
+
+.writing-rail {
+  padding-block-end: .5rem;
+}
+
+.writing-folders { border-block-end: 1px solid var(--line); }
+
+.writing-explorer-heading {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  padding: .625rem .875rem .4rem;
+}
+
+.writing-explorer-heading h2 {
+  flex: 1;
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+.writing-view-toggle {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--theme-radius-control) + 2px);
+  background: var(--control-field-face);
+}
+
+.writing-view-toggle .selection-tab {
+  display: grid;
+  width: 1.75rem;
+  height: 1.625rem;
+  place-content: center;
+}
+
+.writing-folder-content {
+  max-block-size: min(19rem, 48vh);
+  overflow-y: auto;
+  padding: .25rem .75rem .75rem;
+}
+
+.writing-folder-row {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--theme-radius-control);
+}
+
+.writing-folder-link {
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 2.125rem;
+  flex: 1;
+  align-items: center;
+  gap: .5rem;
+  padding: .25rem .625rem;
+  border-radius: var(--theme-radius-control);
+  color: var(--fg-muted);
+  font-size: .75rem;
+  text-align: start;
+}
+
+.writing-all-folders {
+  width: 100%;
+  margin-block-end: .375rem;
+  border: 1px solid transparent;
+}
+
+.writing-folder-count {
+  color: var(--fg-subtle);
+  font-size: .6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.writing-folder-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  margin-block-end: .375rem;
+  color: var(--fg-muted);
+  font-size: .75rem;
+}
+
+.writing-folder-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+.writing-folder-tile {
+  position: relative;
+  min-inline-size: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--theme-radius-control);
+  background: linear-gradient(160deg, var(--surface-3), var(--surface-2) 72%);
+}
+
+.writing-folder-tile-link {
+  display: flex;
+  width: 100%;
+  min-block-size: 6.75rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .125rem;
+  padding: .625rem .5rem;
+  border-radius: inherit;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.writing-folder-tile img { filter: drop-shadow(0 3px 5px var(--material-shadow)); }
+
+.writing-folder-menu {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  place-content: center;
+  border-radius: var(--theme-radius-control);
+  color: var(--fg-muted);
+}
+
+.writing-folder-tile .writing-folder-menu {
+  position: absolute;
+  inset-block-start: .125rem;
+  inset-inline-end: .125rem;
+}
+
+.writing-search {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  padding: .625rem .875rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.writing-results {
+  display: grid;
+  align-content: start;
+  gap: .25rem;
+  max-block-size: 25rem;
+  overflow-y: auto;
+  padding: .5rem .75rem;
+}
+
+.writing-note-row, .writing-document-row {
+  width: 100%;
+  min-width: 0;
+  padding: .5rem .625rem;
+  border: 1px solid transparent;
+  border-radius: var(--theme-radius-control);
+  text-align: start;
+  text-decoration: none;
+}
+
+.writing-document-row { display: flex; align-items: center; gap: .5rem; }
+
+.writing-result-selected, .writing-folder-row[data-selected], .writing-all-folders[aria-pressed='true'] {
+  border-color: color-mix(in oklab, var(--accent), var(--line) 78%);
+  background-color: color-mix(in oklab, var(--accent) 8%, var(--surface-2));
+}
+
+@media (hover: hover) {
+  .writing-folder-row:hover, .writing-folder-link:hover, .writing-folder-menu:hover,
+  .writing-folder-tile-link:hover, .writing-note-row:hover, .writing-document-row:hover {
+    background-color: var(--surface-3);
+    color: var(--fg);
+  }
+}
+
+.writing-editor {
+  display: flex;
+  min-block-size: 34rem;
+  flex-direction: column;
+}
+
+.writing-editor-head {
+  display: grid;
+  gap: .75rem;
+  padding: 1rem var(--writing-inset);
+  border-block-end: 1px solid var(--line);
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+  background: radial-gradient(ellipse at 100% 0%, color-mix(in oklab, var(--accent) 8%, transparent), transparent 75%);
+}
+
+.writing-editor-meta, .writing-editor-controls, .writing-editor-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.writing-editor-meta { color: var(--fg-muted); font-size: .6875rem; }
+
+.writing-title {
+  width: 100%;
+  border-radius: var(--theme-radius-control);
+  background: transparent;
+  color: var(--fg);
+  font-size: clamp(1.375rem, 2.3vw, 1.875rem);
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+
+.writing-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.writing-select {
+  width: auto;
+  max-inline-size: min(12rem, 100%);
+  min-block-size: 1.875rem;
+  height: auto;
+  padding-inline-start: .625rem;
+  font-size: .6875rem;
+}
+
+.writing-editor-toolbar {
+  justify-content: space-between;
+  padding: .5rem var(--writing-inset);
+  border-block-end: 1px solid var(--line);
+}
+
+.writing-editor-body, .writing-document-content { padding: 1rem var(--writing-inset); }
+.writing-editor-body { min-inline-size: 0; flex: 1; }
+.writing-document-content { margin: 0; }

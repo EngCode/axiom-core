@@ -11,9 +11,9 @@ import { Link } from 'react-router-dom'
 
 import { Button, Card, EmptyState } from '@/components/ui'
 import { FolderTree } from '@/components/folder-tree'
+import { WritingSearch } from '@/components/writing-search'
 import type { DocumentRecord, FolderRecord } from '@/lib/types'
 import { cn, formatRelative } from '@/lib/utils'
-import { ActionButton } from '@/components/sdk-controls'
 
 export function DocumentExplorer({
   documents,
@@ -25,6 +25,7 @@ export function DocumentExplorer({
   counts,
   total,
   query,
+  onQueryChange,
   onSelectFolder,
   onCreateFolder,
   onRenameFolder,
@@ -40,10 +41,11 @@ export function DocumentExplorer({
   counts: Record<string, number>
   total: number
   query: string
+  onQueryChange: (value: string) => void
   onSelectFolder: (id: string | null) => void
-  onCreateFolder?: (parentId: string | null, name: string) => void
-  onRenameFolder?: (folder: FolderRecord, name: string) => void
-  onDeleteFolder?: (folder: FolderRecord) => void
+  onCreateFolder?: (parentId: string | null, name: string) => void | string | Promise<void>
+  onRenameFolder?: (folder: FolderRecord, name: string) => void | Promise<void>
+  onDeleteFolder?: (folder: FolderRecord) => void | Promise<void>
   onCreateDocument?: () => void
 }) {
   const visibleIds = new Set(documents.map((document) => document.id))
@@ -69,11 +71,12 @@ export function DocumentExplorer({
       <div key={document.id}>
         <Link
           to={documentHref(document.id)}
+          aria-current={selectedId === document.id ? 'page' : undefined}
           className={cn(
-            'flex items-center gap-2 py-2 pe-3 transition-colors last:border-b-0 hover:bg-surface-2',
-            selectedId === document.id && 'bg-surface-2',
+            'writing-document-row',
+            selectedId === document.id && 'writing-result-selected',
           )}
-          style={{ paddingInlineStart: 12 + depth * 14 }}
+          style={{ paddingInlineStart: 10 + Math.min(depth, 5) * 10 }}
         >
           <span className="grid size-6 shrink-0 place-items-center rounded-control bg-surface-2 text-fg-subtle">
             <FileText className="size-3.5" />
@@ -96,8 +99,7 @@ export function DocumentExplorer({
   }
 
   return (
-    <div className="space-y-2">
-      <Card className="overflow-hidden">
+      <Card aria-label="Document explorer" className="writing-rail">
         <FolderTree
           folders={folders}
           kind="documents"
@@ -109,6 +111,7 @@ export function DocumentExplorer({
           onRename={onRenameFolder}
           onDelete={onDeleteFolder}
         />
+        <WritingSearch kind="documents" query={query} onQueryChange={onQueryChange} onCreate={onCreateDocument} />
         {documents.length === 0 ? (
           <EmptyState
             icon={<FileText className="size-4" />}
@@ -124,20 +127,10 @@ export function DocumentExplorer({
             )}
           />
         ) : (
-          <div className="max-h-[520px] overflow-y-auto">
+          <div aria-label="Pages" className="writing-results slim-scroll">
             {roots.map((document) => renderPage(document, 0))}
           </div>
         )}
       </Card>
-
-      {onCreateDocument && <ActionButton
-        type="button"
-        onClick={onCreateDocument}
-        className="flex w-full items-center justify-center gap-1.5 rounded-control border border-dashed border-line px-2 py-2 text-[11px] text-fg-subtle transition-colors hover:border-line-strong hover:text-fg"
-      >
-        <FileText className="size-3.5" />
-        New page
-      </ActionButton>}
-    </div>
   )
 }

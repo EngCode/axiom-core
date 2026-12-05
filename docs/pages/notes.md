@@ -18,13 +18,13 @@ Everything is saved as you type — there is no save button.
 
 | Element | Behaviour |
 | --- | --- |
-| Header status | “Pinned” or “Note”, plus `saved <relative time>` |
+| Header status | Note type and relative last-edit time |
 | Project select | assigns the note to a project or leaves it unassigned |
 | Pin | toggles pinned state (affects list ordering) |
 | Delete | confirms, deletes, then selects the next note or clears the selection |
-| Title | single-line, serif display type |
+| Title | Single-line title in the editor header |
 | Tags | chips with a remove button; `+ tag` input accepts `Enter` or `,` |
-| Content | plain text, auto-growing height, per-keystroke save |
+| Content | Shared rich-text editor with autosave |
 
 Tag editing details:
 
@@ -34,9 +34,11 @@ Tag editing details:
 
 ## Folders
 
-Notes live in a folder tree above the list. Folders can nest; selecting a folder includes its
-descendants. The editor header also lets a note move between folders. Deleting a folder moves its
-notes (and child folders) to the parent; it does not delete notes.
+The explorer offers **List** for the nested folder tree and **Grid** for folder tiles. Grid opens
+the selected branch and provides a parent control. Both modes show counts and share a saved
+preference with Documents on the current device. Selecting a folder includes its descendants.
+Use a folder’s action menu to add a subfolder, rename it, or delete it. Deleting a folder moves
+its notes and child folders to the parent. The editor header also lets a note move between folders.
 ## Creating, selecting and deleting
 
 - New notes are created immediately with an empty body and “Untitled note”.
@@ -59,5 +61,5 @@ The note body uses the shared rich-text editor. A note can be linked to a specif
 
 - No checklists, slash commands or backlinks yet.
 - No backlinks, wiki links, or note ↔ task conversion.
-- No export, folder hierarchy, or note history.
+- No export or note history.
 - Search is a substring match, not a full-text index.

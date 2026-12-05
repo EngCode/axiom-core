@@ -3,10 +3,11 @@
  */
 
 import { Link, type To } from 'react-router-dom'
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, CircleDashed, Clock3, PlayCircle } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Card, CardHeader, EmptyState, Progress } from '@/components/ui'
-import { formatDate, localISODate, pluralize } from '@/lib/utils'
+import { StatisticCard, type StatisticTone } from '@/components/statistic-card'
+import { daysFromToday, formatDate, localISODate, pluralize } from '@/lib/utils'
 import type { Status } from '@/lib/types'
 
 //=====> Project Overview Panels <=====//
@@ -17,23 +18,29 @@ export function ProjectStats({ tasks }: { tasks: readonly ProjectTask[] }) {
   const open = tasks.filter(({ status }) => status !== 'done')
   const done = tasks.length - open.length
   const today = localISODate()
-  const overdue = open.filter(({ dueDate }) => dueDate && dueDate < today).length
+  const active = open.filter(({ status }) => status === 'in_progress')
+  const overdue = open.flatMap(({ dueDate }) => dueDate && dueDate < today ? [-daysFromToday(dueDate)] : [])
+  const distribution = (label: string, points: [string, number][]) => ({ label, distribution: true, points: points.map(([label, value]) => ({ label, value })) })
+  const dueMix = (entries: readonly ProjectTask[]) => {
+    const dated = entries.filter(({ dueDate }) => dueDate !== null).length
+    return distribution('Task due date breakdown', [['With due date', dated], ['Without due date', entries.length - dated]])
+  }
   const stats = [
-    { label: 'Open', value: open.length, hint: `${tasks.length} total` },
-    { label: 'In progress', value: open.filter(({ status }) => status === 'in_progress').length, hint: 'being worked on' },
-    { label: 'Done', value: done, hint: `${tasks.length ? Math.round(100 * done / tasks.length) : 0}% complete` },
-    { label: 'Overdue', value: overdue, hint: overdue ? 'needs attention' : 'nothing late' },
-  ]
+    { label: 'Open', value: open.length, caption: `${tasks.length} total`, icon: CircleDashed, tone: 'accent', chart: distribution('Open tasks by status', [
+      ['Backlog', open.filter(({ status }) => status === 'backlog').length], ['To do', open.filter(({ status }) => status === 'todo').length], ['In progress', active.length],
+    ]) },
+    { label: 'In progress', value: active.length, caption: 'In active work', icon: PlayCircle, tone: 'info', chart: dueMix(active) },
+    { label: 'Done', value: done, caption: `${tasks.length ? Math.round(100 * done / tasks.length) : 0}% complete`, icon: CheckCircle2, tone: 'success', chart: dueMix(tasks.filter(({ status }) => status === 'done')) },
+    { label: 'Overdue', value: overdue.length, caption: overdue.length ? 'Needs attention' : 'Nothing late', icon: Clock3, tone: 'warning', chart: distribution('Open tasks by time overdue', [
+      ['1–7 days', overdue.filter((days) => days <= 7).length], ['8–30 days', overdue.filter((days) => days > 7 && days <= 30).length], ['31+ days', overdue.filter((days) => days > 30).length],
+    ]) },
+  ] satisfies { label: string; value: number; caption: string; icon: typeof CircleDashed; tone: StatisticTone; chart: ReturnType<typeof distribution> }[]
   return (
-    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-      {stats.map(({ label, value, hint }) => (
-        <Card key={label} className="p-3.5">
-          <p className="text-[10px] font-medium tracking-[0.14em] text-fg-subtle uppercase">{label}</p>
-          <p className="mt-1 text-[20px] leading-none font-semibold tracking-[-0.02em] text-fg tabular-nums">{value}</p>
-          <p className="mt-1 text-[10.5px] text-fg-subtle">{hint}</p>
-        </Card>
+    <section aria-label="Project statistics" className="statistic-grid grid sm:grid-cols-2 xl:grid-cols-4">
+      {stats.map(({ icon: Icon, ...stat }) => (
+        <StatisticCard key={stat.label} {...stat} icon={<Icon className="size-4" />} />
       ))}
-    </div>
+    </section>
   )
 }
 

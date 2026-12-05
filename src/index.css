@@ -8,6 +8,7 @@
 @import './styles/material.css';
 @import './styles/interactions.css';
 @import './styles/dashboard.css';
+@import './styles/writing.css';
 
 /* Only scan the app source — prose in docs/ should not generate utilities. */
 @source './';

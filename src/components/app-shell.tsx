@@ -44,13 +44,13 @@ export function AppShell({ team, children }: { team?: TeamNavigation; children?:
           <Topbar team={team} onOpenMobileNav={() => setMobileNavOpen(true)} />
 
           <main id="main-scroll" className="slim-scroll min-h-0 flex-1 overflow-y-auto">
-            <div className={cn("relative mx-auto w-full px-4 py-6 sm:px-6 sm:py-7 lg:px-8", wide ? "max-w-[1680px]" : "max-w-[1180px]")}>
+            <div className={cn("workspace-page relative mx-auto w-full", wide ? "max-w-[1680px]" : "max-w-[1180px]")}>
               <AppBackground scope="content" />
               <div className="relative">
                 {children ?? <Outlet />}
               </div>
             </div>
-            {!team && <footer className="mx-auto flex w-full max-w-[1180px] items-center justify-between gap-4 px-4 pb-6 text-[11px] text-fg-subtle sm:px-6 lg:px-8">
+            {!team && <footer className={cn("workspace-page-footer mx-auto flex w-full items-center justify-between gap-4 pb-5 text-[11px] text-fg-subtle", wide ? "max-w-[1680px]" : "max-w-[1180px]")}>
               <span>
                 {new Date().getFullYear()} · {state.identity.appName} — {state.identity.workspaceName} workspace, stored locally
               </span>

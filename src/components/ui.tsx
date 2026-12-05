@@ -57,7 +57,7 @@ export function Button({
       type={type}
       data-action-variant={variant}
       className={cn(
-        'action-control inline-flex w-auto cursor-default select-none items-center justify-center whitespace-normal font-medium outline-none',
+        'action-control inline-flex w-auto select-none items-center justify-center whitespace-normal font-medium outline-none',
         'focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-0',
         'disabled:pointer-events-none disabled:opacity-50',
         buttonVariants[variant],
@@ -172,7 +172,7 @@ export function CardHeader({
   className?: string
 }) {
   return (
-    <div className={cn('flex items-center justify-between gap-3 px-4 pt-3.5 pb-2.5', className)}>
+    <div className={cn('flex items-center justify-between gap-3 px-4 py-2.5', className)}>
       <div className="flex min-w-0 items-center gap-2">
         {icon}
         <h2 className="truncate text-[13px] font-medium tracking-[-0.01em] text-fg">{title}</h2>
@@ -370,7 +370,7 @@ export function Modal({
           className,
         )}
       >
-        <IconButton label="Close" onClick={onClose} className="absolute top-3 right-3 z-10">
+        <IconButton label="Close" onClick={onClose} className="absolute end-3 top-3 z-10">
           <X className="size-4" />
         </IconButton>
         {children}

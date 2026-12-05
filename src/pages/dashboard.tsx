@@ -7,13 +7,13 @@ import { useState, type FormEvent } from 'react'
 import { Activity, CalendarClock, CircleCheck, CircleDashed, FileText, Layers, ListTodo, NotebookPen, Pin, Plus, Wrench } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import { CompletionWidget, DashboardBrief, DashboardMetric, DashboardResourceWidget, WidgetIcon, WidgetLink } from '@/components/dashboard/dashboard-widgets'
+import { DashboardBrief, DashboardListHeader, DashboardMetric, DashboardResourceWidget, DashboardRowIcon, WidgetIcon, WidgetLink } from '@/components/dashboard/dashboard-widgets'
 import { DashboardSchedule } from '@/components/dashboard/dashboard-schedule'
 import { IssueRow } from '@/components/issues/issue-row'
 import { ProjectDot } from '@/components/issues/issue-bits'
 import { Button, Card, CardHeader, EmptyState, Input, Progress } from '@/components/ui'
 import { completionSeries, focusIssues, getStats, projectProgress, sortNotes } from '@/lib/derive'
-import { PROJECT_COLORS, STATUS_META, STATUS_ORDER } from '@/lib/meta'
+import { PROJECT_COLORS, STATUS_META } from '@/lib/meta'
 import { projectIssuesPath } from '@/lib/personal/issues-route'
 import { useApp } from '@/lib/store'
 import { categoryLabel, TOOLS } from '@/lib/tools/tools'
@@ -42,8 +42,6 @@ export default function DashboardPage() {
     .map((project) => ({ project, progress: projectProgress(project.id, issues) }))
   const recentNotes = sortNotes(state.notes).slice(0, 4)
   const recentDocuments = [...state.documents].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5)
-  const statusCounts = STATUS_ORDER.map((status) => ({ status, count: issues.filter((issue) => issue.status === status).length }))
-  const donePercent = stats.total === 0 ? 0 : Math.round((stats.done / stats.total) * 100)
   const today = localISODate()
   const series = completionSeries(issues)
   const completed = series.reduce((total, day) => total + day.count, 0)
@@ -79,7 +77,7 @@ export default function DashboardPage() {
         </>
       } />
 
-      <section aria-label="Workspace metrics" className="dashboard-metrics material-grid grid sm:grid-cols-2">
+      <section aria-label="Workspace metrics" className="dashboard-metrics statistic-grid grid sm:grid-cols-2">
         <DashboardMetric label="Open tasks" value={stats.open} caption={`${stats.inProgress} in progress`} icon={CircleDashed} to="/issues"
           kind="tasks" series={createdSeries} chartLabel="Tasks created by day" />
         <DashboardMetric label="Due this week" value={stats.dueThisWeek} caption={`${stats.dueToday} today · ${stats.overdue} overdue`} icon={CalendarClock} to="/calendar"
@@ -92,7 +90,7 @@ export default function DashboardPage() {
 
       <div className="material-grid grid min-[1180px]:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]">
         <Card aria-label="Focus queue" className="min-w-0">
-          <CardHeader title="Focus queue" hint={pluralize(focus.length, 'task')} icon={<WidgetIcon icon={ListTodo} />} action={<WidgetLink to="/issues">All issues</WidgetLink>} />
+          <CardHeader title="Focus queue" hint={pluralize(focus.length, 'task')} icon={<WidgetIcon icon={ListTodo} />} action={<WidgetLink to="/issues">All issues</WidgetLink>} className="dashboard-widget-header" />
           <form onSubmit={handleQuickAdd} className="flex items-center gap-2 px-4 pb-3">
             <div className="relative min-w-0 flex-1">
               <Plus aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" />
@@ -128,7 +126,7 @@ export default function DashboardPage() {
       </div>
 
       <Card aria-label="Recent notes" className="min-w-0">
-        <CardHeader title="Recent notes" icon={<WidgetIcon icon={NotebookPen} />} action={<WidgetLink to="/notes">All notes</WidgetLink>} />
+        <CardHeader title="Recent notes" icon={<WidgetIcon icon={NotebookPen} />} action={<WidgetLink to="/notes">All notes</WidgetLink>} className="dashboard-widget-header" />
         {recentNotes.length > 0 ? (
           <div className="dashboard-notes-grid grid gap-4 px-4 pb-4 sm:grid-cols-2">
             {recentNotes.map((note) => (
@@ -152,56 +150,21 @@ export default function DashboardPage() {
 
       <DashboardSchedule issues={issues} today={today} statusLabel={statusLabel} openIssue={openIssue} />
 
-      <div className="material-grid dashboard-paired-row grid">
-        <CompletionWidget series={series} donePercent={donePercent} buckets={statusCounts} />
-        <Card aria-label="Project progress" className="min-w-0">
-          <CardHeader title="Project progress" icon={<WidgetIcon icon={Layers} />} action={<WidgetLink to="/projects">Projects</WidgetLink>} />
-          {activeProjects.length === 0 ? (
-            <p className="px-4 pb-4 text-[12px] text-fg-muted">No active projects yet.</p>
-          ) : (
-            <ul className="grid gap-2 px-3 pb-3 sm:grid-cols-2">
-              {activeProjects.map(({ project, progress }) => {
-                return (
-                  <li key={project.id} className="min-w-0">
-                    <Link to={projectIssuesPath(project.id)} className="dashboard-inset dashboard-widget-link block rounded-control border border-line p-3">
-                      <div className="flex items-center gap-2">
-                        <ProjectDot project={project} />
-                        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-fg">{project.name}</span>
-                        <span className="shrink-0 text-[11px] font-medium text-fg tabular-nums">{progress.percent}%</span>
-                      </div>
-                      <Progress value={progress.percent} className="mt-2 h-1.5" color={PROJECT_COLORS[project.color].hex} />
-                      <p className="mt-1.5 text-[10px] text-fg-subtle tabular-nums">{progress.done} of {progress.total} done</p>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </Card>
-      </div>
-
-      <div className="material-grid dashboard-paired-row grid">
+      <div className="material-grid dashboard-list-row grid">
         <Card aria-label="Recent activity" className="min-w-0">
-          <CardHeader title="Activity" icon={<WidgetIcon icon={Activity} />} />
+          <DashboardListHeader title="Activity" icon={Activity} />
           {state.activity.length > 0 ? (
-            <ul className="mx-4 mb-4 divide-y divide-line/60">
-              {state.activity.slice(0, 6).map((entry) => {
-                const Icon = ACTIVITY_ICONS[entry.kind] ?? Activity
-                return (
-                  <li key={entry.id} className="flex items-start gap-2.5 py-2">
-                    <span className="dashboard-inset grid size-7 shrink-0 place-items-center rounded-control border border-line text-fg-subtle">
-                      <Icon aria-hidden="true" className="size-3.5" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="break-words text-[12px] leading-5 text-fg">{entry.message}</p>
-                      <time dateTime={entry.at} className="text-[10px] text-fg-subtle">{formatRelative(entry.at)}</time>
-                    </div>
-                  </li>
-                )
-              })}
+            <ul className="mx-4 my-2 divide-y divide-line/60">
+              {state.activity.slice(0, 6).map((entry) => (
+                <li key={entry.id} className="flex min-h-10 items-center gap-2.5 px-2.5 py-1.5">
+                  <DashboardRowIcon icon={ACTIVITY_ICONS[entry.kind] ?? Activity} />
+                  <p className="min-w-0 flex-1 text-[12px] leading-4 wrap-break-word text-fg">{entry.message}</p>
+                  <time dateTime={entry.at} className="shrink-0 text-end text-[11px] text-fg-muted">{formatRelative(entry.at)}</time>
+                </li>
+              ))}
             </ul>
           ) : (
-            <p className="px-4 pb-4 text-[12px] text-fg-muted">Workspace activity will appear here.</p>
+            <p className="px-4 py-4 text-[12px] text-fg-muted">Workspace activity will appear here.</p>
           )}
         </Card>
         <DashboardResourceWidget title="Recent documents" icon={FileText} to="/documents" empty="No documents yet."
@@ -211,6 +174,24 @@ export default function DashboardPage() {
             detail: formatRelative(document.updatedAt),
             icon: FileText,
           }))} />
+        <Card aria-label="Project progress" className="min-w-0">
+          <DashboardListHeader title="Project progress" icon={Layers} action={<WidgetLink to="/projects">Projects</WidgetLink>} />
+          {activeProjects.length ? (
+            <ul className="mx-4 my-2 divide-y divide-line/60">
+              {activeProjects.map(({ project, progress }) => (
+                <li key={project.id}>
+                  <Link to={projectIssuesPath(project.id)} title={`${project.name} · ${progress.done} of ${progress.total} done`}
+                    className="dashboard-widget-link grid min-h-10 grid-cols-[auto_minmax(0,1fr)_minmax(2.25rem,0.55fr)_4ch] items-center gap-2 rounded-control px-2.5 py-1.5">
+                    <ProjectDot project={project} />
+                    <span className="min-w-0 truncate text-xs font-medium text-fg">{project.name}</span>
+                    <Progress value={progress.percent} color={PROJECT_COLORS[project.color].hex} />
+                    <span className="min-w-[3ch] text-end text-[11px] font-medium text-fg-muted tabular-nums">{progress.percent}%</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="px-4 py-4 text-xs text-fg-muted">No active projects yet.</p>}
+        </Card>
       </div>
     </div>
   )

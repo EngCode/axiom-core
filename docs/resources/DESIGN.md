@@ -115,6 +115,10 @@ The ribbon mark uses crimson on ink in Classic, crimson on charcoal in Graphite,
 
 Shared panels use translucent faces, soft shadows, and a subtle inset highlight. Apply `material-panel` to card surfaces and `material-grid` or `material-stack` to related page layouts. The pointer light follows the mouse on these surfaces where hover is supported. Reduced motion and forced colors disable the light, and touch uses the static treatment.
 
+Use `StatisticCard` for short summaries. Align the icon and label at the start and the value at the end. Compact cards use 16 px inline and 14 px top padding. Reserve the bottom of charted cards for the plot. Dashboard list widgets divide the header from rows and put secondary details at the end of the row.
+
+Page content and its footer share a responsive side inset. Card headers use 16 px inline and 10 px block padding. Reserve dialog close-button clearance in the heading area, then use symmetric insets for the form body.
+
 Use a single primary heading, then group metrics, deadlines, and activity by purpose.
 Use shared cards with a consistent heading and inset content when a widget contains rows.
 Give graphs readable totals and labels. Keep dates, status, and progress text available

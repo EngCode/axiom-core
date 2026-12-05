@@ -115,6 +115,72 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.statistic-card {
+  --metric-color: var(--accent);
+  --card-light-tint: var(--metric-color);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding-block: .875rem;
+  padding-inline: 1rem;
+  text-decoration: none;
+}
+
+.statistic-grid {
+  gap: clamp(.75rem, 1.2vw, 1rem);
+}
+
+.statistic-card[data-tone='info'] { --metric-color: var(--info); }
+.statistic-card[data-tone='success'] { --metric-color: var(--ok); }
+.statistic-card[data-tone='warning'] { --metric-color: var(--warn); }
+.statistic-card[data-tone='danger'] { --metric-color: var(--danger); }
+
+.statistic-icon {
+  color: var(--metric-color);
+  background-color: color-mix(in oklab, var(--metric-color) 13%, var(--surface));
+}
+
+.statistic-value {
+  font-size: clamp(1.25rem, 2.05vw, 1.85rem);
+  white-space: nowrap;
+}
+
+.statistic-card-charted { padding-block-end: 1.125rem; }
+
+.statistic-chart {
+  position: absolute;
+  inset: 62% 0 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  color: var(--metric-color);
+  mask-image: linear-gradient(to right, rgb(0 0 0 / .12), rgb(0 0 0 / .42) 46%, black 96%);
+  pointer-events: none;
+}
+
+.statistic-chart:dir(rtl) { transform: scaleX(-1); }
+
+.statistic-card:has(.statistic-chart[data-distribution]) {
+  padding-block-end: 1.5rem;
+}
+
+.statistic-chart[data-distribution] {
+  inset: auto;
+  inset-inline-end: 1rem;
+  inset-block-end: .3rem;
+  inline-size: min(46%, 8rem);
+  block-size: 1rem;
+  border-radius: 0;
+  mask-image: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .statistic-chart { animation: statistic-chart-appear 700ms ease-out both; }
+}
+
+@keyframes statistic-chart-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @layer components {
   :is(.material-panel, .material-dialog, .calendar-surface, .dashboard-note) {
     position: relative;
@@ -137,8 +203,8 @@
     z-index: -1;
     border-radius: inherit;
     background: radial-gradient(ellipse 15rem 11rem at var(--card-light-x, 50%) var(--card-light-y, 50%),
-      color-mix(in oklab, var(--card-light-tint, var(--accent)) 22%, transparent),
-      color-mix(in oklab, var(--card-light-tint, var(--accent)) 7%, transparent) 58%, transparent);
+      color-mix(in oklab, var(--card-light-tint, var(--accent)) 12%, transparent),
+      color-mix(in oklab, var(--card-light-tint, var(--accent)) 4%, transparent) 58%, transparent);
     opacity: 0;
     transition: opacity 180ms ease-out;
     pointer-events: none;
@@ -151,6 +217,8 @@
 }
 
 @media (forced-colors: active) {
+  .statistic-chart { mask-image: none; }
+
   .workspace-shell,
   .workspace-frame,
   .workspace-content,

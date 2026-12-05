@@ -17,29 +17,30 @@ function MilestoneSummary({ milestones, next }: { milestones: MilestoneCheckpoin
   const open = milestones.length - completed
   const overdue = milestones.filter(({ status, dueDate }) => status === 'open' && dueDate && daysFromToday(dueDate) < 0).length
   const stats = [
-    { label: 'Open', value: open, icon: Flag },
-    { label: 'Complete', value: completed, icon: Check },
-    { label: 'Overdue', value: overdue, icon: Clock3 },
+    { label: 'Open', value: open, icon: Flag, tone: 'open' },
+    { label: 'Complete', value: completed, icon: Check, tone: 'complete' },
+    { label: 'Overdue', value: overdue, icon: Clock3, tone: 'overdue' },
   ]
   return (
-    <Card className="milestone-summary grid overflow-hidden lg:grid-cols-[minmax(0,1.45fr)_minmax(17rem,1fr)]">
-      <div className="relative flex min-w-0 flex-col justify-center px-5 py-5 sm:px-6">
+    <Card className="milestone-summary grid items-center gap-4 p-4 sm:p-5 lg:grid-cols-2">
+      <div className="min-w-0">
         <span className="inline-flex items-center gap-2 text-[11px] font-medium text-fg-muted">
           <CalendarDays aria-hidden="true" className="size-4 text-accent" /> Next checkpoint
         </span>
-        <p className="mt-2 break-words text-[clamp(1.15rem,2.6vw,1.65rem)] leading-tight font-semibold tracking-tight text-fg">
+        <p className="mt-1 break-words text-[clamp(1.15rem,2.6vw,1.5rem)] leading-tight font-semibold tracking-tight text-fg">
           {next?.title ?? (milestones.length ? 'All milestones complete' : 'No milestones scheduled')}
         </p>
-        {next?.dueDate && <time dateTime={next.dueDate} className="mt-1.5 text-xs text-fg-muted">{formatDate(next.dueDate, 'long')}</time>}
-        {next && !next.dueDate && <span className="mt-1.5 text-xs text-fg-muted">No due date</span>}
+        {next?.dueDate && <time dateTime={next.dueDate} className="mt-1 block text-xs text-fg-muted">{formatDate(next.dueDate, 'long')}</time>}
+        {next && !next.dueDate && <span className="mt-1 block text-xs text-fg-muted">No due date</span>}
       </div>
-      <dl className="grid grid-cols-3 divide-x divide-line border-t border-line bg-canvas/30 rtl:divide-x-reverse lg:border-s lg:border-t-0">
-        {stats.map(({ label, value, icon: Icon }) => (
-          <div key={label} className="grid content-center gap-1 px-3 py-3 sm:px-4">
-            <dt className="flex items-center gap-1.5 text-[10.5px] text-fg-muted">
-              <Icon aria-hidden="true" className="size-3.5 shrink-0 text-accent" /> {label}
+      <dl className="grid min-w-0 grid-cols-3 gap-2">
+        {stats.map(({ label, value, icon: Icon, tone }) => (
+          <div key={label} data-tone={tone} className="milestone-summary-stat grid min-w-0 justify-items-center gap-1 rounded-control border px-1.5 py-2.5">
+            <dt className="grid justify-items-center gap-1.5 text-center text-[11px] leading-tight text-fg-muted">
+              <Icon aria-hidden="true" className="milestone-summary-icon size-4" />
+              {label}
             </dt>
-            <dd className="text-[22px] leading-none font-semibold tabular-nums text-fg">{value}</dd>
+            <dd className="text-xl leading-none font-semibold tabular-nums text-fg">{value}</dd>
           </div>
         ))}
       </dl>
