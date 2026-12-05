@@ -118,10 +118,14 @@
 .statistic-card {
   --metric-color: var(--accent);
   --card-light-tint: var(--metric-color);
-  --statistic-padding: clamp(1.125rem, 1.7vw, 1.5rem);
   grid-template-columns: auto minmax(0, 1fr) auto;
-  padding: var(--statistic-padding);
+  padding-block: .875rem;
+  padding-inline: 1rem;
   text-decoration: none;
+}
+
+.statistic-grid {
+  gap: clamp(.75rem, 1.2vw, 1rem);
 }
 
 .statistic-card[data-tone='info'] { --metric-color: var(--info); }

@@ -33,8 +33,8 @@ export function DashboardSchedule({ issues, today, statusLabel, openIssue }: {
 
   return (
     <Card aria-label="Weekly schedule" className="min-w-0">
-      <CardHeader title="Weekly schedule" icon={<WidgetIcon icon={CalendarRange} />} action={<WidgetLink to="/calendar">Calendar</WidgetLink>} />
-      <div className="flex flex-wrap items-center gap-1 px-3 pb-2">
+      <CardHeader title="Weekly schedule" icon={<WidgetIcon icon={CalendarRange} />} action={<WidgetLink to="/calendar">Calendar</WidgetLink>} className="dashboard-widget-header" />
+      <div className="flex flex-wrap items-center gap-1 px-4 pb-1.5">
         <IconButton label="Previous week" onClick={() => setDate(shiftCalendar(date, 'detailed', -1))}>
           <ChevronLeft aria-hidden="true" className="size-4 rtl:rotate-180" />
         </IconButton>
@@ -70,9 +70,9 @@ export function DashboardSchedule({ issues, today, statusLabel, openIssue }: {
                     <span className="block truncate text-[10px] font-normal text-fg-subtle">{issue.key}</span>
                   </th>
                   {days.map((day) => (
-                    <td key={day} data-today={day === today || undefined} className="px-2 py-1.5">
+                    <td key={day} data-today={day === today || undefined} className="px-2 py-1">
                       {dueDate === day && (
-                        <ActionButton data-tone={tone} className="dashboard-schedule-event flex min-h-9 w-full min-w-0 items-center gap-2 rounded-control px-3 py-2 text-start leading-tight"
+                        <ActionButton data-tone={tone} className="dashboard-schedule-event flex min-h-7 w-full min-w-0 items-center gap-1.5 rounded-control px-2.5 py-1 text-start leading-tight"
                           aria-label={`${issue.title}, ${tone === 'overdue' ? `Overdue, ${label}` : label}, ${formatDate(day)}`} title={`${issue.title} · ${label}`}
                           onClick={() => openIssue(issue.id)}>
                           <Icon aria-hidden="true" className="size-3 shrink-0" />

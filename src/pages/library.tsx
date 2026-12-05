@@ -204,7 +204,7 @@ export default function LibraryPage() {
         </Card>
       ) : null}
 
-      <section aria-label="Library statistics" className="material-grid grid md:grid-cols-3">
+      <section aria-label="Library statistics" className="statistic-grid grid md:grid-cols-3">
         <StatisticCard label="Titles" value={overview?.totalItems ?? 0} icon={<Library className="size-4" />} />
         <StatisticCard label="Files" value={overview?.totalCopies ?? 0} icon={<Files className="size-4" />} tone="info" />
         <StatisticCard label="Size" value={formatBytes(overview?.totalSizeBytes ?? 0)} icon={<HardDrive className="size-4" />} tone="success" />

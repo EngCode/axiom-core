@@ -96,7 +96,7 @@ export function DocumentsView({ state, actions, workspaceName, projectId, entryD
           </Button>
         )}
       />
-      <section aria-label="Document statistics" className="material-grid grid md:grid-cols-3">
+      <section aria-label="Document statistics" className="statistic-grid grid md:grid-cols-3">
         <StatisticCard label="Documents" value={scopedDocuments.length} caption={projectId ? 'In this project' : 'In this workspace'} icon={<FileText className="size-4" />} />
         <StatisticCard label="Pinned" value={scopedDocuments.filter(({ pinned }) => pinned).length} icon={<Pin className="size-4" />} tone="warning" />
         <StatisticCard label="Nested pages" value={scopedDocuments.filter(({ parentId }) => parentId).length} icon={<Files className="size-4" />} tone="info" />

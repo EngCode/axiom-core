@@ -31,7 +31,7 @@ export function WidgetIcon({ icon: Icon }: { icon: LucideIcon }) {
 }
 
 export function DashboardListHeader({ title, icon, action }: { title: string; icon: LucideIcon; action?: ReactNode }) {
-  return <CardHeader title={title} icon={<WidgetIcon icon={icon} />} action={action} className="border-b border-line/70 py-3.5" />
+  return <CardHeader title={title} icon={<WidgetIcon icon={icon} />} action={action} className="dashboard-widget-header border-b border-line/70" />
 }
 
 export function DashboardResourceWidget({ title, icon, to, items, empty }: {
@@ -48,7 +48,7 @@ export function DashboardResourceWidget({ title, icon, to, items, empty }: {
         <ul className="mx-4 my-2 divide-y divide-line/60">
           {items.map(({ to: itemPath, name, detail, icon: Icon }) => (
             <li key={itemPath}>
-              <Link to={itemPath} className="dashboard-widget-link flex min-h-11 items-center gap-2.5 rounded-control px-2 py-2">
+              <Link to={itemPath} className="dashboard-widget-link flex min-h-10 items-center gap-2.5 rounded-control px-2.5 py-1.5">
                 <DashboardRowIcon icon={Icon} />
                 <span className="min-w-0 flex-1 truncate text-xs font-medium text-fg" title={name}>{name}</span>
                 <span className="shrink-0 text-end text-[11px] text-fg-muted">{detail}</span>

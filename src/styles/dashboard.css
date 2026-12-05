@@ -24,8 +24,13 @@
     color var(--control-motion), box-shadow var(--control-motion);
 }
 
+.dashboard-widget-header {
+  padding-block: .625rem;
+  padding-inline: 1rem;
+}
+
 .dashboard-metric {
-  padding-block-end: calc(var(--statistic-padding) + .625rem);
+  padding-block-end: 1.125rem;
 }
 
 @media (min-width: 1180px) {
@@ -43,7 +48,7 @@
 
 .dashboard-metric-trend {
   position: absolute;
-  inset: 56% 0 0;
+  inset: 62% 0 0;
   z-index: -1;
   border-radius: inherit;
   overflow: hidden;
@@ -111,7 +116,7 @@
   inset-inline-start: 0;
   z-index: 1;
   inline-size: 10.5rem;
-  padding: .45rem .55rem;
+  padding: .375rem .625rem;
   background-color: var(--surface);
 }
 

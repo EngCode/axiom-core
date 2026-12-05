@@ -26,7 +26,7 @@ export function ProjectStats({ tasks }: { tasks: readonly ProjectTask[] }) {
     { label: 'Overdue', value: overdue, caption: overdue ? 'Needs attention' : 'Nothing late', icon: Clock3, tone: 'warning' },
   ] satisfies { label: string; value: number; caption: string; icon: typeof CircleDashed; tone: StatisticTone }[]
   return (
-    <section aria-label="Project statistics" className="material-grid grid sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label="Project statistics" className="statistic-grid grid sm:grid-cols-2 xl:grid-cols-4">
       {stats.map(({ icon: Icon, ...stat }) => (
         <StatisticCard key={stat.label} {...stat} icon={<Icon className="size-4" />} />
       ))}
