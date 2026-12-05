@@ -98,7 +98,7 @@ export function TaskBoard<Task extends BoardTask>({
                   const identifier = task.key ?? task.title
                   const heading = <>{task.key && <span className="block text-[10px] leading-4 text-fg-subtle">{task.key}</span>}{task.title}</>
                   return (
-                    <div key={task.id} className={cn('rounded-control border border-line bg-surface-2 p-2', draggingId === task.id && 'opacity-55')}>
+                    <div key={task.id} className={cn('material-panel rounded-control border bg-surface-2/80 p-2', draggingId === task.id && 'opacity-55')}>
                       <div className={cn('flex items-start gap-1.5', (onMove || metadata) && 'mb-2')}>
                         {onMove && !onStatusReorder && <IconButton label={`Drag ${identifier}`} className="size-7 touch-none cursor-grab active:cursor-grabbing" {...handleProps(task.id)}>
                           <GripVertical className="size-4" />

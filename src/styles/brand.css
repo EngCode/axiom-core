@@ -1,0 +1,8 @@
+:root { --brand-mark: url('/brand/axiom-classic.webp'); }
+[data-theme='graphite'] { --brand-mark: url('/brand/axiom-graphite.webp'); }
+[data-theme='paper'] { --brand-mark: url('/brand/axiom-paper.webp'); }
+[data-theme='mist'] { --brand-mark: url('/brand/axiom-mist.webp'); }
+
+.brand-mark {
+  background: var(--brand-mark) center / cover no-repeat;
+}

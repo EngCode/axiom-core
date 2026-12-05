@@ -30,7 +30,7 @@ export function ProjectCard({
 }) {
   return (
     <Card {...props} className={cn(
-      'group flex cursor-pointer flex-col p-4 transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lg hover:shadow-black/20 active:translate-y-0',
+      'group flex cursor-pointer flex-col p-4 transition-colors hover:border-line-strong',
       className,
     )}>
       <div className="flex items-start gap-3">

@@ -37,7 +37,7 @@ export default function DocsPage() {
   })).filter((group) => group.entries.length > 0)
 
   return (
-    <div className="animate-fade-in space-y-4">
+    <div className="material-stack animate-fade-in">
       <PageHeader
         eyebrow="Reference"
         title="Documentation"

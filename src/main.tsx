@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 
 import App from './App'
+import { MaterialLighting } from './components/material-lighting'
 import { WindowTitleBar } from './components/window-title-bar'
 import { isTauri } from './lib/tauri'
 import { QuickCaptureApp } from './pages/quick-capture'
@@ -33,6 +34,7 @@ const windowsMain = !capture && isTauri() && /Windows/i.test(navigator.userAgent
 
 createRoot(container).render(
   <StrictMode>
+    <MaterialLighting />
     {capture ? <QuickCaptureApp /> : windowsMain ? (
       <div className="flex h-full min-h-0 flex-col">
         <WindowTitleBar appWindow={windowsMain} />

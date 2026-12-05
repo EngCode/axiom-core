@@ -4,6 +4,7 @@
   --material-highlight: light-dark(rgb(255 255 255 / 0.64), rgb(255 255 255 / 0.075));
   --material-shadow: light-dark(rgb(36 27 20 / 0.12), rgb(0 0 0 / 0.32));
   --material-panel-shadow: 0 8px 24px -9px var(--material-shadow), 0 22px 44px -25px var(--material-shadow);
+  --material-layout-gap: clamp(1.125rem, 2vw, 1.75rem);
   --material-cool: light-dark(#5477a5, #567cba);
   --material-warm: light-dark(#a16f38, #b57c52);
   --material-green: light-dark(#477965, #55968a);
@@ -105,15 +106,48 @@
   background-blend-mode: soft-light, normal;
 }
 
-.calendar-surface {
-  background-color: color-mix(in oklab, var(--surface) 90%, transparent);
+.material-grid, .material-stack {
+  gap: var(--material-layout-gap);
+}
+
+.material-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 @layer components {
-  .material-panel {
-    box-shadow: inset 0 1px color-mix(in oklab, var(--material-highlight) 60%, transparent), var(--material-panel-shadow);
+  :is(.material-panel, .material-dialog, .calendar-surface, .dashboard-note) {
+    position: relative;
+    isolation: isolate;
+    border-color: color-mix(in oklab, var(--line) 60%, transparent);
+    background-clip: padding-box;
+    box-shadow: inset 0 1px 1px color-mix(in oklab, var(--material-highlight) 40%, transparent),
+      var(--material-panel-shadow);
   }
 
+  :is(.material-panel, .calendar-surface) {
+    background-color: color-mix(in oklab, var(--surface) 68%, transparent);
+  }
+}
+
+@media (any-hover: hover) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :is(.material-panel, .material-dialog, .calendar-surface, .dashboard-note)::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(ellipse 15rem 11rem at var(--card-light-x, 50%) var(--card-light-y, 50%),
+      color-mix(in oklab, var(--card-light-tint, var(--accent)) 22%, transparent),
+      color-mix(in oklab, var(--card-light-tint, var(--accent)) 7%, transparent) 58%, transparent);
+    opacity: 0;
+    transition: opacity 180ms ease-out;
+    pointer-events: none;
+    content: '';
+  }
+
+  :is(.material-panel, .material-dialog, .calendar-surface, .dashboard-note)[data-lit]:hover::before {
+    opacity: 1;
+  }
 }
 
 @media (forced-colors: active) {
@@ -125,8 +159,13 @@
   [data-axiom-title-bar],
   .material-panel,
   .material-dialog,
-  .calendar-surface {
+  .calendar-surface,
+  .dashboard-note {
     background-image: none;
     box-shadow: none;
+  }
+
+  :is(.material-panel, .material-dialog, .calendar-surface, .dashboard-note) {
+    border-color: CanvasText;
   }
 }

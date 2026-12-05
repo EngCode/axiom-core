@@ -20,7 +20,7 @@ export default function IssuesPage() {
 
   const stats = getStats(state.issues)
   return (
-    <div className="animate-fade-in space-y-4">
+    <div className="material-stack animate-fade-in">
       <PageHeader eyebrow="Workspace" title="Issues"
         description={`${stats.total} tasks · ${stats.open} open`} />
       <PersonalIssuesView />

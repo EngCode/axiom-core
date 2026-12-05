@@ -44,7 +44,7 @@ export default function ToolsPage() {
 
   //===> Render Page <===//
   return (
-    <div className="animate-fade-in space-y-4">
+    <div className="material-stack animate-fade-in">
       <PageHeader
         eyebrow="Personal"
         title="Tools"
@@ -132,7 +132,7 @@ export default function ToolsPage() {
             <Link
               key={tool.id}
               to={`/tools/${tool.id}`}
-              className="material-panel group flex flex-col rounded-card border border-line bg-surface/90 p-4 transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lg hover:shadow-black/20"
+              className="material-panel group flex flex-col rounded-card border p-4 transition-colors hover:border-line-strong"
             >
               <div className="flex items-start gap-3">
                 <span className="grid size-9 shrink-0 place-items-center rounded-control border border-line bg-surface-2 text-fg-muted transition-colors group-hover:text-accent">

@@ -162,7 +162,7 @@ export default function TeamPage() {
       projectId,
       projects: data?.projects ?? [],
     }}>
-    <div className="space-y-5">
+    <div className="material-stack">
       {project && (
         <Button size="sm" variant="ghost" onClick={() => openProject('')}><ArrowLeft className="size-3.5" /> All projects</Button>
       )}

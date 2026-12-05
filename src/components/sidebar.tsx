@@ -14,6 +14,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 
 import { ActionButton } from '@/components/sdk-controls'
 import { ThemePicker } from '@/components/appearance/theme-picker'
+import { BrandMark } from '@/components/brand-mark'
 import { Avatar, IconButton, Kbd } from '@/components/ui'
 import { ProjectDot } from '@/components/issues/issue-bits'
 import { projectIssuesPath } from '@/lib/personal/issues-route'
@@ -159,7 +160,7 @@ export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; on
       collapsed ? 'lg:w-[66px]' : 'lg:w-[236px]',
     )}>
       <div className={cn('flex items-center gap-2.5 px-3 pt-4 pb-3', collapsed && 'lg:flex-col lg:px-2')}>
-        <img src="/brand/axiom-mark.png" alt="" className="size-8 shrink-0 rounded-[9px] border border-line" />
+        <BrandMark className="size-8 rounded-[9px] border border-line" />
         <div className={cn('min-w-0 flex-1', collapsed && 'lg:hidden')}>
           <p className="truncate text-[13px] font-semibold tracking-tight text-fg">{team ? team.name : identity.appName}</p>
           <p className="truncate text-[10.5px] text-fg-subtle">{team ? 'Team workspace' : identity.workspaceName}</p>

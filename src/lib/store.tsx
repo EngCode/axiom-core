@@ -110,6 +110,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const meta = themeMeta(state.theme)
     document.documentElement.dataset.theme = meta.id
     document.documentElement.classList.toggle('dark', meta.mode === 'dark')
+    const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+    if (favicon) {
+      favicon.type = 'image/webp'
+      favicon.href = `/brand/axiom-${meta.id}.webp`
+    }
   }, [state.theme])
 
   useEffect(() => {
