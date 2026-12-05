@@ -95,6 +95,18 @@ export function personalReducer(state: AppState, action: PersonalAction): AppSta
   return recordWorkspaceHistory(state, reducePersonalState(state, action), action)
 }
 
+function advanceDate(iso: string, rule: 'daily' | 'weekly' | 'monthly'): string {
+  const date = new Date(iso + 'T00:00:00')
+  if (Number.isNaN(date.getTime())) return iso
+  if (rule === 'daily') date.setDate(date.getDate() + 1)
+  else if (rule === 'weekly') date.setDate(date.getDate() + 7)
+  else if (rule === 'monthly') date.setMonth(date.getMonth() + 1)
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 function reducePersonalState(state: AppState, action: PersonalAction): AppState {
   switch (action.type) {
     case 'issue/add': {
@@ -167,9 +179,32 @@ function reducePersonalState(state: AppState, action: PersonalAction): AppState 
           patch.status === 'done' ? (current.completedAt ?? new Date().toISOString()) : null
       }
       const nextIssue: Issue = { ...current, ...patch }
-      const nextState: AppState = {
+      let nextState: AppState = {
         ...state,
         issues: state.issues.map((issue) => (issue.id === action.id ? nextIssue : issue)),
+      }
+      const recurrence = current.recurrence
+      if (patch.status === 'done' && current.status !== 'done' && recurrence && recurrence !== 'none') {
+        const nextCounter = state.counters.issue + 1
+        const project = state.projects.find((candidate) => candidate.id === current.projectId)
+        const newKey = `${project?.key ?? 'TASK'}-${nextCounter}`
+        const nextDue = current.dueDate ? advanceDate(current.dueDate, recurrence) : null
+        const spawned: Issue = {
+          ...current,
+          id: uid(),
+          key: newKey,
+          status: 'todo',
+          completedAt: null,
+          dueDate: nextDue,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          recurrence,
+        }
+        nextState = {
+          ...nextState,
+          issues: [spawned, ...nextState.issues],
+          counters: { ...nextState.counters, issue: nextCounter },
+        }
       }
       if (action.workflowStatusId !== undefined || (patch.status && patch.status !== current.status)) {
         const extras = state.issueExtras[current.id]

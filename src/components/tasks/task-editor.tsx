@@ -19,6 +19,7 @@ export type TaskEditorFields = {
   priority: Priority
   projectId: string
   dueDate: string | null
+  recurrence?: 'none' | 'daily' | 'weekly' | 'monthly'
 }
 
 interface TaskEditorProps {
@@ -94,6 +95,15 @@ export function TaskEditor({
           <Field label="Due date">
             <Input type="date" aria-label="Due date" value={fields.dueDate ?? ''}
               onChange={(event) => onChange({ dueDate: event.target.value || null })} />
+          </Field>
+          <Field label="Repeat">
+            <Select aria-label="Repeat" value={fields.recurrence ?? 'none'}
+              onValueChange={(selectedValue) => onChange({ recurrence: selectedValue as TaskEditorFields['recurrence'] })}>
+              <option value="none">Does not repeat</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </Select>
           </Field>
           {additionalFields}
         </div>

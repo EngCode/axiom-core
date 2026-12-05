@@ -145,6 +145,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         projectId: input.projectId ?? null,
         labels: input.labels ?? [],
         dueDate: input.dueDate ?? null,
+        recurrence: input.recurrence ?? 'none',
         createdAt: now,
         updatedAt: now,
         completedAt: status === 'done' ? now : null,

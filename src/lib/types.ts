@@ -46,6 +46,8 @@ export interface Issue {
   labels: string[]
   /** Local calendar date, YYYY-MM-DD. */
   dueDate: string | null
+  /** Simple recurrence rule for the next occurrence. */
+  recurrence?: 'none' | 'daily' | 'weekly' | 'monthly'
   createdAt: string
   updatedAt: string
   completedAt: string | null
@@ -192,6 +194,7 @@ export type IssueInput = {
   projectId?: string | null
   labels?: string[]
   dueDate?: string | null
+  recurrence?: 'none' | 'daily' | 'weekly' | 'monthly'
 }
 
 export type NoteInput = {

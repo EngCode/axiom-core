@@ -327,6 +327,7 @@ function IssueForm({
     priority: issue?.priority ?? 'none',
     projectId: issue?.projectId ?? defaultProjectId ?? '',
     dueDate: issue ? issue.dueDate : defaultDueDate,
+    recurrence: issue?.recurrence ?? 'none',
   })
 
   function handleSubmit() {
@@ -338,6 +339,7 @@ function IssueForm({
       priority: fields.priority,
       projectId: fields.projectId || null,
       dueDate: fields.dueDate,
+      recurrence: fields.recurrence,
     }
     if (issue) updateIssue(issue.id, payload, workflowStatus?.id ?? null)
     else addIssue(payload, workflowStatus?.id)
