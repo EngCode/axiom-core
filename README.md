@@ -19,12 +19,12 @@ Use **Calendar** to scan the month in Compact view, then switch to Detailed view
 Open a project from the sidebar to get to its issues, calendar, milestones, or documents.
 The toolbar search opens the command palette for pages, issues, notes, and actions.
 
-![Compact Calendar showing scheduled work and project filters](docs/assets/screens/preview-calendar.png)
+![Compact Calendar showing scheduled work and project filters](docs/assets/screens/preview-calendar.webp)
 
 Start with **Classic**, or choose Graphite, Paper, or Mist in **Appearance**. The live preview
 shows changes to the theme and background before you leave settings.
 
-![Appearance showing the Classic theme and live workspace preview](docs/assets/screens/preview-appearance.png)
+![Appearance showing the Classic theme and live workspace preview](docs/assets/screens/preview-appearance.webp)
 
 | Classic | Graphite | Paper | Mist |
 | --- | --- | --- | --- |

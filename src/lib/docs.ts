@@ -9,7 +9,7 @@ const rawDocs = import.meta.glob('/docs/**/*.md', {
   eager: true,
 }) as Record<string, string>
 
-const rawImages = import.meta.glob('/docs/**/*.png', {
+const rawImages = import.meta.glob('/docs/**/*.{png,webp}', {
   query: '?url',
   import: 'default',
   eager: true,

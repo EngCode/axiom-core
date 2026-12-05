@@ -87,21 +87,22 @@ Reads `state.projects` and `state.issues`; progress comes from `projectProgress(
 
 ## Known gaps
 
-- No project edit dialog yet (name, colour, target date are fixed after creation).
 - Paused is displayed but there is no control to pause/unpause yet.
 - Notes cannot be filtered by project from this page.
+
 ## Example project
 
 **Axiom Core** is tracked in the workspace itself, so the roadmap and the bug list live where the work
 happens rather than in a separate document. It uses the `AXI` key and the rose project colour.
 
-- 10 issues: 3 done, 5 todo, 1 in progress, 1 backlog.
+- Tasks span backlog, todo, in progress and done, and the project tracks its own release work.
 - Bugs are labelled `bug`; features are labelled `feature`; design/audit work uses `design`.
 - AXI-18 records the top-bar theme menu overflow, including the fix.
 
-![Axiom Core project](../assets/screens/preview-projects.png)
+![Axiom Core project](../assets/screens/preview-projects.webp)
 
-![Axiom Core issues](../assets/screens/preview-axiom-issues.png)
+![Axiom Core issues](../assets/screens/preview-axiom-issues.webp)
+
 ## Activity
 
 Open **Activity** on a Personal project to see project edits and changes to its tasks,

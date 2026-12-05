@@ -7,14 +7,14 @@
 The project detail page is the project's home rather than a filtered issue list. It answers: what
 is this, how far along is it, what is open, and what is next?
 
-![Project detail](../assets/screens/preview-project-detail.png)
+![Project detail](../assets/screens/preview-project-detail.webp)
 
 ## Header
 
 - Back link to Projects.
 - Eyebrow: project key and status.
 - Title and description.
-- **Archive/Restore** and **New issue** actions.
+- **Edit**, **Archive/Restore**, **Copy to Team** and **New issue** actions.
 
 ## Stats
 
@@ -29,18 +29,19 @@ and ignores completed issues.
 | **Issues** | Shared `IssueList`: grouped by status, add per group, drag reorder, inline complete and edit |
 | **Milestones** | Due date, status, linked issues and completion rollup |
 | **Documents** | Project-owned documents, created and opened in the shared editor |
+| **Activity** | Project edits and task changes recorded for this project |
 
 Tabs are links (`?tab=issues`) so they are shareable and survive refresh.
 
 ## Interactions
 
 - Project cards open this page from the title, the `Details` link and the context menu.
-- Issue rows here use the same `IssueList`/`IssueRow` as the Issues screen: group add buttons, drag`n  handles, click to edit, circle to complete, right-click or `⋯` for actions.
-- The page is read-only for project fields today; editing the project itself is a later dialog.
+- Issue rows here use the same `IssueList`/`IssueRow` as the Issues screen: group add buttons, drag handles, click to edit, circle to complete, right-click or `⋯` for actions.
+- **Edit** opens the project dialog for the name, description, colour and target date. Issue keys stay the same.
 
-![Project milestones](../assets/screens/preview-milestones.png)
+![Project milestones](../assets/screens/preview-milestones.webp)
 
-![Shared issue list in project detail](../assets/screens/preview-project-issues.png)
+![Shared issue list in project detail](../assets/screens/preview-project-issues.webp)
 
 ![Issue context menu at the right window edge](../assets/screens/preview-context-menu.png)
 
@@ -56,4 +57,3 @@ Tabs are links (`?tab=issues`) so they are shareable and survive refresh.
 
 - Milestones link issues one-directionally; there is no issue-side milestone field.
 - Project documents use the global Documents editor; no project-specific template yet.
-- Project name, colour and target date are still not editable after creation.

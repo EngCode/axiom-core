@@ -4,6 +4,8 @@ Open **Issues** for all Personal tasks. Open a project through **Projects → Pr
 or use its shortcut under **Issues** in the sidebar. Both reach the project's Issues tab.
 Older project issue links open the same tab.
 
+![Issues in List view grouped by status, with saved views and filters](../assets/screens/preview-issues.webp)
+
 ## Views and filters
 
 Use **Task view** to switch between List, Board, and Activity. List groups tasks by status
@@ -90,6 +92,7 @@ with their own status circle; they do not move into another status group.
 Dragging is hierarchy-aware: root tasks reorder within their status group, subtasks reorder only
 among siblings. The drop target is a vertical accent rail on the leading edge of the row, not a
 whole-row replacement highlight.
+
 ## Rich task content
 
 Inside the edit dialog an existing task has three extra surfaces:

@@ -127,7 +127,7 @@ Axiom Core
 
 Global overlays: command palette (`⌘K`), issue dialog (`C` or any "New issue" action).
 
-Non-route concepts: Inbox (not shipped), Saved views (not shipped).
+Non-route concepts: Inbox (not shipped); saved views are stored per workspace or project.
 
 The Calendar uses issue due dates, milestone dates, and project targets. Select a date before creating an issue or task to prefill its due date. Project shortcuts can open a filtered calendar. Team calendar writes follow the current workspace role.
 

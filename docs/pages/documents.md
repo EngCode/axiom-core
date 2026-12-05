@@ -4,7 +4,7 @@
 **Source:** [`src/pages/documents.tsx`](../../src/pages/documents.tsx) ·
 **Explorer:** [`document-explorer.tsx`](../../src/components/documents/document-explorer.tsx)
 
-![Documents page](../assets/screens/preview-documents.png)
+![Documents page](../assets/screens/preview-documents.webp)
 
 Documents are the long-form counterpart to Notes: briefs, specs and decision records that can live
 inside a project.
@@ -16,6 +16,8 @@ inside a project.
 | Title | inline, autosaves through `updateDocument` |
 | Project | Assigns the document to an optional project |
 | Task | Links the document to an optional task |
+| Folder | Moves the document between document folders |
+| Parent page | Nests the document under another page or keeps it top-level |
 | Write / Preview | shared rich-text editor or rendered preview |
 | Pin | keeps the document at the top of lists |
 | Delete | confirmed; removes the document |
@@ -27,8 +29,7 @@ current folder’s children and a parent control. The mode is remembered on the 
 shared with Notes. Search filters the page list within the selected branch. Folder actions are
 available only in workspaces where you have permission to write.
 
-Statistics show when the current set of documents, pinned documents, and nested pages were last
-edited over the past seven days.
+The statistics row counts the current set of documents, pinned documents, and nested pages.
 
 ## Project documents
 

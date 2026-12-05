@@ -17,7 +17,7 @@ Theme details live in [themes.md](../features/themes.md).
 
 ### Background
 
-![Grid background](../assets/screens/preview-background.png)
+![Grid background](../assets/screens/preview-background.webp)
 
 A decorative layer is blended into the current theme canvas:
 

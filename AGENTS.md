@@ -25,7 +25,7 @@ Axiom Core is Abdullah Ramadan's local-first project and task manager. Personal 
 | Item | Value |
 | --- | --- |
 | App name | Axiom Core |
-| Version | 0.3.10 |
+| Version | 0.3.11 |
 | Frontend | React 19 + TypeScript + Vite + Tailwind 4 |
 | Desktop | Tauri 2 (Rust) |
 | Database | SQLite (Personal) |
@@ -94,9 +94,7 @@ Before saying a change is done:
 
 ### Known bugs and debt (open tasks)
 
-| Area | Issue | Task |
-| --- | --- | --- |
-| Docs | Documentation, README screenshots and AGENTS.md refresh | AXI-299 |
+None open. The documentation and screenshot refresh is in Testing QA under AXI-299.
 
 ### Planned features (new)
 
@@ -105,7 +103,6 @@ Before saying a change is done:
 | i18n | Multi-language support | AXI-303 |
 | Projects | Project cost tracking | AXI-304 |
 | Tasks | Time tracker for projects and issues | AXI-305 |
-| Tasks | Two-column task details dialog | AXI-306 |
 
 ### Shipped in v0.3.11 (was recommended)
 
@@ -115,6 +112,12 @@ Before saying a change is done:
 | Recurring tasks and local reminders | AXI-294 |
 | Writing templates and internal links | AXI-295 |
 | Task dependencies and project planning | AXI-296 |
+
+### Merged on main after v0.3.11
+
+| Feature | Task |
+| --- | --- |
+| Two-column task details dialog | AXI-306 |
 
 ### Gotchas
 
@@ -128,9 +131,9 @@ Before saying a change is done:
 
 Work happens on `main`, with `staging` kept as the previous promotion line. Releases: bump the version, update the changelog, push the tag `v<version>`.
 
-- **Testing QA (awaiting maintainer):** none.
+- **Testing QA (awaiting maintainer):** AXI-299, AXI-306.
 - **Todo:** AXI-303, AXI-304.
-- **Backlog:** AXI-299, AXI-305, AXI-306.
+- **Backlog:** AXI-305.
 
 Tasks are read and updated through the Axiom Core Local API (the `axiom-core` agent skill): list the AXI tasks, set a task to `in_progress` when you start, and add a note on what changed, the commits and how it was verified.
 

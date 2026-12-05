@@ -6,7 +6,7 @@
 **Feature doc:** [media-library.md](../features/media-library.md) ·
 **Spec:** [LIBRARY.md](../resources/LIBRARY.md)
 
-![Library page](../assets/screens/preview-library.png)
+![Library page](../assets/screens/preview-library.webp)
 
 The overview cards chart indexed titles by media kind, and files and storage by volume. These charts show the current index. Empty indexes have no distribution to display.
 
@@ -22,7 +22,7 @@ drawer. This keeps a 4,500-file library readable and keeps the page fast.
 | Area | What it shows |
 | --- | --- |
 | **Categories** (left) | All media, then Movies and Series split into English, Arabic and Anime; other kinds appear when they hold items |
-| **Toolbar** | Search, status filter, sort, **Rebuild**, **Scan roots** |
+| **Toolbar** | Search, status filter, sort, **Clear Library**, **Categories**, **Roots**, **Rebuild** |
 | **Grid** | Poster cards with title, year, status, seasons, episodes, files and size |
 | **Pager** | Page size, current page and total titles; only one page is loaded at a time |
 | **Item drawer** | Stats, seasons, files (volume + relative path) and poster controls |
@@ -43,8 +43,11 @@ flag and the kinds they apply to. The seed ships:
 
 **Anime is a category, not a top-level kind.** It appears under both Movies and Series, so
 “Anime → Series” and “Anime → Movies” are sibling views. The retired `kind-anime` row is hidden by
-the v2 migration and its items move to Series + Anime. Adding a category is a row insert; no schema
-migration is involved.
+the v2 migration and its items move to Series + Anime.
+
+**Categories** opens the editor: create a category, choose the kinds it applies to, rename it,
+reorder it, hide it, or delete it. The seed rows above are ordinary records, so editing them needs
+no schema migration.
 
 The scanner can override a root's default category when a path contains a language bucket:
 `English`, `Arabic`/`عربي`, or `Anime`/`Animation`/`Cartoons`. A root pointed at `D:\Movies
@@ -52,18 +55,24 @@ Library` can therefore serve all three categories at once.
 
 ## Scan roots
 
-A **root** is a folder the scanner owns. Register one from **Scan roots**:
+A **root** is a folder the scanner owns. Register one from **Roots**:
 
 1. **Choose folder** opens the native picker (`rfd`).
 2. Choose the **kind** the folder holds — Movies, Series, Games, Books or Music. The kind decides
    how files are grouped; it is not just a label.
 3. Choose a **default category** (English, Arabic, Anime or none).
-4. Set **depth** (how many folder levels to walk).
+4. Set **depth** — `0` walks the whole tree; a positive value stops earlier.
+5. Set **genre level** — `0` auto-detects genre-named folders, while a positive value treats that
+   folder level below the root as the genre. A root of `D:\Movies` with `English\Action\Title`
+   files uses level `2` to read `Action` as the genre.
 
-Roots are listed with their kind, category, depth and last scan time. Deleting a root stops future
-scans; it does not delete indexed items until the next rebuild. Offline roots are reported during
-the dry run, and the rebuild is **refused** while one exists: reconnecting the drive (or removing
-the root) is required so a rebuild can never drop a library that is merely unplugged.
+Roots are listed with their kind, category, depth, genre level and last scan time. Deleting a root
+stops future scans; it does not delete indexed items until the next rebuild. Offline roots are
+reported during the dry run, and the rebuild is **refused** while one exists: reconnecting the drive
+(or removing the root) is required so a rebuild can never drop a library that is merely unplugged.
+
+**Clear Library** confirms once, then empties the index while keeping scan roots and media files, so
+a later **Rebuild** can repopulate it.
 
 ## Rebuild
 
@@ -132,7 +141,6 @@ status, rating and notes editing are planned.
 
 - No metadata provider (TMDB/IGDB), automatic episode numbering or subtitle probing.
 - No volume GUID/serial identity yet; the mount path and label identify a volume.
-- No category editor in the UI — categories are rows and can be added in the database.
 - No incremental scan; a rebuild replaces the whole library index.
 - No status/rating/notes editing in the drawer yet.
 - Games are not grouped; executable detection still needs a safe rule.
