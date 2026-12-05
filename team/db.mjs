@@ -215,6 +215,12 @@ function migrate(database) {
     );
     CREATE INDEX IF NOT EXISTS team_saved_views_workspace ON team_saved_views(workspace_id);
     CREATE INDEX IF NOT EXISTS team_saved_views_project ON team_saved_views(workspace_id, project_id);
+    CREATE TABLE IF NOT EXISTS team_task_blockers (
+      task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      blocker_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      PRIMARY KEY (task_id, blocker_id)
+    );
+    CREATE INDEX IF NOT EXISTS team_task_blockers_blocker ON team_task_blockers(blocker_id);
   `)
 
   addMissingColumns(database, 'team_saved_views', {

@@ -11,7 +11,9 @@ import { RequestError, dateField, json, readBody } from './http.mjs'
 export function createTaskHandlers(database, { membershipFor, projectFor, requireWriter }, { activity, workflow }) {
   const taskProjection = `
     SELECT t.id, 'TEAM-' || t.task_number AS key, t.project_id AS projectId, t.title, t.status, t.workflow_status_id AS workflowStatusId, t.assignee_id AS assigneeId,
-      t.description, t.priority, t.due_date AS dueDate, t.checklist, t.labels, t.parent_id AS parentId, a.name AS updatedBy, t.updated_at AS updatedAt, t.revision
+      t.description, t.priority, t.due_date AS dueDate, t.checklist, t.labels, t.parent_id AS parentId,
+      COALESCE((SELECT json_group_array(blocker_id) FROM team_task_blockers b WHERE b.task_id = t.id), '[]') AS blockedBy,
+      a.name AS updatedBy, t.updated_at AS updatedAt, t.revision
     FROM tasks t JOIN accounts a ON a.id = t.updated_by
   `
   const tasksFor = database.prepare(taskProjection + ' WHERE t.project_id = ? ORDER BY t.updated_at DESC, t.id')
@@ -26,7 +28,7 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
   const nextNumber = database.prepare('UPDATE team_task_counter SET value = value + 1 WHERE id = 1 RETURNING value')
 
   function present(task) {
-    return task ? { ...task, checklist: JSON.parse(task.checklist), labels: JSON.parse(task.labels) } : task
+    return task ? { ...task, checklist: JSON.parse(task.checklist), labels: JSON.parse(task.labels), blockedBy: JSON.parse(task.blockedBy ?? '[]') } : task
   }
 
   function labelsField(value) {
@@ -62,6 +64,26 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
     `)
     if (current && ancestors.get(parentId, current.id)) throw new RequestError(400, 'A task cannot be its own ancestor')
     return parentId
+  }
+
+  function blockersField(body, project, taskId) {
+    if (body.blockedBy === undefined) return null
+    if (!Array.isArray(body.blockedBy) || body.blockedBy.length > 10 ||
+        body.blockedBy.some((id) => typeof id !== 'string')) {
+      throw new RequestError(400, 'Choose up to 10 blocking tasks')
+    }
+    const ids = [...new Set(body.blockedBy)]
+    if (ids.includes(taskId)) throw new RequestError(400, 'A task cannot block itself')
+    for (const id of ids) {
+      if (!taskFor.get(project, id)) throw new RequestError(400, 'Choose a blocking task in this project')
+    }
+    return ids
+  }
+
+  function replaceBlockers(taskId, blockers) {
+    database.prepare('DELETE FROM team_task_blockers WHERE task_id = ?').run(taskId)
+    const insert = database.prepare('INSERT INTO team_task_blockers (task_id, blocker_id) VALUES (?, ?)')
+    for (const blocker of blockers) insert.run(taskId, blocker)
   }
 
   function taskFields(body, workspace, project, current) {
@@ -137,6 +159,8 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
         title, status, assignee_id, description, priority, due_date, workflow_status_id, checklist, labels, parent_id)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(id, project, account.id, new Date().toISOString(), nextNumber.get().value, ...fields)
+    const blockers = blockersField(body, project, id)
+    if (blockers) replaceBlockers(id, blockers)
     const task = taskFor.get(project, id)
     recordTask(workspace, account, task, ['Task created'])
     return present(task)
