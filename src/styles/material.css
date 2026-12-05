@@ -143,6 +143,30 @@
   white-space: nowrap;
 }
 
+.statistic-card-charted { padding-block-end: 1.125rem; }
+
+.statistic-chart {
+  position: absolute;
+  inset: 62% 0 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  color: var(--metric-color);
+  mask-image: linear-gradient(to right, rgb(0 0 0 / .12), rgb(0 0 0 / .42) 46%, black 96%);
+  pointer-events: none;
+}
+
+.statistic-chart:dir(rtl) { transform: scaleX(-1); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .statistic-chart { animation: statistic-chart-appear 700ms ease-out both; }
+}
+
+@keyframes statistic-chart-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @layer components {
   :is(.material-panel, .material-dialog, .calendar-surface, .dashboard-note) {
     position: relative;
@@ -179,6 +203,8 @@
 }
 
 @media (forced-colors: active) {
+  .statistic-chart { mask-image: none; }
+
   .workspace-shell,
   .workspace-frame,
   .workspace-content,

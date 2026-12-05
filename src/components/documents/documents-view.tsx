@@ -10,9 +10,19 @@ import { DocumentExplorer } from '@/components/documents/document-explorer'
 import { StatisticCard } from '@/components/statistic-card'
 import { Button, Card, Input, PageHeader } from '@/components/ui'
 import { sortNotes } from '@/lib/derive'
+import { addDaysISO, formatDate, localISODate } from '@/lib/utils'
+import type { DocumentRecord } from '@/lib/types'
 import type { DocumentsActions, WritingViewProps } from '@/lib/writing'
 
 //=====> Documents Page <=====//
+
+function recentEdits(label: string, documents: readonly DocumentRecord[]) {
+  const days = documents.map(({ updatedAt }) => localISODate(new Date(updatedAt)))
+  return { label, points: Array.from({ length: 7 }, (_, index) => {
+    const date = addDaysISO(index - 6)
+    return { label: formatDate(date), value: days.filter((day) => day === date).length }
+  }) }
+}
 
 export function DocumentsView({ state, actions, workspaceName, projectId, entryDraft, entryActions }: WritingViewProps<DocumentsActions>) {
   //===> Read Documents & Selection <===//
@@ -24,6 +34,8 @@ export function DocumentsView({ state, actions, workspaceName, projectId, entryD
   const project = state.projects.find((item) => item.id === projectId)
   const sorted = useMemo(() => sortNotes(state.documents), [state.documents])
   const scopedDocuments = projectId ? sorted.filter((document) => document.projectId === projectId) : sorted
+  const pinnedDocuments = scopedDocuments.filter(({ pinned }) => pinned)
+  const nestedDocuments = scopedDocuments.filter(({ parentId }) => parentId)
 
   const folderScope = useMemo(() => {
     if (!folderId) return null
@@ -97,9 +109,12 @@ export function DocumentsView({ state, actions, workspaceName, projectId, entryD
         )}
       />
       <section aria-label="Document statistics" className="statistic-grid grid md:grid-cols-3">
-        <StatisticCard label="Documents" value={scopedDocuments.length} caption={projectId ? 'In this project' : 'In this workspace'} icon={<FileText className="size-4" />} />
-        <StatisticCard label="Pinned" value={scopedDocuments.filter(({ pinned }) => pinned).length} icon={<Pin className="size-4" />} tone="warning" />
-        <StatisticCard label="Nested pages" value={scopedDocuments.filter(({ parentId }) => parentId).length} icon={<Files className="size-4" />} tone="info" />
+        <StatisticCard label="Documents" value={scopedDocuments.length} caption={projectId ? 'In this project' : 'In this workspace'} icon={<FileText className="size-4" />}
+          chart={recentEdits('Documents by last edit, last seven days', scopedDocuments)} />
+        <StatisticCard label="Pinned" value={pinnedDocuments.length} icon={<Pin className="size-4" />} tone="warning"
+          chart={recentEdits('Currently pinned documents by last edit, last seven days', pinnedDocuments)} />
+        <StatisticCard label="Nested pages" value={nestedDocuments.length} icon={<Files className="size-4" />} tone="info"
+          chart={recentEdits('Current nested pages by last edit, last seven days', nestedDocuments)} />
       </section>
       <div className="material-grid grid lg:grid-cols-[300px_minmax(0,1fr)]">
         <div className="space-y-2">

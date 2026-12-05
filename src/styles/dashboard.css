@@ -18,19 +18,9 @@
 }
 
 .dashboard-widget-link,
-.dashboard-metric {
-  text-decoration: none;
-  transition: background-color var(--control-motion), border-color var(--control-motion),
-    color var(--control-motion), box-shadow var(--control-motion);
-}
-
 .dashboard-widget-header {
   padding-block: .625rem;
   padding-inline: 1rem;
-}
-
-.dashboard-metric {
-  padding-block-end: 1.125rem;
 }
 
 @media (min-width: 1180px) {
@@ -44,34 +34,6 @@
 
 .dashboard-lottie svg path[stroke] {
   stroke: currentColor;
-}
-
-.dashboard-metric-trend {
-  position: absolute;
-  inset: 62% 0 0;
-  z-index: -1;
-  border-radius: inherit;
-  overflow: hidden;
-  color: var(--metric-color);
-  mask-image: linear-gradient(to right, rgb(0 0 0 / .1), rgb(0 0 0 / .35) 46%, black 95%);
-  pointer-events: none;
-}
-
-.dashboard-metric-trend:dir(rtl) {
-  transform: scaleX(-1);
-}
-
-.dashboard-metric-line {
-  animation: dashboard-fill 750ms ease-out both;
-}
-
-.dashboard-metric-area {
-  animation: dashboard-fill 800ms 120ms ease-out both;
-}
-
-@keyframes dashboard-fill {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 .dashboard-schedule-grid {
@@ -327,8 +289,6 @@
     transition: none;
   }
 
-  .dashboard-metric-line,
-  .dashboard-metric-area,
   .dashboard-companion-body,
   .dashboard-companion[data-waving] .dashboard-companion-body {
     animation: none;
@@ -341,11 +301,5 @@
 
   .dashboard-schedule-event {
     transition: none;
-  }
-}
-
-@media (forced-colors: active) {
-  .dashboard-metric-trend {
-    mask-image: none;
   }
 }

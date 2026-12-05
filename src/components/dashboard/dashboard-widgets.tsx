@@ -3,7 +3,7 @@
  * ===> 02 - Daily Brief & Metrics
  */
 
-import { useId, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { ArrowUpRight, CalendarDays, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
@@ -94,38 +94,6 @@ export function DashboardBrief({ title, date, stats, actions }: {
   )
 }
 
-function MetricChart({ values, label }: { values: number[]; label: string }) {
-  const gradient = useId()
-  const max = Math.max(1, ...values)
-  const samples = values.length === 1 ? [values[0], values[0]] : values
-  const points = samples.map((value, index) => ({
-    x: index * 100 / Math.max(1, samples.length - 1),
-    y: 40 - value / max * 30,
-  }))
-  const line = points.map(({ x, y }, index) => {
-    const prior = points[index - 1]
-    if (!prior) return `M${x},${y}`
-    const middle = (prior.x + x) / 2
-    return `C${middle},${prior.y} ${middle},${y} ${x},${y}`
-  }).join(' ')
-  return (
-    <svg viewBox="0 0 100 46" preserveAspectRatio="none" className="dashboard-metric-chart size-full" role="img" aria-label={`${label}: ${values.join(', ') || 'no data'}`}>
-      <defs>
-        <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="currentColor" stopOpacity=".3" />
-          <stop offset="1" stopColor="currentColor" stopOpacity=".025" />
-        </linearGradient>
-      </defs>
-      {points.length > 0 && (
-        <>
-          <path className="dashboard-metric-area" d={`${line} L100,46 L0,46 Z`} fill={`url(#${gradient})`} />
-          <path className="dashboard-metric-line" d={line} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
-        </>
-      )}
-    </svg>
-  )
-}
-
 export function DashboardMetric({ label, value, caption, icon, to, kind, series, chartLabel }: {
   label: string
   value: number
@@ -140,6 +108,6 @@ export function DashboardMetric({ label, value, caption, icon, to, kind, series,
   return (
     <StatisticCard className="dashboard-metric" label={label} value={value} caption={caption} to={to} tone={tones[kind]}
       icon={<DashboardMotionIcon icon={icon} kind={kind} />}
-      chart={<span className="dashboard-metric-trend"><MetricChart values={series} label={chartLabel} /></span>} />
+      chart={{ label: chartLabel, points: series.map((value) => ({ value })) }} />
   )
 }

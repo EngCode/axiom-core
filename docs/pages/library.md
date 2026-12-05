@@ -8,6 +8,8 @@
 
 ![Library page](../assets/screens/preview-library.png)
 
+The overview cards chart indexed titles by media kind, and files and storage by volume. These charts show the current index. Empty indexes have no distribution to display.
+
 The Library indexes media you already own so you never download it twice. It answers two questions
 quickly: **“Do I have this?”** and **“where is it?”**
 
