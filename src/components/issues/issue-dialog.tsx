@@ -33,7 +33,7 @@ import type { Issue, Status } from '@/lib/types'
 import { uid } from '@/lib/utils'
 import { useUI } from '@/lib/ui'
 
-import { Button, Input, Modal } from '@/components/ui'
+import { Button, Field, Input, Modal, Select } from '@/components/ui'
 import { ActionButton } from '@/components/sdk-controls'
 
 export function IssueDialog() {
@@ -312,7 +312,7 @@ function IssueForm({
   defaultDueDate: string | null
   onClose: () => void
 }) {
-  const { state, addIssue, updateIssue, deleteIssue } = useApp()
+  const { state, addIssue, updateIssue, updateIssueExtras, deleteIssue } = useApp()
   const workflowStatuses = state.workflowStatuses ?? []
   const savedWorkflow = issue && workflowStatuses.find((definition) =>
     definition.id === state.issueExtras[issue.id]?.workflowStatusId && definition.role === issue.status
@@ -341,8 +341,13 @@ function IssueForm({
       dueDate: fields.dueDate,
       recurrence: fields.recurrence,
     }
-    if (issue) updateIssue(issue.id, payload, workflowStatus?.id ?? null)
-    else addIssue(payload, workflowStatus?.id)
+    if (issue) {
+      updateIssue(issue.id, payload, workflowStatus?.id ?? null)
+      updateIssueExtras(issue.id, { blockedBy: fields.blockedBy ? [fields.blockedBy] : [] })
+    } else {
+      const id = addIssue(payload, workflowStatus?.id)
+      if (fields.blockedBy) updateIssueExtras(id, { blockedBy: [fields.blockedBy] })
+    }
     onClose()
   }
 
@@ -368,6 +373,19 @@ function IssueForm({
       submitLabel={issue ? 'Save changes' : 'Create issue'}
       onSubmit={handleSubmit}
       onDelete={issue ? handleDelete : undefined}
+      additionalFields={
+        <Field label="Blocked by">
+          <Select aria-label="Blocked by" value={fields.blockedBy ?? ''}
+            onValueChange={(selectedValue) => setFields((current) => ({ ...current, blockedBy: selectedValue || undefined }))}>
+            <option value="">None</option>
+            {state.issues.filter((candidate) => candidate.id !== issue?.id).map((candidate) => (
+              <option key={candidate.id} value={candidate.id}>
+                {candidate.key ? `${candidate.key} · ` : ''}{candidate.title}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      }
       onCancel={onClose}
     >
         {issue ? (
