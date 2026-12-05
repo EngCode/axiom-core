@@ -103,6 +103,15 @@ Before saying a change is done:
 | Docs | Documentation, README screenshots and AGENTS.md refresh | AXI-299 |
 | Personal | Explore a Personal mobile companion (idea) | AXI-257 |
 
+### Planned features (new)
+
+| Area | Issue | Task |
+| --- | --- | --- |
+| i18n | Multi-language support | AXI-303 |
+| Projects | Project cost tracking | AXI-304 |
+| Tasks | Time tracker for projects and issues | AXI-305 |
+| Tasks | Two-column task details dialog | AXI-306 |
+
 ### Recommended features (from the competitive gap report)
 
 | Feature | Task |
@@ -125,7 +134,7 @@ Before saying a change is done:
 Work happens on `codex/*` feature branches, pushed to `staging`, then promoted to `main` via pull request. Releases: bump the version, update the changelog, push the tag `v<version>`.
 
 - **Testing QA (awaiting maintainer):** AXI-94, AXI-292.
-- **Todo:** AXI-293, AXI-294, AXI-295, AXI-296, AXI-297, AXI-298, AXI-299, AXI-300.
+- **Todo:** AXI-293, AXI-294, AXI-295, AXI-296, AXI-297, AXI-298, AXI-299, AXI-300, AXI-301, AXI-302, AXI-303, AXI-304, AXI-305, AXI-306.
 - **Backlog:** AXI-257.
 
 Tasks are read and updated through the Axiom Core Local API (the `axiom-core` agent skill): list the AXI tasks, set a task to `in_progress` when you start, and add a note on what changed, the commits and how it was verified.
