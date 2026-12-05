@@ -94,6 +94,33 @@ pub struct HistoryEntry {
     pub source: String,
 }
 
+/// A tracked block of time on a task or project. `ended_at` is `None` while the
+/// clock is still running.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TimeEntry {
+    pub id: String,
+    pub project_id: Option<String>,
+    pub task_id: Option<String>,
+    pub description: String,
+    pub started_at: String,
+    pub ended_at: Option<String>,
+    pub created_at: String,
+}
+
+/// Manual cost fields for a project, stored separately from the `projects` table
+/// so adding cost tracking needs no table migration.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectCost {
+    #[serde(default)]
+    pub currency: String,
+    #[serde(default)]
+    pub estimated_cost: Option<f64>,
+    #[serde(default)]
+    pub actual_cost: Option<f64>,
+}
+
 /// A snapshot of the workspace exactly as the frontend holds it.
 /// Field names are camelCase so the JSON crosses the Tauri boundary unchanged.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -129,6 +156,8 @@ pub struct AppState {
     #[serde(default)]
     pub history: Vec<HistoryEntry>,
     #[serde(default)]
+    pub time_entries: Vec<TimeEntry>,
+    #[serde(default)]
     pub counters: Counters,
 }
 
@@ -148,6 +177,12 @@ pub struct Project {
     pub status: String,
     pub created_at: String,
     pub target_date: Option<String>,
+    #[serde(default)]
+    pub currency: String,
+    #[serde(default)]
+    pub estimated_cost: Option<f64>,
+    #[serde(default)]
+    pub actual_cost: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

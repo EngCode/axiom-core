@@ -42,6 +42,7 @@ import type {
   WorkflowStatus,
 } from './types'
 import { localISODate, projectKeyFromName, uid } from './utils'
+import { DEFAULT_CURRENCY } from './meta'
 
 //=====> Context & Provider <=====//
 
@@ -95,6 +96,16 @@ interface AppContextValue {
   updateIdentity: (patch: Partial<Identity>) => void
   updateBackground: (patch: Partial<BackgroundSettings>) => void
   updatePageBackground: (path: string, patch: Partial<BackgroundSettings> | null) => void
+  startTimer: (input: { taskId?: string | null; projectId?: string | null; description?: string }) => string
+  stopTimer: (id: string) => void
+  addTimeEntry: (input: {
+    taskId?: string | null
+    projectId?: string | null
+    description: string
+    startedAt: string
+    endedAt?: string | null
+  }) => string
+  deleteTimeEntry: (id: string) => void
   setTheme: (theme: Theme) => void
   toggleSidebar: () => void
   resetData: () => void
@@ -426,6 +437,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         status: 'active',
         createdAt: now,
         targetDate: input.targetDate ?? null,
+        currency: input.currency ?? DEFAULT_CURRENCY,
+        estimatedCost: input.estimatedCost ?? null,
+        actualCost: input.actualCost ?? null,
       },
     })
   }, [])
@@ -465,6 +479,66 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateBackground = useCallback((patch: Partial<BackgroundSettings>) => {
     dispatch({ type: 'appearance/background', patch })
+  }, [])
+
+  const startTimer = useCallback(
+    (input: { taskId?: string | null; projectId?: string | null; description?: string }) => {
+      // Only one clock runs at a time; starting a new one stops the current.
+      const running = state.timeEntries.find((entry) => !entry.endedAt)
+      if (running) {
+        dispatch({ type: 'time/update', id: running.id, patch: { endedAt: new Date().toISOString() } })
+      }
+      const id = uid()
+      const now = new Date().toISOString()
+      dispatch({
+        type: 'time/add',
+        entry: {
+          id,
+          taskId: input.taskId ?? null,
+          projectId: input.projectId ?? null,
+          description: input.description?.trim() ?? '',
+          startedAt: now,
+          endedAt: null,
+          createdAt: now,
+        },
+      })
+      return id
+    },
+    [state.timeEntries],
+  )
+
+  const stopTimer = useCallback((id: string) => {
+    dispatch({ type: 'time/update', id, patch: { endedAt: new Date().toISOString() } })
+  }, [])
+
+  const addTimeEntry = useCallback(
+    (input: {
+      taskId?: string | null
+      projectId?: string | null
+      description: string
+      startedAt: string
+      endedAt?: string | null
+    }) => {
+      const id = uid()
+      dispatch({
+        type: 'time/add',
+        entry: {
+          id,
+          taskId: input.taskId ?? null,
+          projectId: input.projectId ?? null,
+          description: input.description.trim(),
+          startedAt: input.startedAt,
+          endedAt: input.endedAt ?? input.startedAt,
+          createdAt: new Date().toISOString(),
+        },
+      })
+      return id
+    },
+    [],
+  )
+
+  const deleteTimeEntry = useCallback((id: string) => {
+    dispatch({ type: 'time/remove', id })
   }, [])
 
   const resetData = useCallback(() => {
@@ -514,6 +588,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       updateIdentity,
       updateBackground,
       updatePageBackground,
+      startTimer,
+      stopTimer,
+      addTimeEntry,
+      deleteTimeEntry,
       setTheme,
       toggleSidebar,
       resetData,
@@ -560,6 +638,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       updateIdentity,
       updateBackground,
       updatePageBackground,
+      startTimer,
+      stopTimer,
+      addTimeEntry,
+      deleteTimeEntry,
       setTheme,
       toggleSidebar,
       resetData,

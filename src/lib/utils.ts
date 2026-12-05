@@ -150,3 +150,17 @@ export function isEditableTarget(target: EventTarget | null): boolean {
     target.tagName === 'SELECT'
   )
 }
+
+/** Formats an amount in the project currency, or `—` when there is no value. */
+export function formatCurrency(value: number | null | undefined, currency = 'USD'): string {
+  if (value === null || value === undefined) return '—'
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 2,
+    }).format(value)
+  } catch {
+    return `${value.toFixed(2)} ${currency}`
+  }
+}

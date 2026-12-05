@@ -32,6 +32,10 @@ export interface Project {
   status: ProjectStatus
   createdAt: string
   targetDate: string | null
+  /** Manual cost tracking, not derived from tracked time. */
+  currency?: string
+  estimatedCost?: number | null
+  actualCost?: number | null
 }
 
 export interface Issue {
@@ -166,6 +170,18 @@ export interface IssueExtras {
   /** Issue ids that block this one. */
   blockedBy: string[]
 }
+
+export interface TimeEntry {
+  id: string
+  projectId: string | null
+  taskId: string | null
+  description: string
+  /** ISO timestamp when the clock started, or when a manual entry is dated. */
+  startedAt: string
+  /** ISO timestamp when the clock stopped; null while a timer is running. */
+  endedAt: string | null
+  createdAt: string
+}
 export interface AppState {
   version: number
   identity: Identity
@@ -185,6 +201,7 @@ export interface AppState {
   noteFolders: Record<string, string>
   activity: ActivityEntry[]
   history: HistoryEntry[]
+  timeEntries: TimeEntry[]
   counters: {
     issue: number
   }
@@ -215,4 +232,7 @@ export type ProjectInput = {
   description?: string
   color?: ProjectColor
   targetDate?: string | null
+  currency?: string
+  estimatedCost?: number | null
+  actualCost?: number | null
 }

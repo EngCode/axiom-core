@@ -51,6 +51,7 @@ export function loadPersonalState(fresh = false): AppState {
       notes: Array.isArray(parsed.notes) ? parsed.notes : seed.notes,
       activity: Array.isArray(parsed.activity) ? parsed.activity : seed.activity,
       history: Array.isArray(parsed.history) ? parsed.history : [],
+      timeEntries: Array.isArray(parsed.timeEntries) ? parsed.timeEntries : seed.timeEntries,
       counters: parsed.counters ?? seed.counters,
     })
   } catch {
@@ -73,6 +74,7 @@ export function adoptSnapshot(persisted: AppState | null): AppState | null {
   return {
     ...persisted,
     history: Array.isArray(persisted.history) ? persisted.history : [],
+    timeEntries: Array.isArray(persisted.timeEntries) ? persisted.timeEntries : [],
     theme: normalizeTheme(persisted.theme),
     identity: normalizeIdentity(persisted.identity),
     appearance: normalizeAppearance(persisted.appearance),

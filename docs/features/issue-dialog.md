@@ -25,13 +25,14 @@ pre-fill a new task.
 
 ## Layout
 
-The dialog is a large modal (up to 1024 px wide and 86% of the viewport height) with two
-columns, a pinned footer and independent scrolling on each side.
+The dialog is a modal (up to 840 px wide and 82% of the viewport height) with two columns, a
+pinned footer and independent scrolling on each side. The editor column is wider than the
+details column.
 
 | Column | Content |
 | --- | --- |
 | Editor (start side) | Title, rich-text description, checklist, subtasks, attachments, linked notes and documents, activity |
-| Details (end side) | Status, priority, project, due date, repeat, blocked by, workspace-specific fields |
+| Details (end side) | A **Details** header bar, then status and priority side by side, project, due date, repeat, blocked by, a personal time tracker, workspace-specific fields |
 
 Below the `md` breakpoint the columns stack, with the editor first. The action bar stays at
 the bottom while either column scrolls.
@@ -61,6 +62,13 @@ Edit mode adds the task's supporting records under the description:
   or remove it.
 - **Linked** — notes and documents linked to the task.
 - **Activity** — the task's change history in reverse chronological order.
+
+## Time tracking
+
+Editing a personal issue shows a **Time** card in the details column. It has a monospaced
+digital clock, a **Start**/**Stop** control and the tracked total for the task. Only one clock
+runs at a time — starting a new one stops the current one. Entries are stored on the personal
+workspace and also roll up under the project's **Time** tab.
 
 ## Saving
 

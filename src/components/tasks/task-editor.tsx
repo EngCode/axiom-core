@@ -17,7 +17,7 @@ import { PRIORITY_META, PRIORITY_ORDER } from '@/lib/meta'
  * independently while the actions stay pinned to the bottom.
  */
 export const taskDialogClassName =
-  'h-[min(86dvh,860px)] max-h-[86dvh] max-w-5xl overflow-hidden sm:max-h-[86dvh]'
+  'h-[min(82dvh,800px)] max-h-[82dvh] max-w-[840px] overflow-hidden sm:max-h-[82dvh]'
 
 export type TaskEditorFields = {
   title: string
@@ -87,38 +87,45 @@ export function TaskEditor({
         </div>
 
         {/*====> Details <====*/}
-        <aside className="min-h-0 space-y-3.5 overflow-y-auto border-t border-line bg-surface-2/30 px-5 pt-5 pb-5 md:border-s md:border-t-0 md:pt-12">
-          <Field label="Status">
-            <Select aria-label="Status" value={status?.id ?? ''} onValueChange={(selectedValue) => onChange({ statusId: selectedValue })}>
-              {statuses.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-            </Select>
-          </Field>
-          <Field label="Priority">
-            <Select aria-label="Priority" value={fields.priority} onValueChange={(selectedValue) => onChange({ priority: selectedValue as Priority })}>
-              {PRIORITY_ORDER.map((priority) => <option key={priority} value={priority}>{PRIORITY_META[priority].label}</option>)}
-            </Select>
-          </Field>
-          {projects && <Field label="Project">
-            <Select aria-label="Task project" value={fields.projectId} onValueChange={(selectedValue) => onChange({ projectId: selectedValue })}>
-              {allowUnassignedProject && <option value="">No project</option>}
-              {projects.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-            </Select>
-          </Field>}
-          <Field label="Due date">
-            <Input type="date" aria-label="Due date" value={fields.dueDate ?? ''}
-              onChange={(event) => onChange({ dueDate: event.target.value || null })} />
-          </Field>
-          <Field label="Repeat">
-            <Select aria-label="Repeat" value={fields.recurrence ?? 'none'}
-              onValueChange={(selectedValue) => onChange({ recurrence: selectedValue as TaskEditorFields['recurrence'] })}>
-              <option value="none">Does not repeat</option>
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-            </Select>
-          </Field>
-          {additionalFields}
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        <aside className="flex min-h-0 flex-col border-t border-line bg-surface-2/30 md:border-s md:border-t-0">
+          <div className="flex shrink-0 items-center justify-between border-b border-line bg-surface-2/50 px-5 py-3">
+            <p className="text-[10px] font-medium tracking-[0.12em] text-fg-subtle uppercase">Details</p>
+          </div>
+          <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto px-5 py-4">
+            <div className="grid grid-cols-2 gap-2.5">
+              <Field label="Status">
+                <Select aria-label="Status" value={status?.id ?? ''} onValueChange={(selectedValue) => onChange({ statusId: selectedValue })}>
+                  {statuses.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                </Select>
+              </Field>
+              <Field label="Priority">
+                <Select aria-label="Priority" value={fields.priority} onValueChange={(selectedValue) => onChange({ priority: selectedValue as Priority })}>
+                  {PRIORITY_ORDER.map((priority) => <option key={priority} value={priority}>{PRIORITY_META[priority].label}</option>)}
+                </Select>
+              </Field>
+            </div>
+            {projects && <Field label="Project">
+              <Select aria-label="Task project" value={fields.projectId} onValueChange={(selectedValue) => onChange({ projectId: selectedValue })}>
+                {allowUnassignedProject && <option value="">No project</option>}
+                {projects.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+              </Select>
+            </Field>}
+            <Field label="Due date">
+              <Input type="date" aria-label="Due date" value={fields.dueDate ?? ''}
+                onChange={(event) => onChange({ dueDate: event.target.value || null })} />
+            </Field>
+            <Field label="Repeat">
+              <Select aria-label="Repeat" value={fields.recurrence ?? 'none'}
+                onValueChange={(selectedValue) => onChange({ recurrence: selectedValue as TaskEditorFields['recurrence'] })}>
+                <option value="none">Does not repeat</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </Select>
+            </Field>
+            {additionalFields}
+            {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          </div>
         </aside>
       </div>
 

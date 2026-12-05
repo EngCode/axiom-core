@@ -1325,6 +1325,11 @@ export function createSeedState(): AppState {
       { id: 'a-5', kind: 'issue', message: 'Completed WEB-5 · Ship dark mode toggle', at: daysAgo(2, 16) },
       { id: 'a-6', kind: 'project', message: 'Created project · Reading list', at: daysAgo(21, 10) },
     ],
+    timeEntries: [
+      { id: 't-axiom-1', projectId: 'p-axiom', taskId: 'i-axiom-16', description: 'Two-column task dialog', startedAt: daysAgo(0, 11), endedAt: daysAgo(0, 12), createdAt: daysAgo(0, 11) },
+      { id: 't-axiom-2', projectId: 'p-axiom', taskId: null, description: 'Docs screenshot refresh', startedAt: daysAgo(1, 14), endedAt: daysAgo(1, 15), createdAt: daysAgo(1, 14) },
+      { id: 't-web-1', projectId: 'p-web', taskId: null, description: 'Copy and layout pass', startedAt: daysAgo(2, 9), endedAt: daysAgo(2, 10), createdAt: daysAgo(2, 9) },
+    ],
     counters: { issue: 62 },
   }
 }

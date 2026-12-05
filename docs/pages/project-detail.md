@@ -25,10 +25,11 @@ and ignores completed issues.
 
 | Tab | Content |
 | --- | --- |
-| **Overview** | Open issues (six most urgent), progress, target/created dates, note count, milestone and document summaries |
+| **Overview** | Open issues (six most urgent), progress, target/created dates, note count, estimated and actual cost, milestone and document summaries |
 | **Issues** | Shared `IssueList`: grouped by status, add per group, drag reorder, inline complete and edit |
 | **Milestones** | Due date, status, linked issues and completion rollup |
 | **Documents** | Project-owned documents, created and opened in the shared editor |
+| **Time** | Tracked time entries with a running clock, a manual "log time" form and per-entry delete |
 | **Activity** | Project edits and task changes recorded for this project |
 
 Tabs are links (`?tab=issues`) so they are shareable and survive refresh.
@@ -37,7 +38,7 @@ Tabs are links (`?tab=issues`) so they are shareable and survive refresh.
 
 - Project cards open this page from the title, the `Details` link and the context menu.
 - Issue rows here use the same `IssueList`/`IssueRow` as the Issues screen: group add buttons, drag handles, click to edit, circle to complete, right-click or `⋯` for actions.
-- **Edit** opens the project dialog for the name, description, colour and target date. Issue keys stay the same.
+- **Edit** opens the project dialog for the name, description, colour, target date and manual cost fields (currency, estimated, actual). Issue keys stay the same.
 
 ![Project milestones](../assets/screens/preview-milestones.webp)
 

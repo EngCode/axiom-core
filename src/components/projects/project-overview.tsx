@@ -16,7 +16,7 @@ import { personalWorkflowStatuses } from '@/lib/personal/workflow-order'
 import { projectIssuesPath } from '@/lib/personal/issues-route'
 import { useApp } from '@/lib/store'
 import { useUI } from '@/lib/ui'
-import { formatDate } from '@/lib/utils'
+import { formatCurrency, formatDate } from '@/lib/utils'
 
 //=====> Personal Project Overview <=====//
 
@@ -69,6 +69,8 @@ export function ProjectOverview({ projectId }: { projectId: string }) {
         details={[
           { label: 'Created', value: formatDate(project.createdAt, 'long') },
           { label: 'Notes', value: projectNotes.length },
+          { label: 'Estimated', value: formatCurrency(project.estimatedCost, project.currency) },
+          { label: 'Actual', value: formatCurrency(project.actualCost, project.currency) },
         ]} />}
       extra={<>
         <Card>

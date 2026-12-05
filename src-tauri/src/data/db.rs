@@ -7,12 +7,14 @@
 
 use std::path::Path;
 
+use std::collections::HashMap;
+
 use rusqlite::{params, Connection, OptionalExtension, Result};
 
 use super::models::{
     ActivityEntry, Appearance, AppState, BackgroundSettings, Counters, Identity, Issue, LibrarySnapshot,
     MediaCopy, MediaItem, MediaKind,
-    MediaProgress, Note, Project, Volume,
+    MediaProgress, Note, Project, ProjectCost, TimeEntry, Volume,
 };
 
 pub const SCHEMA_VERSION: i64 = 4;
@@ -508,7 +510,7 @@ pub fn load_state(connection: &Connection) -> Result<Option<AppState>> {
         "SELECT id, name, key, description, color, status, created_at, target_date
          FROM projects ORDER BY rowid",
     )?;
-    let projects = project_stmt
+    let mut projects = project_stmt
         .query_map([], |row| {
             Ok(Project {
                 id: row.get(0)?,
@@ -519,9 +521,27 @@ pub fn load_state(connection: &Connection) -> Result<Option<AppState>> {
                 status: row.get(5)?,
                 created_at: row.get(6)?,
                 target_date: row.get(7)?,
+                currency: "USD".to_string(),
+                estimated_cost: None,
+                actual_cost: None,
             })
         })?
         .collect::<Result<Vec<_>>>()?;
+
+    let project_costs: HashMap<String, ProjectCost> = meta_value(connection, "projectCosts")?
+        .and_then(|value| serde_json::from_str(&value).ok())
+        .unwrap_or_default();
+    for project in &mut projects {
+        if let Some(cost) = project_costs.get(&project.id) {
+            project.currency = if cost.currency.is_empty() {
+                "USD".to_string()
+            } else {
+                cost.currency.clone()
+            };
+            project.estimated_cost = cost.estimated_cost;
+            project.actual_cost = cost.actual_cost;
+        }
+    }
 
     let mut issue_stmt = connection.prepare(
         "SELECT id, key, title, description, status, priority, project_id, labels,
@@ -599,6 +619,9 @@ pub fn load_state(connection: &Connection) -> Result<Option<AppState>> {
     let note_folders = meta_value(connection, "noteFolders")?
         .and_then(|value| serde_json::from_str(&value).ok())
         .unwrap_or_default();
+    let time_entries = meta_value(connection, "timeEntries")?
+        .and_then(|value| serde_json::from_str(&value).ok())
+        .unwrap_or_default();
 
     let appearance = Appearance {
         background: BackgroundSettings {
@@ -645,6 +668,7 @@ pub fn load_state(connection: &Connection) -> Result<Option<AppState>> {
         history: meta_value(connection, "history")?
             .and_then(|value| serde_json::from_str(&value).ok())
             .unwrap_or_default(),
+        time_entries,
         counters: Counters {
             issue: issue_counter,
         },
@@ -753,6 +777,31 @@ pub fn save_state(connection: &mut Connection, state: &AppState) -> Result<()> {
         &transaction,
         "noteFolders",
         &serde_json::to_string(&state.note_folders).unwrap_or_else(|_| "{}".to_string()),
+    )?;
+
+    let project_costs: HashMap<String, ProjectCost> = state
+        .projects
+        .iter()
+        .map(|project| {
+            (
+                project.id.clone(),
+                ProjectCost {
+                    currency: project.currency.clone(),
+                    estimated_cost: project.estimated_cost,
+                    actual_cost: project.actual_cost,
+                },
+            )
+        })
+        .collect();
+    set_meta(
+        &transaction,
+        "projectCosts",
+        &serde_json::to_string(&project_costs).unwrap_or_else(|_| "{}".to_string()),
+    )?;
+    set_meta(
+        &transaction,
+        "timeEntries",
+        &serde_json::to_string(&state.time_entries).unwrap_or_else(|_| "[]".to_string()),
     )?;
 
     set_meta(

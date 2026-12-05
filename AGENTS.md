@@ -101,8 +101,14 @@ None open. The documentation and screenshot refresh is in Testing QA under AXI-2
 | Area | Issue | Task |
 | --- | --- | --- |
 | i18n | Multi-language support | AXI-303 |
-| Projects | Project cost tracking | AXI-304 |
-| Tasks | Time tracker for projects and issues | AXI-305 |
+
+### In progress (merged on main after v0.3.11)
+
+| Feature | Task |
+| --- | --- |
+| Two-column task details dialog | AXI-306 |
+| Project cost tracking (manual estimated/actual) | AXI-304 |
+| Time tracker for projects and issues | AXI-305 |
 
 ### Shipped in v0.3.11 (was recommended)
 
@@ -112,12 +118,6 @@ None open. The documentation and screenshot refresh is in Testing QA under AXI-2
 | Recurring tasks and local reminders | AXI-294 |
 | Writing templates and internal links | AXI-295 |
 | Task dependencies and project planning | AXI-296 |
-
-### Merged on main after v0.3.11
-
-| Feature | Task |
-| --- | --- |
-| Two-column task details dialog | AXI-306 |
 
 ### Gotchas
 
@@ -132,8 +132,9 @@ None open. The documentation and screenshot refresh is in Testing QA under AXI-2
 Work happens on `main`, with `staging` kept as the previous promotion line. Releases: bump the version, update the changelog, push the tag `v<version>`.
 
 - **Testing QA (awaiting maintainer):** AXI-299, AXI-306.
-- **Todo:** AXI-303, AXI-304.
-- **Backlog:** AXI-305.
+- **In progress:** AXI-304, AXI-305.
+- **Todo:** AXI-303.
+- **Backlog:** none.
 
 Tasks are read and updated through the Axiom Core Local API (the `axiom-core` agent skill): list the AXI tasks, set a task to `in_progress` when you start, and add a note on what changed, the commits and how it was verified.
 

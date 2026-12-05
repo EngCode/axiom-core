@@ -39,3 +39,8 @@ export const PROJECT_STATUS_META: Record<ProjectStatus, { label: string; tone: s
 }
 
 export const PROJECT_COLOR_ORDER: ProjectColor[] = ['violet', 'blue', 'emerald', 'amber', 'rose', 'cyan']
+
+/** Currency codes offered in the project cost fields. */
+export const CURRENCIES = ['USD', 'EUR', 'GBP', 'SAR', 'AED', 'EGP'] as const
+
+export const DEFAULT_CURRENCY = 'USD'

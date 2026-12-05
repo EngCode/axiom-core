@@ -27,6 +27,7 @@ import {
 import { STATUS_META, STATUS_ORDER } from '@/lib/meta'
 import { TaskEditor, taskDialogClassName, type TaskEditorFields } from '@/components/tasks/task-editor'
 import { TaskChecklist } from '@/components/tasks/task-checklist'
+import { TaskTimerCard } from '@/components/tasks/time-tracker'
 import { ActivityTimeline } from '@/components/activity/activity-timeline'
 import { useApp } from '@/lib/store'
 import type { Issue, Status } from '@/lib/types'
@@ -374,17 +375,20 @@ function IssueForm({
       onSubmit={handleSubmit}
       onDelete={issue ? handleDelete : undefined}
       additionalFields={
-        <Field label="Blocked by">
-          <Select aria-label="Blocked by" value={fields.blockedBy ?? ''}
-            onValueChange={(selectedValue) => setFields((current) => ({ ...current, blockedBy: selectedValue || undefined }))}>
-            <option value="">None</option>
-            {state.issues.filter((candidate) => candidate.id !== issue?.id).map((candidate) => (
-              <option key={candidate.id} value={candidate.id}>
-                {candidate.key ? `${candidate.key} · ` : ''}{candidate.title}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <>
+          <Field label="Blocked by">
+            <Select aria-label="Blocked by" value={fields.blockedBy ?? ''}
+              onValueChange={(selectedValue) => setFields((current) => ({ ...current, blockedBy: selectedValue || undefined }))}>
+              <option value="">None</option>
+              {state.issues.filter((candidate) => candidate.id !== issue?.id).map((candidate) => (
+                <option key={candidate.id} value={candidate.id}>
+                  {candidate.key ? `${candidate.key} · ` : ''}{candidate.title}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {issue && <TaskTimerCard taskId={issue.id} projectId={issue.projectId} />}
+        </>
       }
       onCancel={onClose}
     >

@@ -19,6 +19,7 @@ import { ProjectStats } from '@/components/projects/project-overview-panels'
 import { ProjectOverview } from '@/components/projects/project-overview'
 import { PersonalIssuesView } from '@/components/issues/personal-issues-view'
 import { ProjectDocuments } from '@/components/projects/project-records'
+import { ProjectTimePanel } from '@/components/tasks/time-tracker'
 
 //=====> Project Detail Page <=====//
 
@@ -27,6 +28,7 @@ const TABS = [
   { id: 'issues', label: 'Issues' },
   { id: 'milestones', label: 'Milestones' },
   { id: 'documents', label: 'Documents' },
+  { id: 'time', label: 'Time' },
   { id: 'history', label: 'Activity' },
 ] as const
 
@@ -127,6 +129,7 @@ export default function ProjectDetailPage() {
       {tab === 'issues' ? <PersonalIssuesView key={project.id} projectId={project.id} /> : null}
       {tab === 'milestones' ? <ProjectMilestones key={project.id} projectId={project.id} /> : null}
       {tab === 'documents' ? <ProjectDocuments projectId={project.id} /> : null}
+      {tab === 'time' ? <ProjectTimePanel projectId={project.id} /> : null}
 
       {tab === 'history' ? (
         <Card>

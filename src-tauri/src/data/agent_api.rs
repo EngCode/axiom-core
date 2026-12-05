@@ -90,6 +90,9 @@ pub fn create_project(connection: &mut Connection, draft: ProjectDraft) -> ApiRe
         status: status.into(),
         created_at: stamp.clone(),
         target_date: draft.target_date,
+        currency: "USD".into(),
+        estimated_cost: None,
+        actual_cost: None,
     };
     state.projects.push(project.clone());
     super::history::record_project_created(connection, &mut state, &project).map_err(storage_error)?;

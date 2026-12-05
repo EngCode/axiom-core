@@ -22,6 +22,7 @@ import type {
   Project,
   Status,
   Theme,
+  TimeEntry,
   WorkflowStatus,
 } from '@/lib/types'
 import { uid } from '@/lib/utils'
@@ -64,6 +65,9 @@ export type PersonalAction =
   | { type: 'folder/update'; id: string; patch: Partial<FolderRecord> }
   | { type: 'folder/remove'; id: string }
   | { type: 'noteFolder/set'; noteId: string; folderId: string | null }
+  | { type: 'time/add'; entry: TimeEntry }
+  | { type: 'time/update'; id: string; patch: Partial<TimeEntry> }
+  | { type: 'time/remove'; id: string }
 
 function withActivity(
   state: AppState,
@@ -232,7 +236,11 @@ function reducePersonalState(state: AppState, action: PersonalAction): AppState 
       const current = state.issues.find((issue) => issue.id === action.id)
       if (!current) return state
       return withActivity(
-        { ...state, issues: state.issues.filter((issue) => issue.id !== action.id) },
+        {
+          ...state,
+          issues: state.issues.filter((issue) => issue.id !== action.id),
+          timeEntries: state.timeEntries.filter((entry) => entry.taskId !== action.id),
+        },
         `Deleted ${current.key} · ${current.title}`,
         'issue',
       )
@@ -304,6 +312,11 @@ function reducePersonalState(state: AppState, action: PersonalAction): AppState 
             ? state.notes.filter((note) => note.projectId !== action.id)
             : state.notes.map((note) =>
                 note.projectId === action.id ? { ...note, projectId: target } : note,
+              ),
+          timeEntries: cascade
+            ? state.timeEntries.filter((entry) => entry.projectId !== action.id)
+            : state.timeEntries.map((entry) =>
+                entry.projectId === action.id ? { ...entry, projectId: target } : entry,
               ),
         },
         `Deleted project · ${project.name}`,
@@ -468,6 +481,19 @@ function reducePersonalState(state: AppState, action: PersonalAction): AppState 
       else delete noteFolders[action.noteId]
       return { ...state, noteFolders }
     }
+    case 'time/add':
+      return { ...state, timeEntries: [action.entry, ...state.timeEntries] }
+
+    case 'time/update':
+      return {
+        ...state,
+        timeEntries: state.timeEntries.map((entry) =>
+          entry.id === action.id ? { ...entry, ...action.patch } : entry,
+        ),
+      }
+
+    case 'time/remove':
+      return { ...state, timeEntries: state.timeEntries.filter((entry) => entry.id !== action.id) }
     case 'theme/set':
       return { ...state, theme: action.theme }
 
