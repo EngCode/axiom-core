@@ -100,7 +100,22 @@ None open.
 
 | Area | Issue | Task |
 | --- | --- | --- |
-| i18n | Multi-language support | AXI-303 |
+| i18n | Multi-language support (under assessment — see `docs/features/i18n.md`) | AXI-303 |
+
+### Team feature parity (planned)
+
+| Feature | Task |
+| --- | --- |
+| Team saved views and filters | AXI-307 |
+| Team task labels | AXI-308 |
+| Team task dependencies | AXI-309 |
+| Team project colour, status and archive | AXI-310 |
+| Team recurring tasks and reminders | AXI-311 |
+| Team writing templates and internal links | AXI-312 |
+| Team time tracking | AXI-313 |
+| Team project cost | AXI-314 |
+
+See `docs/features/team-parity.md` for the gap inventory and delivery order.
 
 ### Shipped in v0.3.12
 
@@ -133,8 +148,8 @@ None open.
 Work happens on `main`, with `staging` kept as the previous promotion line. Releases: bump the version, update the changelog, push the tag `v<version>`.
 
 - **Testing QA (awaiting maintainer):** none.
-- **Todo:** AXI-303.
-- **Backlog:** none.
+- **Todo:** AXI-303 (i18n assessment — decision pending).
+- **Backlog:** AXI-307, AXI-308, AXI-309, AXI-310, AXI-311, AXI-312, AXI-313, AXI-314.
 
 Tasks are read and updated through the Axiom Core Local API (the `axiom-core` agent skill): list the AXI tasks, set a task to `in_progress` when you start, and add a note on what changed, the commits and how it was verified.
 
