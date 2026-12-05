@@ -34,7 +34,7 @@ export function TaskStatusSection({ status, count, subtasks = 0, onAdd, children
       className={cn(orderTarget && 'border-accent bg-accent/5', orderDragging && 'opacity-55')}>
       <div className="flex items-center gap-2 px-3 py-2">
         {orderGrip}
-        {count > 0 && <IconButton label={`${collapsed ? 'Expand' : 'Collapse'} ${status.label}`} className="size-7"
+        {count > 0 && <IconButton label={`${collapsed ? 'Expand' : 'Collapse'} ${status.label}`} size="sm"
           aria-expanded={!collapsed} onClick={() => setCollapsed((value) => !value)}>
           <ChevronRight className={cn('size-3.5', !collapsed && 'rotate-90')} />
         </IconButton>}
@@ -43,7 +43,7 @@ export function TaskStatusSection({ status, count, subtasks = 0, onAdd, children
         <span className="text-[10.5px] text-fg-subtle tabular-nums">{count}</span>
         {subtasks > 0 && <span className="text-[10.5px] text-fg-subtle/70">· {subtasks} subtask{subtasks === 1 ? '' : 's'}</span>}
         <span className="hidden text-[10.5px] text-fg-subtle/70 sm:inline">· {STATUS_META[status.role].hint}</span>
-        {onAdd && <IconButton label={`New ${status.label.toLowerCase()} issue`} onClick={onAdd} className="ms-auto size-7">
+        {onAdd && <IconButton label={`New ${status.label.toLowerCase()} issue`} onClick={onAdd} size="sm" className="ms-auto">
           <Plus className="size-3.5" />
         </IconButton>}
       </div>

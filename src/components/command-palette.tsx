@@ -47,7 +47,8 @@ interface PaletteItem {
 const GROUP_ORDER: PaletteItem['group'][] = ['Pages', 'Actions', 'Issues', 'Notes']
 
 export function CommandPalette() {
-  const { state, setTheme, addNote } = useApp()
+  const { state, setTheme, customThemes, addNote } = useApp()
+  const activeTheme = customThemes.active
   const { paletteQuery, setPaletteQuery, closePalette, openIssueDialog } = useUI()
   const navigate = useNavigate()
   const query = paletteQuery ?? ''
@@ -191,11 +192,11 @@ export function CommandPalette() {
       actions.push({
         id: 'action-theme',
         group: 'Actions',
-        title: 'Theme: '+themeMeta(state.theme).name,
+        title: 'Theme: ' + (activeTheme?.name ?? themeMeta(state.theme).name),
         subtitle: 'Switch to the next theme',
         icon: <Palette className="size-3.5" />,
         keywords: 'appearance theme',
-        run: () => setTheme(nextTheme(state.theme).id),
+        run: () => setTheme(nextTheme(activeTheme?.base ?? state.theme).id),
       })
     }
 
@@ -220,7 +221,7 @@ export function CommandPalette() {
     }))
 
     return [...navigation, ...actions, ...issues, ...notes]
-  }, [state.issues, state.notes, state.projects, state.theme, navigate, openIssueDialog, addNote, setTheme])
+  }, [state.issues, state.notes, state.projects, state.theme, activeTheme, navigate, openIssueDialog, addNote, setTheme])
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()

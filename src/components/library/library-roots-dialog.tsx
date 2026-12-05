@@ -152,7 +152,7 @@ export function RootsDialog({
               readOnly
               placeholder="Choose a folder…"
               aria-label="Root folder"
-              className="h-8 font-mono text-[10.5px]"
+              controlSize="sm" className="font-mono text-[10.5px]"
             />
             <Button variant="secondary" size="sm" onClick={() => void chooseFolder()}>
               <FolderSearch className="size-3.5" />
@@ -167,7 +167,7 @@ export function RootsDialog({
                   setKind(selectedValue as ScanRootKind)
                   setCategoryId('')
                 }}
-                className="h-8 text-[11.5px]"
+                controlSize="sm" className="text-[11.5px]"
               >
                 {KIND_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -180,7 +180,7 @@ export function RootsDialog({
               <Select
                 value={categoryId}
                 onValueChange={(selectedValue) => setCategoryId(selectedValue)}
-                className="h-8 text-[11.5px]"
+                controlSize="sm" className="text-[11.5px]"
                 disabled={applicable.length === 0}
               >
                 <option value="">Detect per folder</option>
@@ -198,7 +198,7 @@ export function RootsDialog({
                 max={12}
                 value={depth}
                 onChange={(event) => setDepth(Number(event.target.value))}
-                className="h-8 text-[11.5px]"
+                controlSize="sm" className="text-[11.5px]"
               />
             </Field>
             <Field label="Genre level (0 = auto)">
@@ -208,7 +208,7 @@ export function RootsDialog({
                 max={12}
                 value={genreLevel}
                 onChange={(event) => setGenreLevel(Number(event.target.value))}
-                className="h-8 text-[11.5px]"
+                controlSize="sm" className="text-[11.5px]"
               />
             </Field>
           </div>

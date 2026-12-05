@@ -36,7 +36,7 @@ export function TeamMembersDialog({ members, accountId, pending, onRoleChange, o
                 <span className="text-xs text-fg-muted">Admin · You</span>
               ) : (
                 <>
-                  <Select aria-label={`Role for ${member.name}`} className="h-8 w-28" value={member.role} disabled={pending} onValueChange={(selectedValue) => {
+                  <Select aria-label={`Role for ${member.name}`} controlSize="sm" className="w-28" value={member.role} disabled={pending} onValueChange={(selectedValue) => {
                     void onRoleChange(member.id, selectedValue as Role)
                   }}>
                     {Object.entries(ROLES).map(([role, label]) => <option key={role} value={role}>{label}</option>)}

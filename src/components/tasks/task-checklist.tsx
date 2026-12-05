@@ -63,7 +63,7 @@ export function TaskChecklist({ items, onAdd, onToggle, onRemove, maxLength }: {
           maxLength={maxLength}
           aria-label="New checklist item"
           placeholder="Add a checklist item…"
-          className="h-7 text-[11.5px]"
+          controlSize="sm" className="text-[11.5px]"
         />
         <Button
           type="button"

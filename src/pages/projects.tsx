@@ -254,7 +254,7 @@ function PersonalProjectCard({
               const rect = event.currentTarget.getBoundingClientRect()
               setMenu({ x: rect.right - 8, y: rect.bottom + 4 })
             }}
-            className="grid size-7 shrink-0 place-items-center rounded-control text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+            className="grid size-7 shrink-0 place-items-center rounded-control text-fg-muted hover:bg-surface-2 hover:text-fg"
           >
             <MoreHorizontal className="size-3.5" />
           </ActionButton>

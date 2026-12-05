@@ -26,7 +26,7 @@ import { cn, initials } from '@/lib/utils'
 import { ActionButton, TextControl } from './sdk-controls'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
-type ButtonSize = 'sm' | 'md'
+type ControlSize = 'sm' | 'md'
 
 //=====> Button & Icon Primitives <=====//
 
@@ -40,9 +40,14 @@ const buttonVariants: Record<ButtonVariant, string> = {
     'border border-danger/25 bg-danger/10 text-danger hover:border-danger/40 hover:bg-danger/15',
 }
 
-const buttonSizes: Record<ButtonSize, string> = {
-  sm: 'h-8 gap-1.5 rounded-control px-2.5 text-[12.5px]',
-  md: 'h-9 gap-2 rounded-control px-3.5 text-[13px]',
+const controlHeights: Record<ControlSize, string> = {
+  sm: 'h-9',
+  md: 'h-[42px]',
+}
+
+const buttonSizes: Record<ControlSize, string> = {
+  sm: 'gap-1.5 px-2.5 text-xs',
+  md: 'gap-2 px-3.5 text-[13px]',
 }
 
 export function Button({
@@ -51,16 +56,17 @@ export function Button({
   className,
   type = 'button',
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ControlSize }) {
   return (
     <ActionButton
       type={type}
       data-action-variant={variant}
       className={cn(
-        'action-control inline-flex w-auto select-none items-center justify-center whitespace-normal font-medium outline-none',
+        'action-control inline-flex w-auto select-none items-center justify-center rounded-control whitespace-normal font-medium outline-none',
         'focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-0',
         'disabled:pointer-events-none disabled:opacity-50',
         buttonVariants[variant],
+        controlHeights[size],
         buttonSizes[size],
         className,
       )}
@@ -73,16 +79,18 @@ export function IconButton({
   className,
   label,
   children,
+  size = 'md',
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; size?: ControlSize }) {
   return (
     <ActionButton
       type="button"
       aria-label={label}
       title={label}
       className={cn(
-        'action-control grid size-8 shrink-0 place-items-center rounded-control text-fg-subtle',
+        'action-control grid shrink-0 place-items-center rounded-control text-fg-subtle',
         'hover:bg-surface-2 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none',
+        controlHeights[size], size === 'sm' ? 'w-9' : 'w-[42px]',
         className,
       )}
       {...props}
@@ -175,7 +183,7 @@ export function CardHeader({
     <div className={cn('flex items-center justify-between gap-3 px-4 py-2.5', className)}>
       <div className="flex min-w-0 items-center gap-2">
         {icon}
-        <h2 className="truncate text-[13px] font-medium tracking-[-0.01em] text-fg">{title}</h2>
+        <h2 className="truncate text-sm font-semibold tracking-[-0.01em] text-fg">{title}</h2>
         {hint ? <span className="truncate text-[11.5px] text-fg-subtle">{hint}</span> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
@@ -185,14 +193,14 @@ export function CardHeader({
 
 //=====> Form Controls <=====//
 
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className, controlSize = 'md', ...props }: InputHTMLAttributes<HTMLInputElement> & { controlSize?: ControlSize }) {
   return (
     <TextControl
       className={cn(
-        'control-field h-9 w-full rounded-control border border-line px-3 text-[13px] text-fg',
+        'control-field w-full rounded-control border border-line px-3 text-[13px] text-fg',
         'outline-none placeholder:text-fg-subtle',
         'hover:border-line-strong focus:border-accent/60 focus:ring-2 focus:ring-accent/20',
-        className,
+        controlHeights[controlSize], className,
       )}
       {...props}
     />
@@ -200,6 +208,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
 }
 
 type SelectProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange' | 'value' | 'defaultValue'> & {
+  controlSize?: ControlSize
   value?: string
   defaultValue?: string
   required?: boolean
@@ -207,7 +216,7 @@ type SelectProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange' | 'v
 }
 
 export function Select({
-  className, children, value, defaultValue, onValueChange, name, form, required, disabled, id,
+  className, children, value, defaultValue, onValueChange, name, form, required, disabled, id, controlSize = 'md',
   'aria-label': label, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy,
   ...props
 }: SelectProps) {
@@ -238,10 +247,10 @@ export function Select({
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         className={cn(
-          'action-control control-face flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-control border border-line py-0 ps-3 pe-2.5',
+          'action-control control-face flex w-full min-w-0 items-center justify-between gap-2 rounded-control border border-line py-0 ps-3 pe-2.5',
           'text-[13px] text-fg outline-none',
           'hover:border-line-strong focus:border-accent/60 focus:ring-2 focus:ring-accent/20',
-          className,
+          controlHeights[controlSize], className,
         )}
         type="button"
         {...props}
@@ -325,19 +334,19 @@ export function PageHeader({
   actions?: ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div className="min-w-0">
+    <div className="flex flex-col gap-4 border-b border-line pb-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+      <div className="min-w-0 sm:flex-[1_1_18rem]">
         {eyebrow ? (
-          <p className="text-[10.5px] font-medium tracking-[0.16em] text-fg-subtle uppercase">
+          <p className="mb-1.5 text-[10.5px] font-semibold tracking-[0.12em] text-fg-muted uppercase">
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="mt-1.5 font-display text-[23px] font-semibold tracking-[-0.025em] text-fg">{title}</h1>
+        <h1 className="wrap-anywhere font-display text-[clamp(1.375rem,2vw,1.75rem)] leading-tight font-semibold tracking-tight text-fg">{title}</h1>
         {description ? (
-          <p className="mt-1.5 max-w-2xl text-[13.5px] leading-6 text-fg-muted">{description}</p>
+          <p className="mt-1.5 max-w-2xl wrap-anywhere text-[13.5px] leading-6 text-fg-muted">{description}</p>
         ) : null}
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   )
 }

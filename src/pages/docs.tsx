@@ -57,7 +57,7 @@ export default function DocsPage() {
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search docs…"
                 aria-label="Search documentation"
-                className="h-8 ps-8 text-[12.5px]"
+                controlSize="sm" className="ps-8 text-[12.5px]"
               />
             </div>
           </div>

@@ -4,15 +4,18 @@
  * ===> 03 - Appearance Controls
  */
 
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CalendarDays, Check, CircleCheck, FolderKanban, LayoutGrid, Plus, RotateCcw, Upload } from 'lucide-react'
 
 import { BackgroundLayer } from '@/components/app-background'
+import { ThemeEditor } from '@/components/appearance/theme-editor'
 import { BrandMark } from '@/components/brand-mark'
 import { TextControl, ToggleButton } from '@/components/sdk-controls'
-import { Button, Field, Input, Select } from '@/components/ui'
+import { Button, Field, Input, PageHeader, Select } from '@/components/ui'
 import { BACKGROUND_KINDS, BACKGROUND_SCOPES, DEFAULT_APPEARANCE } from '@/lib/appearance'
 import { useApp } from '@/lib/store'
+import { themePreviewStyle, type CustomTheme } from '@/lib/themes/custom-themes'
 import { THEMES, themeMeta } from '@/lib/themes/registry'
 import type { BackgroundKind, BackgroundScope, BackgroundSettings } from '@/lib/types'
 
@@ -46,12 +49,15 @@ async function resizeBackgroundImage(file: File): Promise<string> {
 
 //=====> Workspace Preview <=====//
 
-function WorkspacePreview({ name, theme, background }: { name: string; theme: string; background: BackgroundSettings }) {
+function WorkspacePreview({ name, theme, background, draft }: {
+  name: string; theme: string; background: BackgroundSettings; draft: CustomTheme | null
+}) {
   return (
-    <section aria-label="Live workspace preview" className="appearance-preview min-w-0 overflow-hidden rounded-card border border-line">
+    <section aria-label="Live workspace preview" data-theme={draft?.base} style={draft ? themePreviewStyle(draft) : undefined}
+      className="appearance-preview min-w-0 overflow-hidden rounded-card border border-line">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-4 py-3">
         <h2 className="text-[13px] font-semibold text-fg">Live preview</h2>
-        <span className="rounded-full border border-line bg-surface-2 px-2.5 py-1 text-[11px] text-fg-muted">{theme}</span>
+        <span className="rounded-full border border-line bg-surface-2 px-2.5 py-1 text-[11px] text-fg-muted">{draft?.name ?? theme}</span>
       </div>
       <div className="appearance-preview-cover relative isolate p-4 sm:p-7">
         {background.scope === 'window' && <BackgroundLayer background={background} />}
@@ -100,7 +106,8 @@ function WorkspacePreview({ name, theme, background }: { name: string; theme: st
 //=====> Appearance Controls <=====//
 
 export default function AppearancePage() {
-  const { state, setTheme, updateBackground, updatePageBackground } = useApp()
+  const { state, setTheme, customThemes, updateBackground, updatePageBackground } = useApp()
+  const [themeDraft, setThemeDraft] = useState<CustomTheme | null>(null)
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedPage = searchParams.get('page') ?? ''
   const targets = [...PAGE_TARGETS, ...Object.keys(state.appearance.pageBackgrounds)
@@ -122,18 +129,15 @@ export default function AppearancePage() {
 
   return (
     <div className="space-y-5">
-      <header>
-        <h1 className="text-[clamp(1.75rem,3vw,2.35rem)] leading-tight font-semibold tracking-[-0.045em]">Appearance</h1>
-        <p className="mt-1.5 text-[13px] text-fg-muted">Choose a theme and customize your workspace background.</p>
-      </header>
+      <PageHeader title="Appearance" description="Choose a theme, customize its colors, or set a workspace background." />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(19rem,1fr)]">
-        <WorkspacePreview name={state.identity.appName} theme={selected.name} background={background} />
+        <WorkspacePreview name={state.identity.appName} theme={customThemes.active?.name ?? selected.name} background={background} draft={themeDraft} />
         <aside aria-label="Appearance settings" className="material-panel space-y-5 rounded-card border p-4 sm:p-5">
           <section aria-labelledby="theme-style-label">
             <h2 id="theme-style-label" className="text-[14px] font-semibold">Theme style</h2>
             <div role="group" aria-label="Themes" className="mt-3 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
               {THEMES.map((theme) => (
-                <ToggleButton key={theme.id} pressed={state.theme === theme.id}
+                <ToggleButton key={theme.id} pressed={!customThemes.active && state.theme === theme.id}
                   aria-label={theme.name} title={theme.description} onPressedChange={() => setTheme(theme.id)}
                   className="relative grid min-w-0 gap-1.5 rounded-control p-0.5 text-center aria-pressed:ring-1 aria-pressed:ring-accent/60">
                   <span data-theme={theme.id} className="appearance-swatch relative grid min-h-14 place-items-center rounded-control border text-xl font-semibold">
@@ -141,11 +145,16 @@ export default function AppearancePage() {
                     <span data-swatch-dot="" className="absolute end-1.5 bottom-1.5 size-1.5 rounded-full" />
                   </span>
                   <span className="truncate pb-1 text-[11px] font-medium text-fg">{theme.name}</span>
-                  {state.theme === theme.id && <Check aria-hidden="true" className="absolute -end-1 -top-1 size-4 rounded-full bg-accent-strong p-0.5 text-accent-fg" />}
+                  {!customThemes.active && state.theme === theme.id && <Check aria-hidden="true" className="absolute -end-1 -top-1 size-4 rounded-full bg-accent-strong p-0.5 text-accent-fg" />}
                 </ToggleButton>
               ))}
             </div>
-            <p className="mt-3 text-[11px] text-fg-muted">{selected.description}</p>
+            <p className="mt-3 text-[11px] text-fg-muted">{customThemes.active?.name ?? selected.description}</p>
+          </section>
+
+          <section className="space-y-3 border-t border-line pt-4" aria-labelledby="custom-theme-label">
+            <h2 id="custom-theme-label" className="text-[14px] font-semibold">Custom theme</h2>
+            <ThemeEditor onPreview={setThemeDraft} />
           </section>
 
           <section className="space-y-3 border-t border-line pt-4" aria-labelledby="background-label">

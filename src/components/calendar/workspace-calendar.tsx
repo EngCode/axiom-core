@@ -202,7 +202,7 @@ export function WorkspaceCalendar({ entries, projects, initialProject, onOpen, o
           <Button size="sm" variant="ghost" onClick={() => setDate(today)}>Today</Button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Select aria-label="Filter calendar by project" value={currentProject} onValueChange={setProject} className="h-8 w-36 text-[12px]">
+          <Select aria-label="Filter calendar by project" value={currentProject} onValueChange={setProject} controlSize="sm" className="w-36 text-[12px]">
             <option value="">All projects</option>
             {projects.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
           </Select>

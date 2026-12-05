@@ -41,9 +41,9 @@
   --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
 
-  --font-sans: var(--theme-sans-font);
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --font-display: var(--theme-display-font);
+  --font-sans: 'Poppins', system-ui, sans-serif;
+  --font-mono: var(--font-sans);
+  --font-display: var(--font-sans);
   --radius-card: var(--theme-radius-card);
   --radius-control: var(--theme-radius-control);
 
@@ -266,7 +266,7 @@ button:disabled {
   border-radius: 3px;
   background: var(--surface-2);
   padding: 0.1rem 0.3rem;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: var(--font-sans);
   font-size: 0.85em;
 }
 
@@ -307,6 +307,8 @@ button:disabled {
   --ui-ring: var(--accent);
   --ui-ring-border: var(--accent);
   --ui-radius: var(--theme-radius-control);
+  --ui-font-sans: var(--font-sans);
+  --ui-font-mono: var(--font-sans);
 }
 
 /* Let Axiom-styled parts use the app's utilities while retaining SDK behavior styles. */

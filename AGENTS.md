@@ -7,7 +7,7 @@
 - **Last updated:** 2026-12-05
 - **Axiom project:** Axiom Core (`AXI`)
 - **Branches:**
-  - `main` is the stable line and the working branch (latest tagged release `v0.3.12`).
+  - `main` is the stable line and the working branch (latest tagged release `v0.3.13`).
   - `staging` is kept as the previous promotion line.
   - `codex/*` feature branches were retired; work now happens on `main`.
 - **Maintainer:** Abdullah Ramadan
@@ -25,7 +25,7 @@ Axiom Core is Abdullah Ramadan's local-first project and task manager. Personal 
 | Item | Value |
 | --- | --- |
 | App name | Axiom Core |
-| Version | 0.3.12 |
+| Version | 0.3.13 |
 | Frontend | React 19 + TypeScript + Vite + Tailwind 4 |
 | Desktop | Tauri 2 (Rust) |
 | Database | SQLite (Personal) |

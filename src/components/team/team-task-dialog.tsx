@@ -59,7 +59,7 @@ function TaskLabelsField({ labels, onChange }: { labels: string[]; onChange: (la
           ))}
         </div>
       )}
-      <Input className="h-7 text-[11.5px]" value={draft} onChange={(event) => setDraft(event.target.value)}
+      <Input controlSize="sm" className="text-[11.5px]" value={draft} onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ',') { event.preventDefault(); add() } }}
         placeholder="Add a label…" aria-label="Add label" />
     </Field>

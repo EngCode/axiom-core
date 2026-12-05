@@ -30,27 +30,28 @@ export function ProjectCard({
 }) {
   return (
     <Card {...props} className={cn(
-      'group flex cursor-pointer flex-col p-4 transition-colors hover:border-line-strong',
+      'group flex cursor-pointer flex-col transition-colors focus-within:border-line-strong hover:border-line-strong',
       className,
     )}>
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-3 px-4 pt-4">
         <span
-          className={cn('grid size-9 shrink-0 place-items-center rounded-lg transition-transform duration-150 group-hover:scale-105', !color && 'bg-accent-soft text-accent')}
+          aria-hidden="true"
+          className={cn('grid size-9 shrink-0 place-items-center rounded-control', !color && 'bg-accent-soft text-accent')}
           style={color ? { backgroundColor: `color-mix(in oklab, ${color} 16%, transparent)`, color } : undefined}
         >
           <FolderKanban className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[13.5px] font-medium text-fg">
-            <Link to={href} className="outline-none transition-colors hover:text-accent focus-visible:text-accent">{title}</Link>
+          <h3 className="text-sm font-semibold text-fg">
+            <Link to={href} className="block truncate rounded-control transition-colors hover:text-accent hover:underline" title={title}>{title}</Link>
           </h3>
-          <p className="mt-0.5 truncate text-[10.5px] text-fg-subtle">{subtitle}</p>
+          <p className="mt-0.5 truncate text-[11.5px] text-fg-muted">{subtitle}</p>
         </div>
         {headerActions}
       </div>
-      <p className="mt-3 min-h-[2.4rem] text-[12px] leading-5 text-fg-muted">{description || 'No description yet.'}</p>
-      <div className="mt-4"><ProjectProgress done={done} total={total} color={color} /></div>
-      {actions && <div className="mt-3.5 flex items-center gap-1.5">{actions}</div>}
+      {description && <p className="mt-3 wrap-anywhere px-4 text-[13px] leading-5 text-fg-muted">{description}</p>}
+      <div className="mt-auto px-4 pt-4 pb-3"><ProjectProgress done={done} total={total} color={color} /></div>
+      {actions && <div className="flex flex-wrap items-center gap-1.5 border-t border-line px-4 py-2.5">{actions}</div>}
     </Card>
   )
 }

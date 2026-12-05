@@ -7,6 +7,11 @@ import { MaterialLighting } from './components/material-lighting'
 import { WindowTitleBar } from './components/window-title-bar'
 import { isTauri } from './lib/tauri'
 import { QuickCaptureApp } from './pages/quick-capture'
+import '@fontsource/poppins/400.css'
+import '@fontsource/poppins/500.css'
+import '@fontsource/poppins/600.css'
+import '@fontsource/poppins/700.css'
+import '@fontsource/poppins/400-italic.css'
 import './index.css'
 
 /**

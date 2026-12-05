@@ -59,7 +59,7 @@ export default function ToolsPage() {
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search tools…"
             aria-label="Search tools"
-            className="h-8 ps-8 text-[12px]"
+            controlSize="sm" className="ps-8 text-[12px]"
           />
         </div>
         <div className="flex flex-wrap items-center gap-1">

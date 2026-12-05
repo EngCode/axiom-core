@@ -269,7 +269,7 @@ export function ItemDrawer({
                   <Select
                     value={draftStatus}
                     onValueChange={(selectedValue) => setDraftStatus(selectedValue)}
-                    className="h-8 text-[11.5px]"
+                    controlSize="sm" className="text-[11.5px]"
                   >
                     {STATUS_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
@@ -287,7 +287,7 @@ export function ItemDrawer({
                     value={draftRating}
                     onChange={(event) => setDraftRating(event.target.value)}
                     placeholder="0–10"
-                    className="h-8 text-[11.5px]"
+                    controlSize="sm" className="text-[11.5px]"
                   />
                 </Field>
                 <Field label="Genre">
@@ -301,7 +301,7 @@ export function ItemDrawer({
                   <Select
                     value={draftCategory}
                     onValueChange={(selectedValue) => setDraftCategory(selectedValue)}
-                    className="h-8 text-[11.5px]"
+                    controlSize="sm" className="text-[11.5px]"
                   >
                     <option value="">Uncategorised</option>
                     {applicableCategories.map((category) => (

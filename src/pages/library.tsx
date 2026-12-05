@@ -267,7 +267,7 @@ export default function LibraryPage() {
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Search titles or paths…"
                   aria-label="Search library"
-                  className="h-8 ps-8 text-[12px]"
+                  controlSize="sm" className="ps-8 text-[12px]"
                 />
               </div>
               <Select
@@ -277,7 +277,7 @@ export default function LibraryPage() {
                   setPage(1)
                 }}
                 aria-label="Sort library"
-                className="h-8 w-32 text-[11.5px]"
+                controlSize="sm" className="w-32 text-[11.5px]"
               >
                 <option value="title">Title</option>
                 <option value="recent">Recently updated</option>
@@ -291,7 +291,7 @@ export default function LibraryPage() {
                   setPage(1)
                 }}
                 aria-label="Filter by status"
-                className="h-8 w-32 text-[11.5px]"
+                controlSize="sm" className="w-32 text-[11.5px]"
               >
                 <option value="">Any status</option>
                 {STATUS_OPTIONS.map((option) => (

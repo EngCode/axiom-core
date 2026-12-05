@@ -10,6 +10,7 @@ export interface ThemeDefinition {
   name: string
   description: string
   mode: 'dark' | 'light'
+  surface: string
   /** [canvas, accent, foreground] used for previews in the picker. */
   swatch: [string, string, string]
 }
@@ -22,11 +23,12 @@ export const THEMES: ThemeDefinition[] = [
     name: 'Classic',
     description: 'Crimson over ink and slate.',
     mode: 'dark',
+    surface: '#111218',
     swatch: ['#0a0b10', '#ff3b52', '#edeef3'],
   },
-  { id: 'graphite', name: 'Graphite', description: 'Crimson on soft charcoal.', mode: 'dark', swatch: ['#121119', '#ff4e65', '#f2f1f7'] },
-  { id: 'paper', name: 'Paper', description: 'Warm ivory and terracotta.', mode: 'light', swatch: ['#f1ece4', '#92552d', '#28221c'] },
-  { id: 'mist', name: 'Mist', description: 'Cool blue on a pale slate canvas.', mode: 'light', swatch: ['#eaf0f6', '#345f99', '#202b3b'] },
+  { id: 'graphite', name: 'Graphite', description: 'Crimson on soft charcoal.', mode: 'dark', surface: '#1a1924', swatch: ['#121119', '#ff4e65', '#f2f1f7'] },
+  { id: 'paper', name: 'Paper', description: 'Warm ivory and terracotta.', mode: 'light', surface: '#fdfaf4', swatch: ['#f1ece4', '#92552d', '#28221c'] },
+  { id: 'mist', name: 'Mist', description: 'Cool blue on a pale slate canvas.', mode: 'light', surface: '#f9fbff', swatch: ['#eaf0f6', '#345f99', '#202b3b'] },
 ]
 
 export const DEFAULT_THEME: ThemeId = 'classic'

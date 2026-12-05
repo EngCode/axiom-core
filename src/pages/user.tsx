@@ -67,7 +67,7 @@ function SettingsIcon({ icon: Icon }: { icon: LucideIcon }) {
 
 export default function UserPage() {
   //===> Read State & Actions <===//
-  const { state, updateIdentity, resetData } = useApp()
+  const { state, customThemes, updateIdentity, resetData } = useApp()
   const [api, setApi] = useState<LocalApiStatus | null>(null)
   const [apiPort, setApiPort] = useState('47615')
   const [apiToken, setApiToken] = useState('')
@@ -105,6 +105,8 @@ export default function UserPage() {
   //===> Derive Display Values <===//
   const profile = normalizeIdentity(draft)
   const theme = themeMeta(state.theme)
+  const colors = customThemes.active?.colors
+  const swatch = colors ? [colors.canvas, colors.accent, colors.foreground] : theme.swatch
   const updatePercent =
     updateProgress && updateProgress.total > 0
       ? Math.min(100, Math.round((updateProgress.downloaded / updateProgress.total) * 100))
@@ -353,10 +355,10 @@ export default function UserPage() {
             <CardHeader title="Appearance" icon={<SettingsIcon icon={Palette} />} />
             <Link to="/appearance" aria-label="Open appearance" className="mx-4 mb-4 flex items-center gap-3 rounded-control border border-line bg-surface-2/65 p-3 hover:border-line-strong hover:bg-surface-3">
               <span aria-hidden="true" className="flex shrink-0 gap-1">
-                {theme.swatch.map((color) => <span key={color} className="h-7 w-2.5 rounded-full border border-fg/15" style={{ backgroundColor: color }} />)}
+                {[...new Set(swatch)].map((color) => <span key={color} className="h-7 w-2.5 rounded-full border border-fg/15" style={{ backgroundColor: color }} />)}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-xs font-semibold text-fg">{theme.name}</span>
+                <span className="block text-xs font-semibold text-fg">{customThemes.active?.name ?? theme.name}</span>
                 <span className="block text-[11px] text-fg-muted">Themes and backgrounds</span>
               </span>
               <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-fg-subtle" />

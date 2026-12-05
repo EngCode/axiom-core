@@ -50,58 +50,60 @@ export function Topbar({ onOpenMobileNav, team }: { onOpenMobileNav: () => void;
   }
 
   return (
-    <header className="workspace-topbar sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface/80 px-3 backdrop-blur-md sm:px-4">
-      <IconButton label="Open navigation" className="lg:hidden" onClick={onOpenMobileNav}>
-        <Menu className="size-4" />
-      </IconButton>
+    <header className="workspace-topbar sticky top-0 z-20 shrink-0 border-b border-line bg-surface/80 backdrop-blur-md">
+      <div className="workspace-topbar-inner mx-auto flex h-14 w-full items-center gap-2">
+        <IconButton label="Open navigation" className="shrink-0 lg:hidden" onClick={onOpenMobileNav}>
+          <Menu className="size-4" />
+        </IconButton>
 
-      <div className="flex min-w-0 items-center gap-1.5 text-[12.5px]">
-        <span className="hidden text-fg-subtle sm:inline">{team?.name ?? `${state.identity.workspaceName} workspace`}</span>
-        <ChevronRight className="hidden size-3 shrink-0 text-fg-subtle/60 rtl:rotate-180 sm:inline" />
-        <span className="truncate font-medium text-fg">{title}</span>
-      </div>
-
-      {!team && (
-        <div className="ms-auto flex shrink-0 items-center gap-1.5">
-          <div className="relative w-28 sm:w-44 lg:w-52">
-            <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 start-2.5 size-3.5 -translate-y-1/2 text-fg-subtle" />
-            <Input
-              type="search"
-              aria-label="Search workspace"
-              aria-haspopup="dialog"
-              autoComplete="off"
-              placeholder="Search…"
-              className="h-8 ps-8 pe-2 lg:pe-14"
-              onClick={() => openPalette()}
-              onChange={(event) => {
-                if (event.nativeEvent instanceof InputEvent && event.nativeEvent.isComposing) return
-                searchFromInput(event.currentTarget)
-              }}
-              onCompositionEnd={(event) => searchFromInput(event.currentTarget)}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
-                event.preventDefault()
-                openPalette()
-              }}
-            />
-            <Kbd className="pointer-events-none absolute top-1/2 end-1.5 hidden -translate-y-1/2 lg:inline-flex">
-              {PALETTE_SHORTCUT}
-            </Kbd>
-          </div>
-          {location.pathname !== '/calendar' && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => openIssueDialog()}
-              aria-label="New issue"
-              title="New issue — press C"
-            >
-              <Plus aria-hidden="true" className="size-3.5" />
-              <span className="hidden sm:inline">New issue</span>
-            </Button>
-          )}
+        <div className="flex min-w-0 items-center gap-1.5 text-[12.5px]">
+          <span className="hidden max-w-44 shrink-0 truncate text-fg-subtle sm:inline">{team?.name ?? state.identity.workspaceName}</span>
+          <ChevronRight aria-hidden="true" className="hidden size-3 shrink-0 text-fg-subtle rtl:rotate-180 sm:inline" />
+          <span className="min-w-0 truncate font-semibold text-fg">{title}</span>
         </div>
-      )}
+
+        {!team && (
+          <div className="ms-auto flex shrink-0 items-center gap-1.5">
+            <div className="relative w-28 sm:w-44 lg:w-52">
+              <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 start-2.5 size-3.5 -translate-y-1/2 text-fg-subtle" />
+              <Input
+                type="search"
+                aria-label="Search workspace"
+                aria-haspopup="dialog"
+                autoComplete="off"
+                placeholder="Search…"
+                controlSize="sm" className="ps-8 pe-2 lg:pe-14"
+                onClick={() => openPalette()}
+                onChange={(event) => {
+                  if (event.nativeEvent instanceof InputEvent && event.nativeEvent.isComposing) return
+                  searchFromInput(event.currentTarget)
+                }}
+                onCompositionEnd={(event) => searchFromInput(event.currentTarget)}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+                  event.preventDefault()
+                  openPalette()
+                }}
+              />
+              <Kbd className="pointer-events-none absolute top-1/2 end-1.5 hidden -translate-y-1/2 lg:inline-flex">
+                {PALETTE_SHORTCUT}
+              </Kbd>
+            </div>
+            {location.pathname !== '/calendar' && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => openIssueDialog()}
+                aria-label="New issue"
+                title="New issue — press C"
+              >
+                <Plus aria-hidden="true" className="size-3.5" />
+                <span className="hidden sm:inline">New issue</span>
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
     </header>
   )
 }

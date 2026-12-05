@@ -8,6 +8,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useReducer,
   type ReactNode,
@@ -17,6 +18,8 @@ import { invoke } from '@tauri-apps/api/core'
 import { personalReducer } from '@/lib/personal/personal-reducer'
 import { loadPersonalState } from '@/lib/personal/personal-snapshot'
 import { themeMeta } from './themes/registry'
+import { themeVariables } from './themes/custom-themes'
+import { useCustomThemes } from './themes/use-custom-themes'
 import { usePersonalPersistence } from '@/lib/personal/use-personal-persistence'
 import { setWindowTitle } from './window'
 import { isTauri } from './tauri'
@@ -107,6 +110,7 @@ interface AppContextValue {
   }) => string
   deleteTimeEntry: (id: string) => void
   setTheme: (theme: Theme) => void
+  customThemes: ReturnType<typeof useCustomThemes>
   toggleSidebar: () => void
   resetData: () => void
 }
@@ -115,18 +119,26 @@ const AppContext = createContext<AppContextValue | null>(null)
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(personalReducer, undefined, () => loadPersonalState())
+  const customThemes = useCustomThemes()
+  const { active: customTheme, select: selectCustomTheme } = customThemes
   usePersonalPersistence(state, dispatch)
 
-  useEffect(() => {
-    const meta = themeMeta(state.theme)
-    document.documentElement.dataset.theme = meta.id
-    document.documentElement.classList.toggle('dark', meta.mode === 'dark')
+  useLayoutEffect(() => {
+    const meta = themeMeta(customTheme?.base ?? state.theme)
+    const root = document.documentElement
+    root.dataset.theme = meta.id
+    root.classList.toggle('dark', meta.mode === 'dark')
+    const palette = customTheme ? Object.entries(themeVariables(customTheme)) : []
+    for (const [token, value] of palette) root.style.setProperty(token, value)
     const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
     if (favicon) {
       favicon.type = 'image/webp'
       favicon.href = `/brand/axiom-${meta.id}.webp`
     }
-  }, [state.theme])
+    return () => {
+      for (const [token] of palette) root.style.removeProperty(token)
+    }
+  }, [customTheme, state.theme])
 
   useEffect(() => {
     const { appName, workspaceName } = state.identity
@@ -449,8 +461,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setTheme = useCallback((theme: Theme) => {
+    selectCustomTheme(null)
     dispatch({ type: 'theme/set', theme })
-  }, [])
+  }, [selectCustomTheme])
 
   const toggleSidebar = useCallback(() => {
     dispatch({ type: 'sidebar/toggle' })
@@ -595,6 +608,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addTimeEntry,
       deleteTimeEntry,
       setTheme,
+      customThemes,
       toggleSidebar,
       resetData,
     }),
@@ -645,6 +659,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addTimeEntry,
       deleteTimeEntry,
       setTheme,
+      customThemes,
       toggleSidebar,
       resetData,
     ],

@@ -6,22 +6,20 @@
 
 import {
   CalendarDays, ChevronDown, ChevronRight, CircleDot, FileText, Flag, FolderKanban,
-  LayoutDashboard, Library, NotebookPen, Palette, PanelLeftClose, PanelLeftOpen, Search,
+  LayoutDashboard, Library, NotebookPen, Palette, PanelLeftClose, PanelLeftOpen,
   Settings2, UserRound, Users, Wrench, X, type LucideIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 
-import { ActionButton } from '@/components/sdk-controls'
 import { ThemePicker } from '@/components/appearance/theme-picker'
 import { BrandMark } from '@/components/brand-mark'
-import { Avatar, IconButton, Kbd } from '@/components/ui'
+import { Avatar, IconButton } from '@/components/ui'
 import { ProjectDot } from '@/components/issues/issue-bits'
 import { projectIssuesPath } from '@/lib/personal/issues-route'
 import { useApp } from '@/lib/store'
 import { WorkspaceTabs } from '@/components/workspace-tabs'
 import { useTeamSession } from '@/lib/team/team-session'
-import { useUI } from '@/lib/ui'
 import { cn } from '@/lib/utils'
 
 type NavEntry = { to: string; label: string; icon: LucideIcon; end?: boolean }
@@ -79,7 +77,7 @@ function SidebarLink({ entry, collapsed, count, onNavigate }: {
         <>
           <Icon aria-hidden="true" className={cn('size-4 shrink-0', isActive ? 'text-accent' : 'text-fg-subtle')} />
           <span className={cn('min-w-0 flex-1 truncate', collapsed && 'lg:hidden')}>{label}</span>
-          {count !== undefined && <span className={cn('text-[10px] tabular-nums text-fg-subtle', collapsed && 'lg:hidden')}>{count}</span>}
+          {count !== undefined && <span className={cn('sidebar-count', collapsed && 'lg:hidden')}>{count}</span>}
         </>
       )}
     </NavLink>
@@ -113,7 +111,7 @@ function ProjectNavigation({ id, name, count, team, icon, onNavigate }: {
         className="sidebar-project-link flex items-center gap-2 px-2.5 py-1.5 text-[12px] text-fg-muted hover:bg-surface-2 hover:text-fg">
         {icon}
         <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
-        <span className="text-[10px] tabular-nums text-fg-subtle">{count}</span>
+        <span className="sidebar-count">{count}</span>
         {expanded ? <ChevronDown aria-hidden="true" className="size-3 shrink-0 text-fg-subtle" /> : <ChevronRight aria-hidden="true" className="size-3 shrink-0 text-fg-subtle rtl:rotate-180" />}
       </Link>
       {expanded && (
@@ -134,7 +132,6 @@ function ProjectNavigation({ id, name, count, team, icon, onNavigate }: {
 
 export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; onClose: () => void; team?: TeamNavigation }) {
   const { state, toggleSidebar } = useApp()
-  const { openPalette } = useUI()
   const { canSwitchWorkspace } = useTeamSession()
   const identity = state.identity
   const collapsed = state.sidebarCollapsed
@@ -165,24 +162,13 @@ export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; on
           <p className="truncate text-[13px] font-semibold tracking-tight text-fg">{team ? team.name : identity.appName}</p>
           <p className="truncate text-[10.5px] text-fg-subtle">{team ? 'Team workspace' : identity.workspaceName}</p>
         </div>
-        <IconButton label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={toggleSidebar} className="hidden size-7 lg:grid">
+        <IconButton label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={toggleSidebar} size="sm" className="hidden lg:grid">
           {collapsed ? <PanelLeftOpen aria-hidden="true" className="size-4" /> : <PanelLeftClose aria-hidden="true" className="size-4" />}
         </IconButton>
         <IconButton label="Close navigation" className="lg:hidden" onClick={onClose}><X aria-hidden="true" className="size-4" /></IconButton>
       </div>
 
       {canSwitchWorkspace && <WorkspaceTabs team={!!team} collapsed={collapsed} />}
-      {!team && (
-        <div className="px-2 pt-2 pb-1">
-          <ActionButton aria-label="Search workspace" type="button" onClick={() => { openPalette(); onClose() }}
-            className={cn('flex min-h-8 w-full items-center gap-2 rounded-control border border-line px-2.5 py-1.5 text-[12px] text-fg-muted hover:border-line-strong hover:bg-surface-2',
-              collapsed && 'lg:justify-center lg:px-0')}>
-            <Search aria-hidden="true" className="size-3.5 shrink-0" />
-            <span className={cn('flex-1 text-start', collapsed && 'lg:hidden')}>Search</span>
-            <Kbd className={cn(collapsed && 'lg:hidden')}>Ctrl K</Kbd>
-          </ActionButton>
-        </div>
-      )}
 
       <nav aria-label={team ? 'Team navigation' : 'Primary navigation'} className="slim-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-2 py-3">
         <div className="space-y-0.5">

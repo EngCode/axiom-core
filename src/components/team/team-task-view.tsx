@@ -53,25 +53,25 @@ export function TeamTaskFilters({
     <div className="flex flex-wrap items-center gap-2">
       <div className="relative min-w-36 flex-1 sm:max-w-60">
         <Search className="pointer-events-none absolute start-2.5 top-2 size-3.5 text-fg-subtle" />
-        <Input className="h-8 ps-8 text-[12.5px]" placeholder="Filter tasks…" aria-label="Filter team tasks"
+        <Input controlSize="sm" className="ps-8 text-[12.5px]" placeholder="Filter tasks…" aria-label="Filter team tasks"
           value={taskQuery} onChange={(event) => setTaskQuery(event.target.value)} />
       </div>
-      <Select className="h-8 w-32" aria-label="Filter team task status" value={taskFilter}
+      <Select controlSize="sm" className="w-32" aria-label="Filter team task status" value={taskFilter}
         onValueChange={(selectedValue) => setTaskFilter(selectedValue)}>
         <option value="all">Any status</option>
         {columns.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
       </Select>
-      <Select className="h-8 w-32" aria-label="Filter team task priority" value={priorityFilter}
+      <Select controlSize="sm" className="w-32" aria-label="Filter team task priority" value={priorityFilter}
         onValueChange={(selectedValue) => setPriorityFilter(selectedValue)}>
         <option value="all">Any priority</option>
         {PRIORITY_ORDER.map((priority) => <option key={priority} value={priority}>{PRIORITY_META[priority].label}</option>)}
       </Select>
-      {workspaceTasksReady && <Select className="h-8 w-40" aria-label="Filter team projects" value={projectFilter}
+      {workspaceTasksReady && <Select controlSize="sm" className="w-40" aria-label="Filter team projects" value={projectFilter}
         onValueChange={(selectedValue) => setProjectFilter(selectedValue)}>
         <option value="all">All projects</option>
         {projects.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
       </Select>}
-      {(boardReady || workspaceTasksReady) && <Select className="h-8 w-24" aria-label={boardReady ? 'Team project task view' : 'Team task view'}
+      {(boardReady || workspaceTasksReady) && <Select controlSize="sm" className="w-24" aria-label={boardReady ? 'Team project task view' : 'Team task view'}
         value={triageView ? 'triage' : boardView ? 'board' : 'list'}
         onValueChange={(selectedValue) => {
           const value = selectedValue
@@ -83,7 +83,7 @@ export function TeamTaskFilters({
       </Select>}
       {boardReady && boardView && <TaskBoardSortPicker value={boardSort} onChange={setBoardSort} available={['task-order', 'priority', 'due-date', 'title']} />}
       {savedViews.length > 0 && (
-        <Select className="h-8 w-36" aria-label="Saved views" value={savedViewId}
+        <Select controlSize="sm" className="w-36" aria-label="Saved views" value={savedViewId}
           onValueChange={(selectedValue) => { if (selectedValue) onApplyView(selectedValue) }}>
           <option value="">Saved views…</option>
           {savedViews.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}

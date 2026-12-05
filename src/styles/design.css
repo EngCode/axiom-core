@@ -4,11 +4,16 @@
   --workspace-inset-block: clamp(1rem, 1.7vw, 1.5rem);
 }
 
-.workspace-page, .workspace-page-footer {
+.workspace-page, .workspace-topbar-inner {
+  max-inline-size: var(--workspace-page-width, 1180px);
   padding-inline: var(--workspace-inset-inline);
 }
 
 .workspace-page { padding-block: var(--workspace-inset-block); }
+
+.workspace-shell:is([data-area='issues'], [data-area='tasks'], [data-area='projects']) .workspace-content {
+  --material-layout-gap: 1rem;
+}
 
 .sidebar-frame {
   --sidebar-surface: color-mix(in oklab, var(--canvas) 70%, var(--surface));
@@ -29,6 +34,7 @@
 
 .sidebar-nav-link,
 .sidebar-project-link {
+  position: relative;
   min-block-size: var(--sidebar-row-height);
   border-radius: var(--sidebar-control-radius);
 }
@@ -37,8 +43,37 @@
   background: var(--sidebar-pressed);
   background-blend-mode: soft-light, normal;
   color: var(--fg);
-  font-weight: 500;
+  font-weight: 600;
   box-shadow: var(--sidebar-pressed-shadow);
+}
+
+:is(.sidebar-nav-link, .sidebar-project-link)[aria-current='page']::before {
+  position: absolute;
+  inset-block: 25%;
+  inset-inline-start: 0;
+  inline-size: 2px;
+  border-inline-start: 2px solid var(--accent);
+  border-radius: var(--theme-radius-control);
+  content: '';
+}
+
+.sidebar-count {
+  flex: none;
+  min-inline-size: 1.25rem;
+  padding-inline: 0.25rem;
+  border-radius: var(--theme-radius-control);
+  background: var(--surface-2);
+  color: var(--fg-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+@media (forced-colors: active) {
+  :is(.sidebar-nav-link, .sidebar-project-link)[aria-current='page']::before {
+    border-color: Highlight;
+    forced-color-adjust: none;
+  }
 }
 
 .sidebar-section-title {
@@ -312,10 +347,6 @@
   .workspace-content > header {
     border-start-start-radius: calc(var(--workspace-corner) - 1px);
     border-start-end-radius: calc(var(--workspace-corner) - 1px);
-  }
-
-  .workspace-content > main {
-    margin-inline: 2px;
   }
 }
 

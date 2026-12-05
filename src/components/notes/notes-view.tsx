@@ -153,7 +153,7 @@ export function NotesView({ state, actions, workspaceName, projectId, entryDraft
                   }
                 })
               }}
-              className="h-8 text-[12.5px]"
+              controlSize="sm" className="text-[12.5px]"
             >
               <option value="">New from template…</option>
               {state.notes.filter((note) => note.template).map((note) => (

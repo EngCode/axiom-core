@@ -26,7 +26,7 @@ export function useStatusSort(statuses: readonly WorkflowStatus[], options: {
     return (
       <IconButton label={`Reorder ${status.label}`} title="Drag or use arrow keys to reorder"
         aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
-        className="size-7 shrink-0 touch-none cursor-grab active:cursor-grabbing"
+        size="sm" className="shrink-0 touch-none cursor-grab active:cursor-grabbing"
         {...sort.handleProps(status.id)}
         onKeyDown={(event) => {
           const rtl = getComputedStyle(event.currentTarget).direction === 'rtl'

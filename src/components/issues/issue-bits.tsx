@@ -109,7 +109,7 @@ export function StatusPicker({
           pressed={value === status}
           onPressedChange={() => onChange(status)}
           className={cn(
-            'flex h-8 items-center justify-center gap-1.5 rounded-lg border text-[11.5px] font-medium transition-colors',
+            'flex h-9 items-center justify-center gap-1.5 rounded-control border text-xs font-medium transition-colors',
             value === status
               ? 'border-accent/45 bg-accent-soft text-fg'
               : 'border-line bg-surface-2 text-fg-muted hover:border-line-strong hover:text-fg',
@@ -138,7 +138,7 @@ export function PriorityPicker({
           pressed={value === priority}
           onPressedChange={() => onChange(priority)}
           className={cn(
-            'flex h-8 items-center justify-center gap-1.5 rounded-lg border text-[11.5px] font-medium transition-colors',
+            'flex h-9 items-center justify-center gap-1.5 rounded-control border text-xs font-medium transition-colors',
             value === priority
               ? 'border-accent/45 bg-accent-soft text-fg'
               : 'border-line bg-surface-2 text-fg-muted hover:border-line-strong hover:text-fg',

@@ -424,7 +424,7 @@ function ToolWorkspace({ toolId }: { toolId?: string }) {
                 <a
                   href={result}
                   download={`${fileName}-axiom.${activeResult?.extension}`}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-surface-2 px-2.5 text-[11.5px] text-fg transition-colors hover:border-line-strong hover:bg-surface-3"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-surface-2 px-2.5 text-xs text-fg transition-colors hover:border-line-strong hover:bg-surface-3"
                 >
                   <Download className="size-3.5" />
                   Download

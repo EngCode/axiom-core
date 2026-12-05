@@ -115,7 +115,7 @@ export function ToolControls({
           <Select
             value={format}
             onValueChange={(selectedValue) => onFormat(selectedValue as OutputFormat)}
-            className="mt-1 h-9 w-full rounded-control border border-line bg-surface-2 px-2 text-[12px] text-fg outline-none"
+            controlSize="sm" className="mt-1 w-full rounded-control border border-line bg-surface-2 px-2 text-[12px] text-fg outline-none"
           >
             {FORMATS.map((entry) => (
               <option key={entry.id} value={entry.id}>
@@ -156,7 +156,7 @@ export function ToolControls({
               onChange={(event) => onTint(event.target.value)}
               className="h-9 w-12 cursor-pointer rounded-control border border-line bg-surface-2"
             />
-            <Input value={tint} onChange={(event) => onTint(event.target.value)} className="h-9" />
+            <Input value={tint} onChange={(event) => onTint(event.target.value)} controlSize="sm" />
           </div>
         </label>
         <label className="block text-[10px] font-medium tracking-[0.12em] text-fg-subtle uppercase">

@@ -179,7 +179,7 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
               setSubtaskText('')
             }}
             placeholder="Add a subtask…"
-            className="h-7 text-[11.5px]"
+            controlSize="sm" className="text-[11.5px]"
           />
           <Button
             type="button"
@@ -205,7 +205,7 @@ function IssueExtrasPanel({ issue }: { issue: Issue }) {
             type="button"
             variant="ghost"
             size="sm"
-            className="ms-auto h-6 px-1.5 text-[10px] tracking-normal normal-case"
+            className="ms-auto px-1.5 text-[10px] tracking-normal normal-case"
             onClick={() => void attachFile()}
           >
             <Plus className="size-3" />

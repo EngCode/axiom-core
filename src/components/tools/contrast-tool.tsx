@@ -55,7 +55,7 @@ function ColorField({
             setDraft(next ?? value)
           }}
           onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
-          className="h-9 font-mono"
+          controlSize="sm" className="font-mono"
         />
       </div>
     </label>
@@ -159,7 +159,7 @@ export function ContrastTool() {
               Small print matters too — labels, captions and helper text all need to stay legible.
             </p>
             <span
-              className="mt-4 inline-flex h-8 items-center rounded-control border px-3 text-[12px] font-medium"
+              className="mt-4 inline-flex h-9 items-center rounded-control border px-3 text-xs font-medium"
               style={{ borderColor: foreground }}
             >
               Button label

@@ -102,13 +102,13 @@ function QuickCapture() {
           onChange={(event) => setTitle(event.target.value)}
           placeholder="Capture a task…"
           aria-label="Capture a task"
-          className="h-6 min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-subtle"
+          className="h-9 min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-subtle"
         />
         <Select
           value={projectId}
           onValueChange={(selectedValue) => setProjectId(selectedValue)}
           aria-label="Project"
-          className="h-6 max-w-[128px] shrink-0 rounded border border-line bg-surface px-1.5 text-[10.5px] text-fg-muted outline-none focus:border-accent/50"
+          controlSize="sm" className="max-w-[128px] shrink-0 rounded border border-line bg-surface px-1.5 text-[10.5px] text-fg-muted outline-none focus:border-accent/50"
         >
           <option value="">Inbox</option>
           {state.projects

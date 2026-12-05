@@ -16,7 +16,7 @@ import { isBlockedTask } from '@/lib/task-triage'
 import { TaskBoard, TaskBoardSortPicker } from '@/components/tasks/task-board'
 import { WorkflowStatusDialog } from '@/components/tasks/workflow-status-dialog'
 import { IssueList } from '@/components/issues/issue-list'
-import { StatusIcon } from '@/components/issues/issue-bits'
+import { DueChip, PriorityIcon, StatusIcon } from '@/components/issues/issue-bits'
 import {
   Button,
   Card,
@@ -188,7 +188,7 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
   return (
     <section aria-label={projectId ? 'Project issues' : 'Workspace issues'} className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Select className="h-8 w-28 text-[12.5px]" aria-label="Task view" value={view}
+        <Select controlSize="sm" className="w-28 text-[12.5px]" aria-label="Task view" value={view}
           onValueChange={(selectedValue) => setView(selectedValue)}>
           <option value="list">List</option>
           <option value="board">Board</option>
@@ -196,7 +196,7 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
         </Select>
         {view === 'board' && !ordering && <TaskBoardSortPicker value={boardSort} onChange={setBoardSort} />}
         {savedViews.length > 0 && (
-          <Select className="h-8 w-36 text-[12.5px]" aria-label="Saved views" value={selectedView}
+          <Select controlSize="sm" className="w-36 text-[12.5px]" aria-label="Saved views" value={selectedView}
             onValueChange={(selectedValue) => { if (selectedValue) applyView(selectedValue) }}>
             <option value="">Saved views…</option>
             {savedViews.map((entry) => (
@@ -271,7 +271,7 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Filter issues…"
                   aria-label="Filter issues"
-                  className="h-8 ps-8 text-[12.5px]"
+                  controlSize="sm" className="ps-8 text-[12.5px]"
                 />
               </div>
               <div className="flex items-center gap-2">
@@ -282,7 +282,7 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
                     if (selectedValue !== 'all') navigate(projectIssuesPath(selectedValue, searchParams))
                   }}
                   aria-label="Filter by project"
-                  className="h-8 w-[140px] text-[12px]"
+                  controlSize="sm" className="w-[140px] text-[12px]"
                 >
                   <option value="all">All projects</option>
                   {state.projects.map((project) => (
@@ -295,7 +295,7 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
                   value={priorityFilter}
                   onValueChange={(selectedValue) => setPriorityFilter(selectedValue as PriorityFilter)}
                   aria-label="Filter by priority"
-                  className="h-8 w-[130px] text-[12px]"
+                  controlSize="sm" className="w-[130px] text-[12px]"
                 >
                   <option value="all">Any priority</option>
                   {PRIORITY_ORDER.map((priority) => (
@@ -319,6 +319,12 @@ export function PersonalIssuesView({ projectId }: { projectId?: string }) {
               onOpen={(issue) => openIssueDialog({ issueId: issue.id })}
               onAdd={(status) => addIssue(status.role, status.id === status.role ? undefined : status.id)}
               onMove={(issue, destination) => moveIssue(issue.id, destination)}
+              metadata={(issue) => (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {issue.priority !== 'none' && <PriorityIcon priority={issue.priority} />}
+                  <DueChip dueDate={issue.dueDate} />
+                </div>
+              )}
             />
           ) : visible.length === 0 && !ordering ? (
             <Card>
@@ -391,7 +397,7 @@ function FilterPill({
       pressed={active}
       disabled={disabled}
       className={cn(
-        'inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] font-medium transition-colors',
+        'inline-flex h-[30px] items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors',
         active
           ? 'border-accent/40 bg-accent-soft text-fg'
           : 'border-line bg-surface text-fg-muted hover:border-line-strong hover:text-fg',

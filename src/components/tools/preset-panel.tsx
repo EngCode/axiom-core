@@ -81,7 +81,7 @@ export function PresetPanel({
           aria-label="Preset name"
           maxLength={80}
           placeholder="Preset name"
-          className="h-8"
+          controlSize="sm"
         />
         <Button type="submit" size="sm" variant="secondary" disabled={!name.trim()}>
           <Bookmark className="size-3.5" />

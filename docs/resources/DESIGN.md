@@ -40,9 +40,11 @@ rose means overdue/urgent. Keep that mapping when re-theming.
 
 | Token | Utility | Notes |
 | --- | --- | --- |
-| `--font-sans` | `font-sans` | UI text (Inter) |
-| `--font-mono` | `font-mono` | keys, counts, timestamps |
-| `--font-display` | `font-display` | page titles, note titles — per theme |
+| `--font-sans` | `font-sans` | Poppins for UI and body text |
+| `--font-mono` | `font-mono` | Poppins for keys, counts, and code in the app |
+| `--font-display` | `font-display` | Poppins for page and note titles |
+
+Poppins ships with the app so the typeface is available offline. Use tabular numerals for aligned counts and times.
 
 Type scale in use: 10–11 px metadata, 12–13 px UI, 20–27 px headings, 30–44 px hero.
 
@@ -64,15 +66,21 @@ Issues, Calendar and Projects share a neutral workspace background built from th
 theme's canvas and surface tokens. Reserve saturated colors for actions, project identity,
 and task status. Keep fine grain on panels and the shell so form controls stay easy to scan.
 
+Appearance and the Team theme menu let you build a palette from a preset. Set background,
+panel, text, and accent colors, preview the palette, and save it to this app profile. Export
+a palette as an `.axiom-theme.json` file and import it on another device or browser. The preset
+supplies the color scheme and status colors. Theme files contain palette settings and a name.
+
 ## 3. Components
 
 ### Primitives (`src/components/ui.tsx`)
 
 | Component | Variants / props |
 | --- | --- |
-| `Button` | `primary`, `secondary`, `ghost`, `danger` · `sm`, `md` |
-| `IconButton` | square, requires `label` |
-| `Input`, `Select` | tokenised border, focus ring, 32–36 px height |
+| `Button` | `primary`, `secondary`, `ghost`, `danger` · 36 px `sm`, 42 px `md` (default) |
+| `IconButton` | square, shares button sizes, requires `label` |
+| `Input`, `Select` | 36 px `controlSize="sm"` for toolbars, 42 px default for forms |
+| Rounded filter pills | 30 px for compact status and count filters |
 | `Card`, `CardHeader` | surface + border + `rounded-card` |
 | `Progress` | optional `color` for per-project bars |
 | `Modal` | portal, Escape + backdrop close, scroll lock |
@@ -87,7 +95,8 @@ and task status. Keep fine grain on panels and the shell so form controls stay e
 
 ### Patterns
 
-- **Page**: `PageHeader` (eyebrow, display title, description, actions).
+- **Page**: `PageHeader` (eyebrow, display title, description, actions). Standard workspace content is capped at 1180 px.
+- **Task board**: fixed-width columns scroll inside the page. Task cards show the title first and group secondary details below. The move menu provides a keyboard alternative to dragging.
 - **Card**: `Card` + `CardHeader` + content; dividers use `divide-line/60`.
 - **List row**: 28–30 px tall, hover fill, metadata on the right.
 - **Empty state**: icon in a circle, one sentence, one action.
@@ -117,7 +126,7 @@ Shared panels use translucent faces, soft shadows, and a subtle inset highlight.
 
 Use `StatisticCard` for short summaries. Align the icon and label at the start and the value at the end. Compact cards use 16 px inline and 14 px top padding. Reserve the bottom of charted cards for the plot. Dashboard list widgets divide the header from rows and put secondary details at the end of the row.
 
-Page content and its footer share a responsive side inset. Card headers use 16 px inline and 10 px block padding. Reserve dialog close-button clearance in the heading area, then use symmetric insets for the form body.
+The toolbar and page content share a responsive side inset. Card headers use 16 px inline and 10 px block padding. Reserve dialog close-button clearance in the heading area, then use symmetric insets for the form body.
 
 Use a single primary heading, then group metrics, deadlines, and activity by purpose.
 Use shared cards with a consistent heading and inset content when a widget contains rows.
@@ -133,7 +142,6 @@ provide a static presentation for reduced motion.
 | --- | --- |
 | New accent colour | `--accent`, `--accent-soft`, `--accent-fg` in each theme |
 | Warmer / cooler neutrals | canvas/surface/line tokens |
-| More editorial | `--theme-display-font` → serif, smaller radii, lighter lines |
 | Denser layout | row padding in `IssueRow`, type sizes in `index.css` consumers |
 | New theme | the three steps above |
 | New primitive | add to `ui.tsx`, use only semantic utilities, document it here |
