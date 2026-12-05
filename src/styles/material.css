@@ -158,6 +158,20 @@
 
 .statistic-chart:dir(rtl) { transform: scaleX(-1); }
 
+.statistic-card:has(.statistic-chart[data-distribution]) {
+  padding-block-end: 1.5rem;
+}
+
+.statistic-chart[data-distribution] {
+  inset: auto;
+  inset-inline-end: 1rem;
+  inset-block-end: .3rem;
+  inline-size: min(46%, 8rem);
+  block-size: 1rem;
+  border-radius: 0;
+  mask-image: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .statistic-chart { animation: statistic-chart-appear 700ms ease-out both; }
 }
