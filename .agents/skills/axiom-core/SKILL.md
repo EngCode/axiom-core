@@ -42,6 +42,12 @@ Read the repository root `AGENTS.md` for the project map and workflow. Use `docs
 - Render user text through React or the existing rich-text sanitizer. Preserve existing credential, filesystem and workspace boundaries. Keep raw tokens, generated credentials, copied user data and release secrets out of logs, committed files and examples.
 - Keep Team sharing explicit and preserve Personal’s account-free offline behavior. Keep the personal loopback API distinct from Team hosting. Use native path utilities for filesystem paths and keep platform-specific behavior at the native boundary.
 
+## Planned features (context)
+
+- Multi-language (i18n): extract UI strings into locale files; use a language selector in settings. Keep strings in components, not in derived logic.
+- Project cost and time tracking: aggregate per project and per issue; reuse the statistic-card and derive helpers.
+- Two-column task details dialog: status/priority selects first, then title and editor, then checklist/subtasks, then project/due date/repeat/blocked by in a grid. Follow the redesigned task-editor layout.
+
 ## Verification and handoff
 
 - Exercise the changed entry point and inspect the diff. Run the relevant commands in `AGENTS.md`. When a shared project or task component changes, exercise both Personal and Team, including the Team Viewer state when controls are affected.
