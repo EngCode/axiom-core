@@ -60,6 +60,7 @@ export interface Note {
   projectId: string | null
   tags: string[]
   pinned: boolean
+  template?: boolean
   createdAt: string
   updatedAt: string
 }
@@ -120,6 +121,7 @@ export interface DocumentRecord {
   content: string
   projectId: string | null
   pinned: boolean
+  template?: boolean
   folderId?: string | null
   parentId?: string | null
   createdAt: string
@@ -203,6 +205,7 @@ export type NoteInput = {
   projectId?: string | null
   tags?: string[]
   pinned?: boolean
+  template?: boolean
 }
 
 export type ProjectInput = {
