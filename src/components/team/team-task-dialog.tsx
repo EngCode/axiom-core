@@ -6,7 +6,7 @@ import { ActivitySection } from '@/components/activity/activity-section'
 import { PriorityIcon } from '@/components/issues/issue-bits'
 import { TaskChecklist } from '@/components/tasks/task-checklist'
 import { TeamTaskDetailsPanel } from './team-task-details'
-import { TaskEditor } from '@/components/tasks/task-editor'
+import { TaskEditor, taskDialogClassName } from '@/components/tasks/task-editor'
 import { Button, Field, Modal, Select } from '@/components/ui'
 import { TeamActivityPanel } from './team-activity'
 import type { Session, Task, TeamData } from '@/lib/team/team-api'
@@ -83,7 +83,7 @@ export function TeamTaskDialog({
   )
 
   return (
-    <Modal open label={taskDraft.id ? 'Edit shared task' : 'New shared task'} onClose={onClose}>
+    <Modal open label={taskDraft.id ? 'Edit shared task' : 'New shared task'} onClose={onClose} className={taskDialogClassName}>
       <TaskEditor
         fields={{ ...taskDraft, statusId: currentStatus?.id ?? taskDraft.status }}
         onChange={({ statusId, projectId, ...patch }) => {

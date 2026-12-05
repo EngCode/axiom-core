@@ -12,6 +12,13 @@ import { PRIORITY_META, PRIORITY_ORDER } from '@/lib/meta'
 
 //=====> Task Editor Fields and Actions <=====//
 
+/**
+ * Fills the desktop modal so the editor and the property column scroll
+ * independently while the actions stay pinned to the bottom.
+ */
+export const taskDialogClassName =
+  'h-[min(86dvh,860px)] max-h-[86dvh] max-w-5xl overflow-hidden sm:max-h-[86dvh]'
+
 export type TaskEditorFields = {
   title: string
   description: string
@@ -54,18 +61,33 @@ export function TaskEditor({
   const canSubmit = !pending && !!fields.title.trim() && (allowUnassignedProject || !!fields.projectId)
 
   return (
-    <form onSubmit={(event) => {
-      event.preventDefault()
-      if (canSubmit) onSubmit()
-    }} onKeyDown={(event) => {
-      if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+    <form
+      className="flex h-full min-h-0 flex-col"
+      onSubmit={(event) => {
         event.preventDefault()
-        event.currentTarget.requestSubmit()
-      }
-    }}>
-      <div className="space-y-3.5 px-5 pt-5 pb-4">
-        {identity}
-        <div className="grid gap-3 sm:grid-cols-2">
+        if (canSubmit) onSubmit()
+      }}
+      onKeyDown={(event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+          event.preventDefault()
+          event.currentTarget.requestSubmit()
+        }
+      }}
+    >
+      <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_300px]">
+        {/*====> Editor <====*/}
+        <div className="min-w-0 space-y-3.5 overflow-y-auto px-5 py-5">
+          {identity}
+          <TaskTitleInput autoFocus value={fields.title} maxLength={titleMaxLength} placeholder={titleLabel}
+            aria-label={titleLabel} onChange={(event) => onChange({ title: event.target.value })} />
+          <RichTextEditor key={editorRevision} shared={sharedDescription} value={fields.description}
+            onChange={(description) => onChange({ description })} placeholder="Add a description…"
+            className="mt-1" minHeight={260} />
+          {children}
+        </div>
+
+        {/*====> Details <====*/}
+        <aside className="min-h-0 space-y-3.5 overflow-y-auto border-t border-line bg-surface-2/30 px-5 pt-5 pb-5 md:border-s md:border-t-0 md:pt-12">
           <Field label="Status">
             <Select aria-label="Status" value={status?.id ?? ''} onValueChange={(selectedValue) => onChange({ statusId: selectedValue })}>
               {statuses.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
@@ -76,16 +98,6 @@ export function TaskEditor({
               {PRIORITY_ORDER.map((priority) => <option key={priority} value={priority}>{PRIORITY_META[priority].label}</option>)}
             </Select>
           </Field>
-        </div>
-        <TaskTitleInput autoFocus value={fields.title} maxLength={titleMaxLength} placeholder={titleLabel}
-          aria-label={titleLabel} onChange={(event) => onChange({ title: event.target.value })} />
-        <RichTextEditor key={editorRevision} shared={sharedDescription} value={fields.description}
-          onChange={(description) => onChange({ description })} placeholder="Add a description…"
-          className="mt-2.5" minHeight={80} />
-        {children}
-      </div>
-      <div className="space-y-3.5 border-t border-line px-5 py-4">
-        <div className="grid gap-3 sm:grid-cols-2">
           {projects && <Field label="Project">
             <Select aria-label="Task project" value={fields.projectId} onValueChange={(selectedValue) => onChange({ projectId: selectedValue })}>
               {allowUnassignedProject && <option value="">No project</option>}
@@ -106,10 +118,12 @@ export function TaskEditor({
             </Select>
           </Field>
           {additionalFields}
-        </div>
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        </aside>
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-2/50 px-4 py-3">
+
+      {/*====> Actions <====*/}
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-2/50 px-4 py-3">
         {onDelete && <Button size="sm" variant="ghost" className="me-auto text-danger hover:bg-danger/10 hover:text-danger"
           disabled={pending} onClick={onDelete}>
           <Trash2 className="size-3.5" />

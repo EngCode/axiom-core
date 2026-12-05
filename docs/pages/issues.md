@@ -75,7 +75,10 @@ blocker is open. Double-click a row in the triage table to open the full task ed
 ## Creating and editing
 
 - New issues receive a sequential key from the project prefix (`WEB-1`) or `TASK-1`.
-- The dialog is documented in [issue-dialog.md](../features/issue-dialog.md).
+- The dialog is a large two-column editor: title and description on the start side, status,
+  priority, project, due date, repeat and blocker on the end side. Checklist, subtasks,
+  attachments and activity sit under the description. See
+  [issue-dialog.md](../features/issue-dialog.md).
 - The status circle is the fastest path: one click completes; another restores to todo.
 
 ## Subtasks in the list

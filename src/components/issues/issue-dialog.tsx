@@ -25,7 +25,7 @@ import {
   revealAttachment,
 } from '@/lib/attachments'
 import { STATUS_META, STATUS_ORDER } from '@/lib/meta'
-import { TaskEditor, type TaskEditorFields } from '@/components/tasks/task-editor'
+import { TaskEditor, taskDialogClassName, type TaskEditorFields } from '@/components/tasks/task-editor'
 import { TaskChecklist } from '@/components/tasks/task-checklist'
 import { ActivityTimeline } from '@/components/activity/activity-timeline'
 import { useApp } from '@/lib/store'
@@ -50,7 +50,7 @@ export function IssueDialog() {
       open
       onClose={closeIssueDialog}
       label={issue ? `Edit ${issue.key}` : 'New issue'}
-      className="max-h-[86vh] max-w-xl overflow-y-auto"
+      className={taskDialogClassName}
     >
       <IssueForm
         key={issue?.id ?? `new-${issueDialog.workflowStatusId ?? issueDialog.status ?? 'todo'}-${issueDialog.projectId ?? 'none'}`}
