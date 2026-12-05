@@ -350,9 +350,10 @@ fn save_scan_root(
     kind: String,
     category_id: Option<String>,
     depth: i64,
+    genre_level: i64,
 ) -> Result<ScanRoot, String> {
     let connection = lock_db(&pool)?;
-    library_db::save_root(&connection, &path, &kind, category_id.as_deref(), depth)
+    library_db::save_root(&connection, &path, &kind, category_id.as_deref(), depth, genre_level)
         .map_err(|error| error.to_string())
 }
 

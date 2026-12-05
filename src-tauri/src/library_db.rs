@@ -123,7 +123,7 @@ pub fn category_keys(connection: &Connection) -> SqlResult<HashMap<String, Strin
 
 pub fn roots(connection: &Connection) -> SqlResult<Vec<ScanRoot>> {
     let mut statement = connection.prepare(
-        "SELECT id, path, volume_id, kind, category_id, depth, last_scan_at, created_at
+        "SELECT id, path, volume_id, kind, category_id, depth, genre_level, last_scan_at, created_at
          FROM scan_roots ORDER BY path",
     )?;
     let rows = statement
@@ -135,8 +135,9 @@ pub fn roots(connection: &Connection) -> SqlResult<Vec<ScanRoot>> {
                 kind: row.get(3)?,
                 category_id: row.get(4)?,
                 depth: row.get(5)?,
-                last_scan_at: row.get(6)?,
-                created_at: row.get(7)?,
+                genre_level: row.get(6)?,
+                last_scan_at: row.get(7)?,
+                created_at: row.get(8)?,
             })
         })?
         .collect::<SqlResult<Vec<_>>>()?;
@@ -149,6 +150,7 @@ pub fn save_root(
     kind: &str,
     category_id: Option<&str>,
     depth: i64,
+    genre_level: i64,
 ) -> SqlResult<ScanRoot> {
     let path = path.trim_end_matches(['/', '\\']).to_string();
     if path.is_empty() {
@@ -159,15 +161,16 @@ pub fn save_root(
     let id = format!("root-{}", library_scan::stable_id(&path));
     let volume_id = ensure_volume(connection, Path::new(&path))?;
     connection.execute(
-        "INSERT INTO scan_roots (id, path, volume_id, kind, category_id, depth, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, datetime('now'))
+        "INSERT INTO scan_roots (id, path, volume_id, kind, category_id, depth, genre_level, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, datetime('now'))
          ON CONFLICT(id) DO UPDATE SET
             path = excluded.path,
             volume_id = excluded.volume_id,
             kind = excluded.kind,
             category_id = excluded.category_id,
-            depth = excluded.depth",
-        params![id, path, volume_id, kind, category_id, depth],
+            depth = excluded.depth,
+            genre_level = excluded.genre_level",
+        params![id, path, volume_id, kind, category_id, depth, genre_level],
     )?;
     Ok(ScanRoot {
         id,
@@ -176,6 +179,7 @@ pub fn save_root(
         kind: kind.to_string(),
         category_id: category_id.map(str::to_string),
         depth,
+        genre_level,
         last_scan_at: None,
         created_at: String::new(),
     })
@@ -609,6 +613,7 @@ pub fn plan(roots: &[ScanRoot], category_keys: &HashMap<String, String>) -> Scan
             kind: kind.clone(),
             category: category_key.clone(),
             depth,
+            genre_level: root.genre_level,
         };
         if !config.path.is_dir() {
             warnings.push(format!("Root is offline or missing: {}", root.path));
@@ -1871,6 +1876,7 @@ mod tests {
                     kind: "movies".to_string(),
                     category_id: None,
                     depth: 0,
+                    genre_level: 0,
                     last_scan_at: None,
                     created_at: "2026-01-01 00:00:00".to_string(),
                 },
@@ -1879,6 +1885,7 @@ mod tests {
                     kind: "movies".to_string(),
                     category: None,
                     depth: 0,
+                    genre_level: 0,
                 },
                 category_key: None,
             }],

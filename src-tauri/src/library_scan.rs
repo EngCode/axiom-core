@@ -111,6 +111,7 @@ pub struct ScanConfig {
     pub kind: String,
     pub category: Option<String>,
     pub depth: u32,
+    pub genre_level: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1211,7 +1212,12 @@ pub fn scan(config: &ScanConfig) -> Result<Vec<ScanGroup>, String> {
             .unwrap_or(0)
             > 1;
 
-        let genre = detect_genre(&parts);
+        let genre = if config.genre_level > 0 {
+            let index = (config.genre_level as usize).saturating_sub(1);
+            parts.get(index).map(|value| value.trim().to_string())
+        } else {
+            detect_genre(&parts)
+        };
 
         let rel_path = path
             .strip_prefix(&root)
@@ -1447,6 +1453,7 @@ mod tests {
             kind: kind.to_string(),
             category: category.map(str::to_string),
             depth: 8,
+            genre_level: 0,
         }
     }
 

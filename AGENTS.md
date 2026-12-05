@@ -29,6 +29,7 @@ Axiom Core is Abdullah Ramadan’s local-first project and task manager. Persona
 - Keep the Phenix-style comment landmarks used in this repository. Use an ordered `Reference By Comment` header for substantial files and intent comments such as `//===> Resolve Saved Workspace <===//`. Match the neighboring file for naming, indentation and comment syntax.
 - Favor short, readable functions, clear names, early guards, and existing dependencies. Preserve API and data compatibility, including existing SQLite records and Team task revisions.
 - Keep Personal search, shortcuts and writes in the Personal scope. Team writes go through its API, which enforces membership and roles. A UI permission check controls what is shown, while the server makes the authorization decision.
+- Library scans auto-detect genres from genre-named folders; a scan root can override this with a genre level (0 = auto). Rebuilds preserve manually edited genres.
 - Treat `dist/`, `src-tauri/target/` and installers as generated output. Preserve local databases, profiles, backups and credentials. The desktop’s loopback API serves local automation. The Team service is a separate pilot.
 
 - Before using UI SDK, follow the `ui-sdk` skill if it is installed and read `node_modules/@ui-sdk/react/docs/llms.txt`. To build a new component, also search `node_modules/@ui-sdk/react/docs/core.md` by heading and read `node_modules/@ui-sdk/react/docs/rendering.md`.

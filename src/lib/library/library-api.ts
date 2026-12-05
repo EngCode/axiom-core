@@ -44,12 +44,14 @@ export async function saveScanRoot(input: {
   kind: ScanRootKind
   categoryId: string | null
   depth: number
+  genreLevel: number
 }): Promise<ScanRoot> {
   return invoke<ScanRoot>('save_scan_root', {
     path: input.path,
     kind: input.kind,
     categoryId: input.categoryId,
     depth: input.depth,
+    genreLevel: input.genreLevel,
   })
 }
 

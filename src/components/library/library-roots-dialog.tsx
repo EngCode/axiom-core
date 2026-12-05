@@ -36,6 +36,7 @@ export function RootsDialog({
   const [kind, setKind] = useState<ScanRootKind>('series')
   const [categoryId, setCategoryId] = useState('')
   const [depth, setDepth] = useState(0)
+  const [genreLevel, setGenreLevel] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -66,9 +67,12 @@ export function RootsDialog({
         kind,
         categoryId: categoryId || null,
         depth,
+        genreLevel,
       })
       setPath('')
       setCategoryId('')
+      setDepth(0)
+      setGenreLevel(0)
       onChanged()
     } catch (saveError) {
       setError(errorMessage(saveError))
@@ -121,7 +125,7 @@ export function RootsDialog({
                     </p>
                     <p className="mt-0.5 text-[9.5px] text-fg-subtle">
                       {root.kind}
-                      {category ? ` · ${category.name}` : ''} · depth {root.depth <= 0 ? 'full' : root.depth}
+                      {category ? ` · ${category.name}` : ''} · depth {root.depth <= 0 ? 'full' : root.depth} · genre {root.genreLevel <= 0 ? 'auto' : `level ${root.genreLevel}`}
                       {root.lastScanAt ? ` · scanned ${formatRelative(root.lastScanAt)}` : ''}
                     </p>
                   </div>
@@ -194,6 +198,16 @@ export function RootsDialog({
                 max={12}
                 value={depth}
                 onChange={(event) => setDepth(Number(event.target.value))}
+                className="h-8 text-[11.5px]"
+              />
+            </Field>
+            <Field label="Genre level (0 = auto)">
+              <Input
+                type="number"
+                min={0}
+                max={12}
+                value={genreLevel}
+                onChange={(event) => setGenreLevel(Number(event.target.value))}
                 className="h-8 text-[11.5px]"
               />
             </Field>
