@@ -45,9 +45,9 @@ An AI tool can use any HTTP client with a custom header:
 | GET | `/v1/projects` | projects |
 | POST | `/v1/projects` | create a Personal project |
 | GET | `/v1/projects/{id}` | project plus its tasks |
-| GET | `/v1/issues?project=&status=` | filtered tasks |
+| GET | `/v1/issues?project=&status=&parent=` | filtered tasks |
 | GET | `/v1/issues/{id-or-key}` | one task |
-| PATCH | `/v1/issues/{id}` | partial update |
+| PATCH | `/v1/issues/{id-or-key}` | partial update |
 | POST | `/v1/issues` | create a task |
 | GET, POST | `/v1/notes`, `/v1/documents` | list or create writing entries |
 | GET, PATCH, DELETE | `/v1/notes/{id}`, `/v1/documents/{id}` | read, update or delete one writing entry |
@@ -64,6 +64,16 @@ An AI tool can use any HTTP client with a custom header:
 Task fields use camelCase; statuses are `backlog`, `todo`, `in_progress`, `done`; priorities are
 `urgent`, `high`, `medium`, `low`, `none`.
 
+Task responses include `parentId` as the stored parent task ID, or `null` for a top-level task.
+On create or update, set `parentId` to an existing task ID or key. For tasks in a project, both
+tasks must reference the same project ID. Inbox tasks can be nested under other Inbox tasks.
+Omit `parentId` on update to keep the link, or send `null` or an empty string to detach. Nested
+subtasks are supported. Unknown parents, cross-project links, self-parenting, cycles and unknown
+request fields return HTTP 400. A project change must leave parent and child links within the same project.
+
+Use `GET /v1/issues?parent=PARENT-KEY` to list direct children. The filter also accepts a parent ID
+and combines with the project, status and workflow status filters. An unknown parent returns HTTP 400.
+
 To create a project, send a `name` and optionally `key`, `description`, `color`, `status`,
 and `targetDate` (YYYY-MM-DD). The API generates an available key when omitted. A duplicate
 explicit key returns `409`. The response includes the project ID for task and writing links.
@@ -74,7 +84,7 @@ Project, task, note and document writes update the open app window without a res
 curl -X PATCH \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"status":"done"}' \
+  -d '{"parentId":"PB-369"}' \
   http://127.0.0.1:47615/v1/issues/<issue-id>
 ```
 

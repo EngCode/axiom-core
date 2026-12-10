@@ -5,6 +5,8 @@
 
 //=====> Input Contracts <=====//
 
+use std::collections::HashSet;
+
 use rusqlite::Connection;
 use serde::{Deserialize, Deserializer};
 
@@ -12,21 +14,23 @@ use super::models::{ActivityEntry, AppState, Issue};
 use super::{db, history};
 
 #[derive(Debug, Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct IssuePatch {
     pub title: Option<String>,
     pub description: Option<String>,
     pub status: Option<String>,
-    #[serde(default, deserialize_with = "nullable_status_id")]
+    #[serde(default, deserialize_with = "nullable_id")]
     pub workflow_status_id: Option<Option<String>>,
     pub priority: Option<String>,
     pub labels: Option<Vec<String>>,
     pub due_date: Option<String>,
     pub project_id: Option<String>,
+    #[serde(default, deserialize_with = "nullable_id")]
+    pub parent_id: Option<Option<String>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct IssueDraft {
     pub title: String,
     #[serde(default)]
@@ -39,13 +43,14 @@ pub struct IssueDraft {
     pub workflow_status_id: Option<String>,
     #[serde(default)]
     pub project_id: Option<String>,
+    pub parent_id: Option<String>,
     #[serde(default)]
     pub labels: Vec<String>,
     #[serde(default)]
     pub due_date: Option<String>,
 }
 
-fn nullable_status_id<'de, D: Deserializer<'de>>(
+fn nullable_id<'de, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Option<Option<String>>, D::Error> {
     Option::<String>::deserialize(deserializer).map(Some)
@@ -95,6 +100,46 @@ fn valid_priority(value: &str) -> bool {
     matches!(value, "urgent" | "high" | "medium" | "low" | "none")
 }
 
+//===> Resolve and Validate the Task Hierarchy <===//
+pub(crate) fn find_issue<'a>(state: &'a AppState, id_or_key: &str) -> Option<&'a Issue> {
+    state
+        .issues
+        .iter()
+        .find(|issue| issue.id == id_or_key || issue.key == id_or_key)
+}
+
+pub(crate) fn issue_parent_id<'a>(state: &'a AppState, issue_id: &str) -> Option<&'a str> {
+    state.issue_extras.get(issue_id)?.parent_id.as_deref()
+}
+
+fn resolve_parent(
+    state: &AppState,
+    issue: &Issue,
+    parent: Option<&str>,
+) -> rusqlite::Result<Option<String>> {
+    let Some(parent) = parent.map(str::trim).filter(|parent| !parent.is_empty()) else {
+        return Ok(None);
+    };
+    let invalid = |message: &str| rusqlite::Error::InvalidParameterName(message.into());
+    let parent = find_issue(state, parent).ok_or_else(|| invalid("unknown parentId"))?;
+    if parent.id == issue.id {
+        return Err(invalid("a task cannot be its own parent"));
+    }
+    if parent.project_id != issue.project_id {
+        return Err(invalid("parentId must be in the same project"));
+    }
+
+    let mut seen = HashSet::from([issue.id.as_str()]);
+    let mut ancestor = Some(parent.id.as_str());
+    while let Some(id) = ancestor {
+        if !seen.insert(id) {
+            return Err(invalid("parentId would create or join a task cycle"));
+        }
+        ancestor = issue_parent_id(state, id);
+    }
+    Ok(Some(parent.id.clone()))
+}
+
 /// Applies a partial issue update and returns the new issue. The write path is the same snapshot
 /// `save_state` command the UI uses, so counters and activity stay coherent.
 pub fn update_issue(
@@ -118,6 +163,7 @@ pub fn update_issue(
     let prior_issue = state.issues[index].clone();
     let prior_status = &prior_issue.status;
     let prior_label = history::task_status_label(&state, &prior_issue);
+    let prior_parent = issue_parent_id(&state, &issue_id).map(str::to_owned);
     let status = resolve_status(
         &state,
         patch.status.as_deref(),
@@ -175,6 +221,29 @@ pub fn update_issue(
         (issue.clone(), message)
     };
 
+    let project_changed = prior_issue.project_id != updated.project_id;
+    if project_changed
+        && state.issues.iter().any(|child| {
+            issue_parent_id(&state, &child.id) == Some(issue_id.as_str())
+                && child.project_id != updated.project_id
+        })
+    {
+        return Err(rusqlite::Error::InvalidParameterName(
+            "move or detach child tasks before changing their parent's project".into(),
+        ));
+    }
+    if patch.parent_id.is_some() || project_changed {
+        let requested_parent = patch.parent_id.as_ref().unwrap_or(&prior_parent);
+        let parent = resolve_parent(&state, &updated, requested_parent.as_deref())?;
+        if parent.is_some() || state.issue_extras.contains_key(&issue_id) {
+            state
+                .issue_extras
+                .entry(issue_id.clone())
+                .or_default()
+                .parent_id = parent;
+        }
+    }
+
     if let Some(workflow_id) = &patch.workflow_status_id {
         if workflow_id.is_some() || state.issue_extras.contains_key(&issue_id) {
             state
@@ -207,7 +276,7 @@ pub fn update_issue(
         connection,
         &mut state,
         &updated,
-        Some((&prior_issue, &prior_label)),
+        Some((&prior_issue, &prior_label, prior_parent.as_deref())),
     )?;
     db::save_state(connection, &state)?;
     Ok(Some(updated))
@@ -263,12 +332,11 @@ pub fn create_issue(connection: &mut Connection, draft: &IssueDraft) -> rusqlite
         },
     };
 
-    if let Some(id) = &draft.workflow_status_id {
-        state
-            .issue_extras
-            .entry(issue.id.clone())
-            .or_default()
-            .workflow_status_id = Some(id.clone());
+    let parent = resolve_parent(&state, &issue, draft.parent_id.as_deref())?;
+    if parent.is_some() || draft.workflow_status_id.is_some() {
+        let extras = state.issue_extras.entry(issue.id.clone()).or_default();
+        extras.parent_id = parent;
+        extras.workflow_status_id = draft.workflow_status_id.clone();
     }
     state.counters.issue = next;
     state.issues.insert(0, issue.clone());
@@ -290,19 +358,28 @@ pub fn create_issue(connection: &mut Connection, draft: &IssueDraft) -> rusqlite
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data::models::WorkflowStatus;
+    use crate::data::models::{Note, TimeEntry, WorkflowStatus};
     use serde_json::json;
     use std::path::Path;
 
-    #[test]
-    fn custom_statuses_preserve_roles_and_completion_across_mutations() {
-        let mut connection = db::open(Path::new(":memory:")).unwrap();
+    fn initialized_workspace() -> Connection {
+        let connection = db::open(Path::new(":memory:")).unwrap();
         connection
             .execute(
                 "INSERT INTO meta (key, value) VALUES ('initialized', '1')",
                 [],
             )
             .unwrap();
+        connection
+    }
+
+    fn create_task(connection: &mut Connection, value: serde_json::Value) -> Issue {
+        create_issue(connection, &serde_json::from_value(value).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn custom_statuses_preserve_roles_and_completion_across_mutations() {
+        let mut connection = initialized_workspace();
         let mut state = db::load_state(&connection).unwrap().unwrap();
         state.workflow_statuses = vec![
             WorkflowStatus {
@@ -359,5 +436,130 @@ mod tests {
             ["Status changed from Testing QA to Shipped"]
         );
         assert_eq!(state.history[2].changes, ["Task created"]);
+    }
+
+    #[test]
+    fn reparenting_preserves_task_identity_and_linked_data() {
+        let mut connection = initialized_workspace();
+        let root = create_task(&mut connection, json!({"title": "Root"}));
+        let parent = create_task(
+            &mut connection,
+            json!({"title": "Parent", "parentId": root.key}),
+        );
+        let child = create_task(
+            &mut connection,
+            json!({"title": "Child", "parentId": root.id}),
+        );
+        let mut state = db::load_state(&connection).unwrap().unwrap();
+        assert_eq!(issue_parent_id(&state, &parent.id), Some(root.id.as_str()));
+        assert_eq!(issue_parent_id(&state, &child.id), Some(root.id.as_str()));
+        state.task_links.insert("qa-note".into(), child.id.clone());
+        state.notes.push(Note {
+            id: "qa-note".into(),
+            title: "QA instructions".into(),
+            content: "Verify the child".into(),
+            project_id: None,
+            tags: vec!["qa".into()],
+            pinned: false,
+            created_at: child.created_at.clone(),
+            updated_at: child.updated_at.clone(),
+        });
+        state.time_entries.push(TimeEntry {
+            id: "time-entry".into(),
+            project_id: None,
+            task_id: Some(child.id.clone()),
+            description: String::new(),
+            started_at: child.created_at.clone(),
+            ended_at: None,
+            created_at: child.created_at.clone(),
+        });
+        state.issue_extras.get_mut(&child.id).unwrap().blocked_by = vec![root.id.clone()];
+        let previous_history = state.history[0].id.clone();
+        db::save_state(&mut connection, &state).unwrap();
+
+        let patch = |value| serde_json::from_value::<IssuePatch>(value).unwrap();
+        let updated = update_issue(
+            &mut connection,
+            &child.key,
+            &patch(json!({"parentId": parent.key})),
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(updated.id, child.id);
+        assert_eq!(updated.key, child.key);
+        assert_eq!(updated.created_at, child.created_at);
+        let state = db::load_state(&connection).unwrap().unwrap();
+        assert_eq!(issue_parent_id(&state, &child.id), Some(parent.id.as_str()));
+        assert_eq!(state.task_links["qa-note"], child.id);
+        assert_eq!(state.notes[0].content, "Verify the child");
+        assert_eq!(state.time_entries[0].task_id.as_ref(), Some(&child.id));
+        assert_eq!(state.issue_extras[&child.id].blocked_by, [root.id]);
+        assert_eq!(state.history[0].changes, ["Parent task changed"]);
+        assert_eq!(state.history[1].id, previous_history);
+
+        update_issue(
+            &mut connection,
+            &child.id,
+            &patch(json!({"priority": "high"})),
+        )
+        .unwrap();
+        let state = db::load_state(&connection).unwrap().unwrap();
+        assert_eq!(issue_parent_id(&state, &child.id), Some(parent.id.as_str()));
+        for value in [json!(null), json!("")] {
+            update_issue(
+                &mut connection,
+                &child.id,
+                &patch(json!({"parentId": parent.id})),
+            )
+            .unwrap();
+            update_issue(
+                &mut connection,
+                &child.id,
+                &patch(json!({"parentId": value})),
+            )
+            .unwrap();
+            let state = db::load_state(&connection).unwrap().unwrap();
+            assert_eq!(issue_parent_id(&state, &child.id), None);
+        }
+    }
+
+    #[test]
+    fn invalid_parents_and_unknown_fields_are_rejected() {
+        let mut connection = initialized_workspace();
+        let parent = create_task(&mut connection, json!({"title": "Parent"}));
+        let child = create_task(
+            &mut connection,
+            json!({"title": "Child", "parentId": parent.id}),
+        );
+        let leaf = create_task(
+            &mut connection,
+            json!({"title": "Leaf", "parentId": child.id}),
+        );
+        for value in [
+            json!({"parentId": "missing"}),
+            json!({"parentId": parent.key}),
+            json!({"parentId": leaf.id}),
+            json!({"projectId": "other-project"}),
+        ] {
+            let patch = serde_json::from_value(value).unwrap();
+            assert!(update_issue(&mut connection, &parent.id, &patch).is_err());
+        }
+        let cross_project =
+            serde_json::from_value(json!({"projectId": "other-project", "parentId": parent.id}))
+                .unwrap();
+        assert!(update_issue(&mut connection, &child.id, &cross_project).is_err());
+        let invalid_draft =
+            serde_json::from_value(json!({"title": "Invalid", "parentId": "missing"})).unwrap();
+        assert!(create_issue(&mut connection, &invalid_draft).is_err());
+        let state = db::load_state(&connection).unwrap().unwrap();
+        assert_eq!(state.counters.issue, 3);
+        assert_eq!(state.history.len(), 3);
+        assert_eq!(issue_parent_id(&state, &parent.id), None);
+        assert_eq!(issue_parent_id(&state, &child.id), Some(parent.id.as_str()));
+        assert!(serde_json::from_value::<IssuePatch>(json!({"parentID": parent.id})).is_err());
+        assert!(serde_json::from_value::<IssueDraft>(
+            json!({"title": "New", "parentID": parent.id})
+        )
+        .is_err());
     }
 }

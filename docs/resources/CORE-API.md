@@ -39,6 +39,7 @@ interface IssuePatch {
   labels?: string[]
   dueDate?: string
   projectId?: string
+  parentId?: string | null
 }
 
 interface IssueDraft {
@@ -47,12 +48,17 @@ interface IssueDraft {
   status?: string
   priority?: string
   projectId?: string
+  parentId?: string | null
   labels?: string[]
   dueDate?: string
 }
 ```
 
 ### Frontend client
+
+Use a task ID or key for `parentId`. The parent must share the task's project, and the hierarchy
+must be acyclic. On update, omit `parentId` to keep the parent or send `null` or an empty string to
+detach. The snapshot stores this relationship in `issueExtras[issueId].parentId`.
 
 ```ts
 import { coreApi } from '@/lib/core-api'

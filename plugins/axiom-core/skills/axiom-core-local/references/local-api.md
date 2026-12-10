@@ -23,7 +23,7 @@ node $client --desktop-settings GET '/v1/issues?project=PROJECT_ID&status=in_pro
 | Read project with its tasks | `GET /v1/projects/{id}` |
 | Create a project | `POST /v1/projects` |
 | Read wider Personal workspace | `GET /v1/snapshot` |
-| Read tasks or one task | `GET /v1/issues?project={id}&status={status}`, `GET /v1/issues/{id-or-key}` |
+| Read tasks or one task | `GET /v1/issues?project={id}&status={status}&parent={id-or-key}`, `GET /v1/issues/{id-or-key}` |
 | Discover custom board columns | `GET /v1/workflow-statuses` |
 | Create task | `POST /v1/issues` |
 | Update task | `PATCH /v1/issues/{id-or-key}` |
@@ -36,7 +36,10 @@ The project filter takes the actual project ID. Omit unused filters and URL-enco
 
 ## Task payloads
 
-Use a title for creation, with optional `projectId`, `description`, `status`, `priority`, `labels` and `dueDate`. Updates accept the same fields as a partial patch. Use `YYYY-MM-DD` dates. The installed v1 API treats omitted fields as unchanged. An empty string clears a due date or project association on update. Read back the saved issue to confirm.
+Use a title for creation, with optional `projectId`, `parentId`, `description`, `status`, `priority`, `labels` and `dueDate`. Updates accept the same fields as a partial patch. Use `YYYY-MM-DD` dates. Omitted patch fields keep their current values. An empty string clears a due date or project association on update. Unknown task payload fields return HTTP 400. Read back the saved issue to confirm.
+
+- Use `parentId` to move an existing task under another task. Accepts a task ID or key in the same project, including another Inbox task for an Inbox child. On create, supply the matching `projectId` for a child in a project. Task responses return the stored parent ID or `null`. Send `null` or an empty string on update to detach. Nested subtasks are supported. Unknown parents, cross-project links, self-parenting and cycles return HTTP 400.
+- Use `?parent=PB-369` to list direct children by parent key or use the stored parent ID. It combines with the other issue filters. An unknown parent returns HTTP 400. Check `GET /v1/openapi.json` for support on the running installation before sending the new field.
 
 - Status values are `backlog`, `todo`, `in_progress` and `done`.
 - On Axiom Core 0.3.1 and newer, list custom columns with GET /v1/workflow-statuses. Each result has an id, label and workflow role. The issue endpoints return workflowStatusId. Filter the issue list with ?workflowStatusId=ID.
@@ -50,7 +53,7 @@ Supply JSON through standard input with `-`, or use a local JSON file as the las
 @{title='Review launch checklist'; projectId=$project.id; priority='high'} |
   ConvertTo-Json -Compress |
   node $client --desktop-settings POST '/v1/issues' -
-@{status='in_progress'} |
+@{parentId='PB-369'} |
   ConvertTo-Json -Compress |
   node $client --desktop-settings PATCH "/v1/issues/$($issue.id)" -
 ```

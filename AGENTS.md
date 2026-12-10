@@ -4,10 +4,10 @@
 > How the code works is in the docs under `docs/`. Read the page for the part you are about to change.
 > The detailed coding conventions are in `.agents/skills/axiom-core/SKILL.md`.
 
-- **Last updated:** 2026-12-05
+- **Last updated:** 2026-12-10
 - **Axiom project:** Axiom Core (`AXI`)
 - **Branches:**
-  - `main` is the stable line and the working branch (latest tagged release `v0.3.13`).
+  - `main` is the stable line and the working branch (latest tagged release `v0.3.14`).
   - `staging` is kept as the previous promotion line.
   - `codex/*` feature branches were retired; work now happens on `main`.
 - **Maintainer:** Abdullah Ramadan
@@ -25,7 +25,7 @@ Axiom Core is Abdullah Ramadan's local-first project and task manager. Personal 
 | Item | Value |
 | --- | --- |
 | App name | Axiom Core |
-| Version | 0.3.13 |
+| Version | 0.3.14 |
 | Frontend | React 19 + TypeScript + Vite + Tailwind 4 |
 | Desktop | Tauri 2 (Rust) |
 | Database | SQLite (Personal) |
@@ -145,7 +145,7 @@ See `docs/features/team-parity.md` for the gap inventory and delivery order.
 
 Work happens on `main`, with `staging` kept as the previous promotion line. Releases: bump the version, update the changelog, push the tag `v<version>`.
 
-- **Testing QA (awaiting maintainer):** AXI-307, AXI-308.
+- **Testing QA (awaiting maintainer):** AXI-307, AXI-308, AXI-371.
 - **Backlog:** AXI-309, AXI-310, AXI-311, AXI-312, AXI-313, AXI-314.
 
 Tasks are read and updated through the Axiom Core Local API (the `axiom-core` agent skill): list the AXI tasks, set a task to `in_progress` when you start, and add a note on what changed, the commits and how it was verified.

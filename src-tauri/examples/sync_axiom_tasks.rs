@@ -51,6 +51,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 project_id: Some("p-axiom".to_string()),
                 labels: vec!["feature".to_string(), "ui".to_string()],
                 due_date: None,
+                workflow_status_id: None,
+                parent_id: None,
             },
         ),
         (
@@ -63,6 +65,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 project_id: Some("p-axiom".to_string()),
                 labels: vec!["feature".to_string(), "ui".to_string()],
                 due_date: None,
+                workflow_status_id: None,
+                parent_id: None,
             },
         ),
         (
@@ -75,6 +79,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 project_id: Some("p-axiom".to_string()),
                 labels: vec!["ux".to_string(), "sorting".to_string()],
                 due_date: None,
+                workflow_status_id: None,
+                parent_id: None,
             },
         ),
     ];

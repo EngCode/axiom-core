@@ -27,6 +27,7 @@ export interface IssuePatch {
   labels?: string[]
   dueDate?: string
   projectId?: string
+  parentId?: string | null
 }
 
 export interface IssueDraft {
@@ -35,6 +36,7 @@ export interface IssueDraft {
   status?: string
   priority?: string
   projectId?: string
+  parentId?: string | null
   labels?: string[]
   dueDate?: string
 }

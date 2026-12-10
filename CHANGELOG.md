@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.14 (2026-12-10)
+
+- Added in-place task moves to the Personal Local API (AXI-371). Read or set `parentId` using the issue routes and list direct children with `?parent=`. Existing task keys, linked notes and time entries are preserved.
+- Reject invalid hierarchy changes and unknown task payload fields with HTTP 400. The OpenAPI document now describes task payloads and parent filtering.
+
 ## 0.3.13 (2026-12-05)
 
 - Bundled Poppins for offline use and standardized control heights at 36 px and 42 px, with 30 px rounded status filters.

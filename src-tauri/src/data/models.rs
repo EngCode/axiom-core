@@ -73,6 +73,8 @@ pub struct IssueExtras {
     pub checklist: Vec<ChecklistItem>,
     pub attachments: Vec<Attachment>,
     pub parent_id: Option<String>,
+    #[serde(default)]
+    pub blocked_by: Vec<String>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -4,6 +4,7 @@
 
 use rusqlite::{Connection, Result};
 
+use super::api::issue_parent_id;
 use super::models::{AppState, HistoryEntry, Issue, Project};
 
 const HISTORY_LIMIT: usize = 500;
@@ -44,11 +45,11 @@ pub(super) fn record_task(
     connection: &Connection,
     state: &mut AppState,
     task: &Issue,
-    previous: Option<(&Issue, &str)>,
+    previous: Option<(&Issue, &str, Option<&str>)>,
 ) -> Result<()> {
     let mut project_ids = task.project_id.iter().cloned().collect::<Vec<_>>();
     let mut changes = Vec::new();
-    if let Some((before, old_status)) = previous {
+    if let Some((before, old_status, old_parent)) = previous {
         let new_status = task_status_label(state, task);
         if old_status != new_status {
             changes.push(format!("Status changed from {old_status} to {new_status}"));
@@ -78,6 +79,9 @@ pub(super) fn record_task(
         }
         if before.labels != task.labels {
             changes.push("Labels updated".into());
+        }
+        if old_parent != issue_parent_id(state, &task.id) {
+            changes.push("Parent task changed".into());
         }
     } else {
         changes.push("Task created".into());

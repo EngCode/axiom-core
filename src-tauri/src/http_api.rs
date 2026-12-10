@@ -388,6 +388,14 @@ fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, Strin
             let state = db::load_state(&connection)
                 .map_err(|error| (500, error.to_string()))?
                 .ok_or((404, "workspace is not initialized".to_string()))?;
+            let parent = request
+                .query
+                .get("parent")
+                .map(|parent| {
+                    api::find_issue(&state, parent)
+                        .ok_or((400, "unknown parent filter".to_string()))
+                })
+                .transpose()?;
             let issues: Vec<_> = state
                 .issues
                 .iter()
@@ -414,6 +422,11 @@ fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, Strin
                             == Some(id)
                     })
                 })
+                .filter(|issue| {
+                    parent.is_none_or(|parent| {
+                        api::issue_parent_id(&state, &issue.id) == Some(parent.id.as_str())
+                    })
+                })
                 .map(|issue| issue_response(issue, &state))
                 .collect();
             Ok((200, json!(issues)))
@@ -422,11 +435,7 @@ fn route(app: &AppHandle, request: &Request) -> Result<(u16, Value), (u16, Strin
             let state = db::load_state(&connection)
                 .map_err(|error| (500, error.to_string()))?
                 .ok_or((404, "workspace is not initialized".to_string()))?;
-            let issue = state
-                .issues
-                .iter()
-                .find(|issue| issue.id == *id || issue.key == *id)
-                .ok_or((404, "issue not found".to_string()))?;
+            let issue = api::find_issue(&state, id).ok_or((404, "issue not found".to_string()))?;
             Ok((200, issue_response(issue, &state)))
         }
         ("PATCH", ["v1", "issues", id]) => {
@@ -565,6 +574,7 @@ fn issue_response(
         .issue_extras
         .get(&issue.id)
         .and_then(|extras| extras.workflow_status_id.as_deref()));
+    response["parentId"] = json!(api::issue_parent_id(state, &issue.id));
     response
 }
 
@@ -579,6 +589,52 @@ fn saved_issue_response(
 }
 
 fn openapi() -> Value {
+    let parent_request = json!({
+        "type": "string", "nullable": true,
+        "description": "Parent task ID or key in the same project. Send null or an empty string to detach."
+    });
+    let issue_schema = json!({ "$ref": "#/components/schemas/Issue" });
+    let issue_list = json!({ "type": "array", "items": issue_schema });
+    let success = |schema: &Value| {
+        json!({
+            "description": "Success", "content": { "application/json": { "schema": schema } }
+        })
+    };
+    let request_body = |schema: &str| {
+        json!({
+            "required": true, "content": { "application/json": { "schema": { "$ref": schema } } }
+        })
+    };
+    let invalid_issue = json!({ "description": "Invalid input or unknown field" });
+    let issue_not_found = json!({ "description": "Task not found" });
+    let issue_fields = json!({
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["backlog", "todo", "in_progress", "done"] },
+        "priority": { "type": "string", "enum": ["urgent", "high", "medium", "low", "none"] },
+        "projectId": { "type": "string", "nullable": true },
+        "workflowStatusId": { "type": "string", "nullable": true },
+        "labels": { "type": "array", "items": { "type": "string" } },
+        "dueDate": { "type": "string", "nullable": true }
+    });
+    let mut patch_fields = issue_fields.clone();
+    patch_fields["parentId"] = parent_request.clone();
+    let mut draft_fields = patch_fields.clone();
+    draft_fields["parentId"]["description"] = json!("Parent task ID or key in the same project.");
+    let mut saved_fields = issue_fields;
+    saved_fields["parentId"] = json!({
+        "type": "string", "nullable": true, "description": "Stored parent task ID, or null for a top-level task."
+    });
+    for field in ["id", "key", "createdAt", "updatedAt"] {
+        saved_fields[field] = json!({ "type": "string" });
+    }
+    saved_fields["completedAt"] = json!({ "type": "string", "nullable": true });
+    let saved_fields_required: Vec<_> = saved_fields.as_object().unwrap().keys().collect();
+    let project_response = json!({
+        "type": "object", "required": ["project", "issues"],
+        "properties": { "project": { "type": "object" }, "issues": issue_list }
+    });
+
     json!({
         "openapi": "3.0.0",
         "info": { "title": "Axiom Core local API", "version": "1" },
@@ -590,7 +646,10 @@ fn openapi() -> Value {
                 "get": { "summary": "List projects" },
                 "post": { "summary": "Create a project" }
             },
-            "/v1/projects/{id}": { "get": { "summary": "Project with its issues" } },
+            "/v1/projects/{id}": {
+                "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+                "get": { "summary": "Project with its issues", "responses": { "200": success(&project_response) } }
+            },
             "/v1/notes": {
                 "get": { "summary": "List notes, optionally filter by project ID" },
                 "post": { "summary": "Create a note" }
@@ -611,12 +670,35 @@ fn openapi() -> Value {
             "/v1/tools/{id}": { "post": { "summary": "Run resize, convert, tint, palette or contrast" } },
             "/v1/workflow-statuses": { "get": { "summary": "List custom issue workflow statuses" } },
             "/v1/issues": {
-                "get": { "summary": "List issues, filter with ?project=&status=&workflowStatusId=" },
-                "post": { "summary": "Create an issue" }
+                "get": {
+                    "summary": "List issues",
+                    "parameters": [
+                        { "name": "project", "in": "query", "schema": { "type": "string" } },
+                        { "name": "status", "in": "query", "schema": { "type": "string" } },
+                        { "name": "workflowStatusId", "in": "query", "schema": { "type": "string" } },
+                        { "name": "parent", "in": "query", "schema": { "type": "string" },
+                          "description": "List direct children of this parent task ID or key." }
+                    ],
+                    "responses": { "200": success(&issue_list), "400": { "description": "Unknown parent" } }
+                },
+                "post": {
+                    "summary": "Create an issue",
+                    "requestBody": request_body("#/components/schemas/IssueDraft"),
+                    "responses": { "201": success(&issue_schema), "400": invalid_issue }
+                }
             },
             "/v1/issues/{id}": {
-                "get": { "summary": "Read an issue by ID or key including its workflowStatusId" },
-                "patch": { "summary": "Update an issue by ID or key, including custom status assignment" }
+                "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" },
+                    "description": "Task ID or key." }],
+                "get": {
+                    "summary": "Read an issue by ID or key",
+                    "responses": { "200": success(&issue_schema), "404": issue_not_found }
+                },
+                "patch": {
+                    "summary": "Update an issue by ID or key",
+                    "requestBody": request_body("#/components/schemas/IssuePatch"),
+                    "responses": { "200": success(&issue_schema), "400": invalid_issue, "404": issue_not_found }
+                }
             },
             "/v1/library/overview": { "get": { "summary": "Library counts, categories, volumes and roots" } },
             "/v1/library/categories": { "get": { "summary": "List media categories" } },
@@ -626,6 +708,17 @@ fn openapi() -> Value {
                 "get": { "summary": "Paginated titles, filter with ?kind=&category=&genre=&status=&search=&sort=&page=&pageSize=" }
             },
             "/v1/library/items/{id}": { "get": { "summary": "One title with its seasons and files" } }
+        },
+        "components": {
+            "schemas": {
+                "Issue": { "type": "object", "required": saved_fields_required, "properties": saved_fields },
+                "IssueDraft": {
+                    "type": "object", "required": ["title"], "additionalProperties": false, "properties": draft_fields
+                },
+                "IssuePatch": {
+                    "type": "object", "additionalProperties": false, "properties": patch_fields
+                }
+            }
         }
     })
 }
