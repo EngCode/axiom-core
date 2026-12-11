@@ -15,6 +15,7 @@
       <div class="site-wrap header-inner">
         <a class="wordmark" href="./"><img src="../public/brand/axiom-mark.png" alt="" width="32" height="32">Axiom Core</a>
         <nav aria-label="Main navigation">
+          <a href="#features">Features</a>
           <a href="#workspace">Workspace</a>
           <a href="#personal-team">Personal &amp; Team</a>
           <a href="./docs/">Docs</a>
@@ -30,7 +31,7 @@
           <p>Turn a project brief into a plan, track what moves it forward, and keep the decisions beside the work. Axiom Core gives you a desktop workspace you can use offline.</p>
           <div class="product-actions">
             <a class="product-button" href="#download">Download Axiom Core <span aria-hidden="true">↓</span></a>
-            <a class="product-button product-button-quiet" href="#workspace">Explore the workspace <span aria-hidden="true">↘</span></a>
+            <a class="product-button product-button-quiet" href="#features">Explore the workspace <span aria-hidden="true">↘</span></a>
           </div>
           <nav class="product-platforms" aria-label="Find downloads by platform">
             <a href="#download-windows">Windows</a><a href="#download-macos">macOS</a><a href="#download-linux">Linux</a>
@@ -47,10 +48,73 @@
         </dl>
       </section>
 
+      <section id="features" class="product-section feature-section site-wrap" aria-labelledby="features-title">
+        <div class="product-heading">
+          <div><p class="product-kicker">Features</p><h2 id="features-title">A place for every part of the project.</h2></div>
+          <p>Plan the work, capture what comes up, and find the decisions you made along the way.</p>
+        </div>
+        <div class="feature-bento">
+          <article class="feature-card feature-projects" data-reveal>
+            <div class="feature-copy">
+              <h3>From project brief to next task</h3>
+              <p>Plan milestones, group work with subtasks, and use saved views to return to the tasks that matter.</p>
+              <a href="./docs/?doc=pages%2Fproject-detail">Explore project planning <span aria-hidden="true">↗</span></a>
+            </div>
+            <div class="feature-window">
+              <img src="../docs/assets/screens/preview-project-issues.webp" loading="lazy" decoding="async" alt="A project’s issue list with status filters and nested subtasks">
+            </div>
+          </article>
+
+          <article class="feature-card feature-writing" data-reveal>
+            <div class="feature-copy">
+              <h3>Keep the decision with the work</h3>
+              <p>Link notes to tasks and organize longer reference material in nested documents.</p>
+              <a href="./docs/?doc=pages%2Fdocuments">Explore documents <span aria-hidden="true">↗</span></a>
+            </div>
+            <div class="feature-window">
+              <img src="../docs/assets/screens/preview-documents.webp" loading="lazy" decoding="async" alt="Axiom Core’s document editor alongside nested pages">
+            </div>
+          </article>
+
+          <article class="feature-card feature-capture" data-reveal>
+            <div class="feature-copy">
+              <h3>Capture an idea in seconds</h3>
+              <p>Open Quick Capture from your keyboard, write the task, and get back to what you were doing.</p>
+              <a href="./docs/?doc=features%2Fquick-capture">See Quick Capture <span aria-hidden="true">↗</span></a>
+            </div>
+            <div class="feature-keys" role="group" aria-label="Quick Capture keyboard shortcut">
+              <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Space</kbd>
+            </div>
+          </article>
+
+          <article class="feature-card feature-local" data-reveal>
+            <div class="feature-copy">
+              <h3>Take your work offline</h3>
+              <p>Personal stores projects, notes, and task history in a local database. Export a workspace backup with attachments when you need to move it.</p>
+              <a href="./docs/?doc=features%2Fbackup">Read the backup guide <span aria-hidden="true">↗</span></a>
+            </div>
+            <div class="feature-local-state" aria-hidden="true">
+              <span><i></i>On this device</span><span>Personal workspace</span>
+            </div>
+          </article>
+
+          <article class="feature-card feature-calendar" data-reveal>
+            <div class="feature-copy">
+              <h3>See what’s coming up</h3>
+              <p>Review due dates and milestones by month, or use the detailed week view to plan the next few days.</p>
+              <a href="#workspace">Open the workspace tour <span aria-hidden="true">↓</span></a>
+            </div>
+            <div class="feature-window">
+              <img src="../docs/assets/screens/preview-calendar.webp" loading="lazy" decoding="async" alt="A month of scheduled work with project filters">
+            </div>
+          </article>
+        </div>
+      </section>
+
       <section id="workspace" class="product-section site-wrap" aria-labelledby="workspace-title">
         <div class="product-heading">
-          <div><p class="product-kicker">Inside the workspace</p><h2 id="workspace-title">See how the work fits together.</h2></div>
-          <p>Explore four views of the app. Each keeps a different piece of the project in reach, from the first plan to the files you need to finish it.</p>
+          <div><p class="product-kicker">Workspace tour</p><h2 id="workspace-title">See Axiom Core in action.</h2></div>
+          <p>Switch between four views of the desktop app to see what each workspace looks like.</p>
         </div>
         <fieldset class="product-tour">
           <legend class="product-sr-only">Choose a workspace preview</legend>
@@ -117,5 +181,6 @@
       <nav aria-label="Footer"><a href="./docs/">Documentation</a><a href="#download">Downloads</a><a href="https://github.com/EngCode/axiom-core">GitHub ↗</a></nav>
     </footer>
     <script type="module" src="./downloads.ts"></script>
+    <script type="module" src="./motion.ts"></script>
   </body>
 </html>
