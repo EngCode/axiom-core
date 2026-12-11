@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.15 (2026-12-11)
+
+- Team tasks can link to prerequisites within a project. Open prerequisites show a Blocked indicator, and completing the last one clears it (AXI-309).
+- Team projects support colour, Active and Paused states, shared ordering, archive and restore. Admins can permanently delete archived projects. Shared notes and documents are kept with their links cleared (AXI-310).
+- Fixed Personal sidebar shortcuts so archived projects are hidden until restored (AXI-389).
+- Improved workspace layouts with more fluid spacing and compact widgets (AXI-375).
+- Added the public product site and docs reader, with platform-specific installer links (AXI-387, AXI-388, AXI-390).
+
 ## 0.3.14 (2026-12-10)
 
 - Added in-place task moves to the Personal Local API (AXI-371). Read or set `parentId` using the issue routes and list direct children with `?parent=`. Existing task keys, linked notes and time entries are preserved.

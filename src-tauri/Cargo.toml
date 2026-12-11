@@ -1,6 +1,6 @@
 [package]
 name = "axiom-core"
-version = "0.3.14"
+version = "0.3.15"
 description = "Axiom Core — personal workspace and media library"
 authors = ["Abdullah"]
 edition = "2021"
