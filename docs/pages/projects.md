@@ -67,7 +67,7 @@ word. Keys are not editable after creation in this version.
 
 - Drag a project card onto another card to place it before that project. Order is the state order
   and persists through the snapshot (rows load `ORDER BY rowid`).
-- Project quick links in the sidebar follow the same order.
+- Project shortcuts in the sidebar follow the same order and hide archived projects until they are restored.
 - Dragging is disabled from buttons and links inside the card, so Task/Details/Tasks/⋯ still work.
 - Archived projects are not draggable.
 ![Delete project dialog](../assets/screens/preview-delete-project.png)

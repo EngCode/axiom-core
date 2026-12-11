@@ -144,7 +144,8 @@ export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; on
       if (issue.projectId) personalCounts.set(issue.projectId, (personalCounts.get(issue.projectId) ?? 0) + 1)
     }
   }
-  const projects = team?.projects ?? state.projects
+  const personalProjects = team ? [] : state.projects.filter((project) => project.status !== 'done')
+  const hasProjects = (team?.projects.length ?? personalProjects.length) > 0
   const nav = team ? team.accountName ? TEAM_NAV : [{ to: '/team', label: 'Connect to team', icon: Users, end: true }] : PERSONAL_NAV
   const resources = team ? team.accountName ? TEAM_RESOURCES_NAV : [] : RESOURCES_NAV
   const owner = team?.accountName ?? identity.ownerName
@@ -176,13 +177,13 @@ export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; on
           {nav.map((entry) => <SidebarLink key={entry.to} entry={entry} collapsed={collapsed} onNavigate={onClose}
             count={!team && entry.to === '/issues' ? openIssues : undefined} />)}
         </div>
-        {projects.length > 0 && (
+        {hasProjects && (
           <div className={cn('space-y-0.5 border-t border-line pt-3', collapsed && 'lg:hidden')}>
             <p className="sidebar-section-title px-2.5 pb-1">{team ? 'Shared projects' : 'Project shortcuts'}</p>
             {team ? team.projects.map((project) => (
               <ProjectNavigation key={project.id} id={project.id} name={project.name} team count={project.taskCount - project.doneCount}
                 onNavigate={onClose} icon={<FolderKanban aria-hidden="true" className="size-3.5 shrink-0 text-accent" />} />
-            )) : state.projects.map((project) => (
+            )) : personalProjects.map((project) => (
               <ProjectNavigation key={project.id} id={project.id} name={project.name} count={personalCounts.get(project.id) ?? 0}
                 onNavigate={onClose} icon={<ProjectDot project={project} />} />
             ))}
