@@ -3,13 +3,13 @@
  * ===> 02 - Resolution Helpers
  */
 
-const rawDocs = import.meta.glob('/docs/**/*.md', {
+const rawDocs = import.meta.glob('../../docs/**/*.md', {
   query: '?raw',
   import: 'default',
   eager: true,
 }) as Record<string, string>
 
-const rawImages = import.meta.glob('/docs/**/*.{png,webp}', {
+const rawImages = import.meta.glob('../../docs/**/*.{png,webp}', {
   query: '?url',
   import: 'default',
   eager: true,
@@ -80,7 +80,7 @@ function titleFor(content: string, slug: string): string {
 
 export const DOCS: DocEntry[] = Object.entries(rawDocs)
   .map(([path, content]) => {
-    const slug = path.replace(/^\/docs\//, '').replace(/\.md$/i, '')
+    const slug = path.slice('../../docs/'.length).replace(/\.md$/i, '')
     const orderIndex = ORDER.indexOf(slug)
     return {
       slug,
@@ -126,7 +126,12 @@ export function resolveDocLink(currentSlug: string, href: string): DocLink {
   const base = currentSlug.includes('/')
     ? currentSlug.slice(0, currentSlug.lastIndexOf('/') + 1)
     : ''
-  const clean = decodeURIComponent(pathPart)
+  let clean: string
+  try {
+    clean = decodeURIComponent(pathPart)
+  } catch {
+    return { kind: 'file' }
+  }
   const normalized = normalizeDocPath(clean.startsWith('/') ? clean : base + clean)
   const slug = normalized.replace(/\.md$/i, '')
   return DOC_BY_SLUG.has(slug) ? { kind: 'doc', slug } : { kind: 'file' }
@@ -141,5 +146,5 @@ export function resolveDocImage(currentSlug: string, src: string): string | null
   const normalized = normalizeDocPath(
     src.startsWith('/') ? src.replace(/^\//, '') : base + src,
   )
-  return rawImages[`/docs/${normalized}`] ?? null
+  return rawImages[`../../docs/${normalized}`] ?? null
 }

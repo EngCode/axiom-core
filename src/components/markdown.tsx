@@ -20,6 +20,11 @@ type Block =
   | { kind: 'table'; header: string[]; rows: string[][] }
   | { kind: 'hr' }
 
+type MarkdownContext = {
+  docSlug: string
+  linkFor?: (href: string) => string | null
+}
+
 const INLINE =
   /(`[^`]+`)|(!\[[^\]]*\]\([^)\s]+\))|(\[[^\]]+\]\([^)\s]+\))|(\*\*[^*]+\*\*)|(\*[^*]+\*)/g
 
@@ -146,6 +151,10 @@ function parseBlocks(markdown: string): Block[] {
       parts.push(lines[index].trim())
       index += 1
     }
+    if (!parts.length) {
+      parts.push(line.trim())
+      index += 1
+    }
     blocks.push({ kind: 'paragraph', text: parts.join(' ') })
   }
 
@@ -154,7 +163,7 @@ function parseBlocks(markdown: string): Block[] {
 
 //=====> Inline Renderer <=====//
 
-function renderInline(text: string, docSlug: string, depth = 0): ReactNode[] {
+function renderInline(text: string, context: MarkdownContext, depth = 0): ReactNode[] {
   if (depth > 4) return [text]
   const nodes: ReactNode[] = []
   let lastIndex = 0
@@ -177,7 +186,7 @@ function renderInline(text: string, docSlug: string, depth = 0): ReactNode[] {
       const close = token.indexOf(']')
       const alt = token.slice(2, close)
       const src = token.slice(close + 2, -1)
-      const url = resolveDocImage(docSlug, src)
+      const url = resolveDocImage(context.docSlug, src)
       nodes.push(
         url ? (
           <img
@@ -199,15 +208,22 @@ function renderInline(text: string, docSlug: string, depth = 0): ReactNode[] {
       const close = token.indexOf(']')
       const label = token.slice(1, close)
       const href = token.slice(close + 2, -1)
-      const resolved = resolveDocLink(docSlug, href)
-      if (resolved.kind === 'doc') {
+      const resolved = resolveDocLink(context.docSlug, href)
+      const customHref = context.linkFor?.(href)
+      if (customHref) {
+        nodes.push(
+          <a key={`${position}-link`} href={customHref}>
+            {renderInline(label, context, depth + 1)}
+          </a>,
+        )
+      } else if (resolved.kind === 'doc' && !context.linkFor) {
         nodes.push(
           <Link
             key={`${position}-link`}
             to={`/docs?doc=${encodeURIComponent(resolved.slug)}`}
             className="text-accent underline decoration-accent/30 underline-offset-2 transition-colors hover:decoration-accent"
           >
-            {renderInline(label, docSlug, depth + 1)}
+            {renderInline(label, context, depth + 1)}
           </Link>,
         )
       } else if (resolved.kind === 'external') {
@@ -219,7 +235,7 @@ function renderInline(text: string, docSlug: string, depth = 0): ReactNode[] {
             rel="noreferrer"
             className="text-accent underline decoration-accent/30 underline-offset-2 transition-colors hover:decoration-accent"
           >
-            {renderInline(label, docSlug, depth + 1)}
+            {renderInline(label, context, depth + 1)}
           </a>,
         )
       } else if (resolved.kind === 'anchor') {
@@ -229,7 +245,7 @@ function renderInline(text: string, docSlug: string, depth = 0): ReactNode[] {
             href={href}
             className="text-accent underline decoration-accent/30 underline-offset-2 transition-colors hover:decoration-accent"
           >
-            {renderInline(label, docSlug, depth + 1)}
+            {renderInline(label, context, depth + 1)}
           </a>,
         )
       } else {
@@ -245,13 +261,13 @@ function renderInline(text: string, docSlug: string, depth = 0): ReactNode[] {
     } else if (token.startsWith('**')) {
       nodes.push(
         <strong key={`${position}-bold`} className="font-medium text-fg">
-          {renderInline(token.slice(2, -2), docSlug, depth + 1)}
+          {renderInline(token.slice(2, -2), context, depth + 1)}
         </strong>,
       )
     } else {
       nodes.push(
         <em key={`${position}-em`} className="text-fg-muted italic">
-          {renderInline(token.slice(1, -1), docSlug, depth + 1)}
+          {renderInline(token.slice(1, -1), context, depth + 1)}
         </em>,
       )
     }
@@ -265,10 +281,10 @@ function renderInline(text: string, docSlug: string, depth = 0): ReactNode[] {
 
 //=====> Block Renderer <=====//
 
-function renderBlock(block: Block, key: number, docSlug: string) {
+function renderBlock(block: Block, key: number, context: MarkdownContext) {
   switch (block.kind) {
     case 'heading': {
-      const content = renderInline(block.text, docSlug)
+      const content = renderInline(block.text, context)
       if (block.level === 1) {
         return (
           <h1
@@ -307,7 +323,7 @@ function renderBlock(block: Block, key: number, docSlug: string) {
     case 'paragraph':
       return (
         <p key={key} className="my-2.5 text-[13px] leading-6 text-fg-muted">
-          {renderInline(block.text, docSlug)}
+          {renderInline(block.text, context)}
         </p>
       )
     case 'code':
@@ -338,7 +354,7 @@ function renderBlock(block: Block, key: number, docSlug: string) {
               style={{ paddingLeft: item.depth * 14 }}
               className="marker:text-fg-subtle"
             >
-              {renderInline(item.text, docSlug)}
+              {renderInline(item.text, context)}
             </li>
           ))}
         </ul>
@@ -349,7 +365,7 @@ function renderBlock(block: Block, key: number, docSlug: string) {
           key={key}
           className="my-3 border-l-2 border-accent/40 ps-3 text-[12.5px] leading-6 text-fg-muted italic"
         >
-          {renderInline(block.text, docSlug)}
+          {renderInline(block.text, context)}
         </blockquote>
       )
     case 'table':
@@ -366,7 +382,7 @@ function renderBlock(block: Block, key: number, docSlug: string) {
                     key={cellIndex}
                     className="border-b border-line bg-surface-2 px-3 py-2 font-medium whitespace-nowrap text-fg"
                   >
-                    {renderInline(cell, docSlug)}
+                    {renderInline(cell, context)}
                   </th>
                 ))}
               </tr>
@@ -379,7 +395,7 @@ function renderBlock(block: Block, key: number, docSlug: string) {
                       key={cellIndex}
                       className="border-b border-line/60 px-3 py-1.5 leading-5 text-fg-muted last:border-b-0"
                     >
-                      {renderInline(cell, docSlug)}
+                      {renderInline(cell, context)}
                     </td>
                   ))}
                 </tr>
@@ -397,7 +413,7 @@ function renderBlock(block: Block, key: number, docSlug: string) {
 
 //=====> Markdown Export <=====//
 
-export function Markdown({ content, docSlug }: { content: string; docSlug: string }) {
+export function Markdown({ content, docSlug, linkFor }: MarkdownContext & { content: string }) {
   const blocks = useMemo(() => parseBlocks(content), [content])
-  return <div className="min-w-0">{blocks.map((block, index) => renderBlock(block, index, docSlug))}</div>
+  return <div className="min-w-0">{blocks.map((block, index) => renderBlock(block, index, { docSlug, linkFor }))}</div>
 }

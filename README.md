@@ -49,6 +49,16 @@ The first launch opens a sample workspace you can explore. For an existing insta
 Linux may ask for elevation to install the package. See the [installer guide](docs/features/installer.md)
 for signing, troubleshooting and platform details.
 
+## Landing site and documentation
+
+Run `pnpm dev:site` for the landing page and its searchable documentation, or `pnpm build:site`
+to generate the static site in `dist-site/`. Use `pnpm preview:site` to preview that output.
+The site and the desktop documentation reader both use the Markdown files in `docs/`.
+
+To publish on GitHub Pages, choose **GitHub Actions** in the repository’s **Settings → Pages**,
+then run **Publish website** on `main` from the Actions tab. The workflow uploads only the
+static site and is independent of the desktop release workflow.
+
 ## What you can do in Personal
 
 | Area | Available now |

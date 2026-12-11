@@ -5,6 +5,7 @@ temp/
 
 # build output
 dist/
+dist-site/
 
 # rust / tauri
 src-tauri/target/

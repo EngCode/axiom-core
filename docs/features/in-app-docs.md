@@ -13,7 +13,7 @@ in the sidebar, or from the command palette.
 At build time Vite imports every markdown file as raw text:
 
 ```ts
-import.meta.glob('/docs/**/*.md', { query: '?raw', import: 'default', eager: true })
+import.meta.glob('../../docs/**/*.md', { query: '?raw', import: 'default', eager: true })
 ```
 
 Each file becomes a document with:
@@ -27,6 +27,10 @@ Each file becomes a document with:
 
 Adding a page or feature document is therefore just adding a `.md` file under `docs/` — it shows
 up in the sidebar and becomes linkable without code changes.
+
+The GitHub Pages site uses the same documents and renderer. Its reader is served from
+`docs/` within the public site. Related documents and heading links stay in the reader,
+while links to project source files open the repository.
 
 ## Navigation
 
