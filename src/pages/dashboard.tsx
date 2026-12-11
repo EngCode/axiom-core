@@ -11,6 +11,7 @@ import { DashboardBrief, DashboardListHeader, DashboardMetric, DashboardResource
 import { DashboardSchedule } from '@/components/dashboard/dashboard-schedule'
 import { IssueRow } from '@/components/issues/issue-row'
 import { ProjectDot } from '@/components/issues/issue-bits'
+import { StatisticGrid } from '@/components/statistic-card'
 import { Button, Card, CardHeader, EmptyState, Input, Progress } from '@/components/ui'
 import { completionSeries, focusIssues, getStats, projectProgress, sortNotes } from '@/lib/derive'
 import { PROJECT_COLORS, STATUS_META } from '@/lib/meta'
@@ -77,7 +78,7 @@ export default function DashboardPage() {
         </>
       } />
 
-      <section aria-label="Workspace metrics" className="dashboard-metrics statistic-grid grid sm:grid-cols-2">
+      <StatisticGrid label="Workspace metrics">
         <DashboardMetric label="Open tasks" value={stats.open} caption={`${stats.inProgress} in progress`} icon={CircleDashed} to="/issues"
           kind="tasks" series={createdSeries} chartLabel="Tasks created by day" />
         <DashboardMetric label="Due this week" value={stats.dueThisWeek} caption={`${stats.dueToday} today · ${stats.overdue} overdue`} icon={CalendarClock} to="/calendar"
@@ -86,9 +87,9 @@ export default function DashboardPage() {
           kind="done" series={series.map((day) => day.count)} chartLabel="Completions by day" />
         <DashboardMetric label="Active projects" value={activeProjects.length} caption={pluralize(state.notes.length, 'note') + ' written'} icon={Layers} to="/projects"
           kind="projects" series={activeProjects.slice(0, 8).map(({ progress }) => progress.open)} chartLabel="Open tasks by active project" />
-      </section>
+      </StatisticGrid>
 
-      <div className="material-grid grid min-[1180px]:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]">
+      <div className="dashboard-main-row material-grid grid">
         <Card aria-label="Focus queue" className="min-w-0">
           <CardHeader title="Focus queue" hint={pluralize(focus.length, 'task')} icon={<WidgetIcon icon={ListTodo} />} action={<WidgetLink to="/issues">All issues</WidgetLink>} className="dashboard-widget-header" />
           <form onSubmit={handleQuickAdd} className="flex items-center gap-2 px-4 pb-3">
@@ -128,7 +129,7 @@ export default function DashboardPage() {
       <Card aria-label="Recent notes" className="min-w-0">
         <CardHeader title="Recent notes" icon={<WidgetIcon icon={NotebookPen} />} action={<WidgetLink to="/notes">All notes</WidgetLink>} className="dashboard-widget-header" />
         {recentNotes.length > 0 ? (
-          <div className="dashboard-notes-grid grid gap-4 px-4 pb-4 sm:grid-cols-2">
+          <div className="dashboard-notes-grid grid gap-4 px-4 pb-4">
             {recentNotes.map((note) => (
               <Link key={note.id} to={`/notes?note=${encodeURIComponent(note.id)}`} className="dashboard-note dashboard-widget-link flex min-w-0 flex-col rounded-card border p-4">
                 <span className="dashboard-note-icon" aria-hidden="true">{note.pinned ? <Pin /> : <NotebookPen />}</span>

@@ -2,11 +2,12 @@
  * ===> 01 - Team Project Overview
  */
 
-import { ArrowUpRight, Plus } from 'lucide-react'
+import { ArrowUpRight, CheckCircle2, CircleDashed, FolderKanban, Plus } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BlockedTasksLink, ProjectOverviewPanels, ProjectProgressPanel } from '@/components/projects/project-overview-panels'
 import { TaskCompletion, TaskRow, TaskTitle } from '@/components/tasks/task-row-controls'
 import { ProjectCard } from '@/components/projects/project-card'
+import { StatisticCard, StatisticGrid } from '@/components/statistic-card'
 import { Button, Card } from '@/components/ui'
 import type { TeamData, TeamProject, Task } from '@/lib/team/team-api'
 
@@ -24,22 +25,15 @@ export function TeamProjectOverview({ projects, canWrite, onAddTask }: TeamProje
   const done = projects.reduce((count, entry) => count + entry.doneCount, 0)
   return (
     <>
-      <div className="grid grid-cols-3 gap-3">
-        {[
-          { label: 'Projects', value: projects.length },
-          { label: 'Open tasks', value: total - done },
-          { label: 'Completed', value: done },
-        ].map(({ label, value }) => (
-          <Card key={label} className="px-4 py-3">
-            <span className="block text-xs text-fg-muted">{label}</span>
-            <span className="mt-1 block text-xl font-semibold tabular-nums">{value}</span>
-          </Card>
-        ))}
-      </div>
+      <StatisticGrid label="Team statistics" columns={3}>
+        <StatisticCard label="Projects" value={projects.length} icon={<FolderKanban className="size-4" />} />
+        <StatisticCard label="Open tasks" value={total - done} icon={<CircleDashed className="size-4" />} tone="info" />
+        <StatisticCard label="Completed" value={done} icon={<CheckCircle2 className="size-4" />} tone="success" />
+      </StatisticGrid>
       <section aria-label="Shared projects" className="space-y-3">
         <h2 className="text-sm font-semibold">Shared projects</h2>
         {projects.length === 0 && <Card className="p-5 text-sm text-fg-muted">No shared projects yet.</Card>}
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="project-card-grid grid gap-3">
           {projects.map((entry) => {
             const href = `/team/projects/${encodeURIComponent(entry.id)}`
             return (

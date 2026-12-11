@@ -28,13 +28,27 @@
   transition: background-color var(--control-motion), border-color var(--control-motion), color var(--control-motion), transform var(--control-motion);
 }
 
-@media (min-width: 1180px) {
-  .dashboard-metrics, .dashboard-notes-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .dashboard-list-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.dashboard { container: dashboard / inline-size; }
+
+.dashboard-main-row > :last-child { max-inline-size: 34rem; }
+.dashboard-notes-grid { grid-template-columns: minmax(0, 24rem); }
+.dashboard-list-row { grid-template-columns: minmax(0, 34rem); }
+
+@container dashboard (min-width: 37rem) {
+  .dashboard-notes-grid { grid-template-columns: repeat(2, minmax(0, 24rem)); }
+}
+
+@container dashboard (min-width: 47rem) {
+  .dashboard-list-row { grid-template-columns: repeat(2, minmax(0, 34rem)); }
+}
+
+@container dashboard (min-width: 57rem) {
+  .dashboard-main-row { grid-template-columns: minmax(0, 1fr) minmax(19rem, 24rem); }
+  .dashboard-list-row { grid-template-columns: repeat(3, minmax(0, 34rem)); }
+}
+
+@container dashboard (min-width: 67rem) {
+  .dashboard-notes-grid { grid-template-columns: repeat(4, minmax(0, 24rem)); }
 }
 
 .dashboard-lottie svg path[stroke] {

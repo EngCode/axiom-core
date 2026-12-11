@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Files, HardDrive, Library, RefreshCw, Search, Tags } from 'lucide-react'
 import { LibraryCategories, type LibrarySelection } from '@/components/library/library-tree'
-import { StatisticCard } from '@/components/statistic-card'
+import { StatisticCard, StatisticGrid } from '@/components/statistic-card'
 import {
   Button,
   Card,
@@ -204,14 +204,14 @@ export default function LibraryPage() {
         </Card>
       ) : null}
 
-      <section aria-label="Library statistics" className="statistic-grid grid md:grid-cols-3">
+      <StatisticGrid label="Library statistics" columns={3}>
         <StatisticCard label="Titles" value={overview?.totalItems ?? 0} icon={<Library className="size-4" />}
           chart={{ label: 'Indexed titles by media kind', distribution: true, points: overview?.kinds.map(({ name, count }) => ({ label: name, value: count })) ?? [] }} />
         <StatisticCard label="Files" value={overview?.totalCopies ?? 0} icon={<Files className="size-4" />} tone="info"
           chart={{ label: 'Indexed files by volume', distribution: true, points: overview?.volumes.map(({ label, copyCount }) => ({ label, value: copyCount })) ?? [] }} />
         <StatisticCard label="Size" value={formatBytes(overview?.totalSizeBytes ?? 0)} icon={<HardDrive className="size-4" />} tone="success"
           chart={{ label: 'Indexed bytes by volume', distribution: true, points: overview?.volumes.map(({ label, totalSizeBytes }) => ({ label, value: totalSizeBytes })) ?? [] }} />
-      </section>
+      </StatisticGrid>
 
       {emptyLibrary ? (
         <Card>

@@ -5,15 +5,24 @@
 }
 
 .workspace-page, .workspace-topbar-inner {
-  max-inline-size: var(--workspace-page-width, 1180px);
   padding-inline: var(--workspace-inset-inline);
 }
 
 .workspace-page { padding-block: var(--workspace-inset-block); }
 
+.workspace-shell:is([data-area='docs'], [data-area='user']) :is(.workspace-page, .workspace-topbar-inner) {
+  max-inline-size: 1180px;
+}
+
 .workspace-shell:is([data-area='issues'], [data-area='tasks'], [data-area='projects']) .workspace-content {
   --material-layout-gap: 1rem;
 }
+
+.project-card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
+
+.project-card-grid > * { max-inline-size: 28rem; }
 
 .sidebar-frame {
   --sidebar-surface: color-mix(in oklab, var(--canvas) 70%, var(--surface));

@@ -95,7 +95,7 @@ supplies the color scheme and status colors. Theme files contain palette setting
 
 ### Patterns
 
-- **Page**: `PageHeader` (eyebrow, display title, description, actions). Standard workspace content is capped at 1180 px.
+- **Page**: `PageHeader` (eyebrow, display title, description, actions). The workspace uses the available width. Documentation and account settings keep a reading-width limit.
 - **Task board**: fixed-width columns scroll inside the page. Task cards show the title first and group secondary details below. The move menu provides a keyboard alternative to dragging.
 - **Card**: `Card` + `CardHeader` + content; dividers use `divide-line/60`.
 - **List row**: 28–30 px tall, hover fill, metadata on the right.
@@ -125,6 +125,8 @@ The ribbon mark uses crimson on ink in Classic, crimson on charcoal in Graphite,
 Shared panels use translucent faces, soft shadows, and a subtle inset highlight. Apply `material-panel` to card surfaces and `material-grid` or `material-stack` to related page layouts. The pointer light follows the mouse on these surfaces where hover is supported. Reduced motion and forced colors disable the light, and touch uses the static treatment.
 
 Use `StatisticCard` for short summaries. Align the icon and label at the start and the value at the end. Compact cards use 16 px inline and 14 px top padding. Reserve the bottom of charted cards for the plot. Dashboard list widgets divide the header from rows and put secondary details at the end of the row.
+
+Use `StatisticGrid` to wrap and cap metric cards based on the space inside the workspace. On wide four-card rows, the spare space holds a short note and a decorative orbit. The orbit settles after two passes and stays still when reduced motion is enabled. Dashboard notes and summary widgets also cap their card widths while task rows can use more space.
 
 The toolbar and page content share a responsive side inset. Card headers use 16 px inline and 10 px block padding. Reserve dialog close-button clearance in the heading area, then use symmetric insets for the form body.
 

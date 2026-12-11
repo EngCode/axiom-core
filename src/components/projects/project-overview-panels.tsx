@@ -6,7 +6,7 @@ import { Link, type To } from 'react-router-dom'
 import { CheckCircle2, CircleDashed, Clock3, PlayCircle } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Card, CardHeader, EmptyState, Progress } from '@/components/ui'
-import { StatisticCard, type StatisticTone } from '@/components/statistic-card'
+import { StatisticCard, StatisticGrid, type StatisticTone } from '@/components/statistic-card'
 import { daysFromToday, formatDate, localISODate, pluralize } from '@/lib/utils'
 import type { Status } from '@/lib/types'
 
@@ -36,11 +36,11 @@ export function ProjectStats({ tasks }: { tasks: readonly ProjectTask[] }) {
     ]) },
   ] satisfies { label: string; value: number; caption: string; icon: typeof CircleDashed; tone: StatisticTone; chart: ReturnType<typeof distribution> }[]
   return (
-    <section aria-label="Project statistics" className="statistic-grid grid sm:grid-cols-2 xl:grid-cols-4">
+    <StatisticGrid label="Project statistics">
       {stats.map(({ icon: Icon, ...stat }) => (
         <StatisticCard key={stat.label} {...stat} icon={<Icon className="size-4" />} />
       ))}
-    </section>
+    </StatisticGrid>
   )
 }
 

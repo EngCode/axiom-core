@@ -76,7 +76,7 @@ export default function ProjectsPage() {
           />
         </Card>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="project-card-grid grid gap-3">
           {active.map((project) => (
             <PersonalProjectCard
               key={project.id}
@@ -98,7 +98,7 @@ export default function ProjectsPage() {
           <h2 className="px-1 text-[10.5px] font-semibold tracking-[0.14em] text-fg-subtle uppercase">
             Archived
           </h2>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="project-card-grid grid gap-3">
             {archived.map((project) => {
               const progress = projectProgress(project.id, state.issues)
               return (

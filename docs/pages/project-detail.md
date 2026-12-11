@@ -21,6 +21,9 @@ is this, how far along is it, what is open, and what is next?
 Four counters: open, in progress, done and overdue. Overdue compares the issue due date with today
 and ignores completed issues.
 
+The task list uses the available workspace width. The counters stay compact and wrap with the
+workspace. At wide sizes, a small decoration and a note fill the space beside them.
+
 ## Tabs
 
 | Tab | Content |
