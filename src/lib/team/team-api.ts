@@ -5,7 +5,7 @@
 
 //=====> Team API Models <=====//
 
-import type { ChecklistItem, HistoryEntry, Priority, Status, WorkflowStatus } from '@/lib/types'
+import type { ChecklistItem, HistoryEntry, Priority, ProjectColor, ProjectStatus, Status, WorkflowStatus } from '@/lib/types'
 import type { TaskBoardSort } from '@/lib/derive'
 
 export type Role = 'admin' | 'member' | 'viewer'
@@ -16,6 +16,8 @@ export type TeamProject = {
   name: string
   description: string
   targetDate: string | null
+  color: ProjectColor
+  status: ProjectStatus
   revision: number
   createdBy: string
   taskCount: number

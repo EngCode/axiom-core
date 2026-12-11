@@ -119,7 +119,18 @@ function migrate(database) {
     description: "TEXT NOT NULL DEFAULT ''",
     target_date: 'TEXT',
     revision: 'INTEGER NOT NULL DEFAULT 1',
+    color: "TEXT NOT NULL DEFAULT 'violet' CHECK (color IN ('violet','blue','emerald','amber','rose','cyan'))",
+    status: "TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','paused','done'))",
+    sort_order: 'INTEGER',
   })
+  //===> Preserve the Existing Alphabetical Order on Upgrade <===//
+  database.exec(`
+    WITH ranked AS (
+      SELECT id, ROW_NUMBER() OVER (PARTITION BY workspace_id ORDER BY name, id) - 1 AS position
+      FROM projects
+    ) UPDATE projects SET sort_order = ranked.position FROM ranked
+      WHERE projects.id = ranked.id AND projects.sort_order IS NULL;
+  `)
   database.exec(taskTable('tasks'))
 
   addMissingColumns(database, 'tasks', {
@@ -251,7 +262,8 @@ function provisionPilot(database, dataDir) {
       accountInsert.run(id, account.email, account.name, salt, passwordHash(account.password, salt).toString('hex'))
       memberInsert.run('pilot', id, account.role)
       if (account.role === 'admin') {
-        database.prepare('INSERT INTO projects (id, workspace_id, name, created_by) VALUES (?, ?, ?, ?)').run(randomUUID(), 'pilot', 'Shared pilot project', id)
+        database.prepare('INSERT INTO projects (id, workspace_id, name, created_by, sort_order) VALUES (?, ?, ?, ?, 0)')
+          .run(randomUUID(), 'pilot', 'Shared pilot project', id)
       }
     }
     writeFileSync(credentialsPath, JSON.stringify(credentials, null, 2) + '\n', { flag: 'wx', mode: 0o600 })

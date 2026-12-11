@@ -14,7 +14,7 @@ import type { WorkflowStatus } from '@/lib/types'
 import { useTeamSession } from './team-session'
 
 type WorkspaceView = { projectId: string; taskIndex: boolean; calendar?: boolean }
-export type TeamProjectDraft = Pick<TeamProject, 'name' | 'description' | 'targetDate'> & Partial<Pick<TeamProject, 'id' | 'revision'>>
+export type TeamProjectDraft = Pick<TeamProject, 'name' | 'description' | 'targetDate' | 'color' | 'status'> & Partial<Pick<TeamProject, 'id' | 'revision'>>
 export type TeamTaskDraft = Pick<Task, 'title' | 'status' | 'assigneeId' | 'projectId' | 'description' | 'priority' | 'dueDate' | 'workflowStatusId' | 'checklist' | 'parentId' | 'labels' | 'blockedBy'> & Partial<Pick<Task, 'id' | 'revision' | 'key'>> & { sourceProjectId?: string }
 
 const WORKSPACE_REFRESH_MS = 2500
@@ -47,7 +47,7 @@ export function useTeamWorkspace({ projectId, taskIndex, calendar }: WorkspaceVi
           token: connection.token, signal: controller.signal,
         })
         if (controller.signal.aborted) return
-        setData(next)
+        setData({ ...next, projects: next.projects.map((project) => ({ ...project, color: project.color ?? 'violet', status: project.status ?? 'active' })) })
         setAccessLost(false)
         setRefreshError('')
       } catch (error) {
@@ -137,6 +137,11 @@ export function useTeamWorkspace({ projectId, taskIndex, calendar }: WorkspaceVi
     saveProject: ({ id, ...fields }: TeamProjectDraft) => id
       ? write('PATCH', '/projects/' + encodeURIComponent(id), fields)
       : write('POST', '/projects', fields),
+    setProjectStatus: ({ id, revision }: TeamProject, status: TeamProject['status']) =>
+      write('PATCH', '/projects/' + encodeURIComponent(id), { revision, status }),
+    reorderProject: ({ id, revision }: TeamProject, beforeId: string | null) =>
+      write('PATCH', '/projects/' + encodeURIComponent(id), { revision, beforeId }),
+    deleteProject: ({ id, revision }: TeamProject) => write('DELETE', '/projects/' + encodeURIComponent(id), { revision }),
     changeMemberRole: (id: string, role: Role) => write('PATCH', `/members/${encodeURIComponent(id)}`, { role }),
     removeMember: (id: string) => write('DELETE', `/members/${encodeURIComponent(id)}`),
     saveView: (name: string, filters: SavedViewFilters) => write('POST', '/views', { name, filters, projectId: projectId || null }),

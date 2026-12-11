@@ -16,10 +16,12 @@ import { ThemePicker } from '@/components/appearance/theme-picker'
 import { BrandMark } from '@/components/brand-mark'
 import { Avatar, IconButton } from '@/components/ui'
 import { ProjectDot } from '@/components/issues/issue-bits'
+import { PROJECT_COLORS } from '@/lib/meta'
 import { projectIssuesPath } from '@/lib/personal/issues-route'
 import { useApp } from '@/lib/store'
 import { WorkspaceTabs } from '@/components/workspace-tabs'
 import { useTeamSession } from '@/lib/team/team-session'
+import type { TeamProject } from '@/lib/team/team-api'
 import { cn } from '@/lib/utils'
 
 type NavEntry = { to: string; label: string; icon: LucideIcon; end?: boolean }
@@ -55,7 +57,7 @@ export interface TeamNavigation {
   title: string
   view: 'projects' | 'tasks' | 'calendar' | 'project' | 'notes' | 'documents'
   projectId?: string
-  projects: { id: string; name: string; taskCount: number; doneCount: number }[]
+  projects: Pick<TeamProject, 'id' | 'name' | 'taskCount' | 'doneCount' | 'color'>[]
 }
 
 //=====> Navigation Links <=====//
@@ -182,7 +184,7 @@ export function Sidebar({ mobileOpen, onClose, team }: { mobileOpen: boolean; on
             <p className="sidebar-section-title px-2.5 pb-1">{team ? 'Shared projects' : 'Project shortcuts'}</p>
             {team ? team.projects.map((project) => (
               <ProjectNavigation key={project.id} id={project.id} name={project.name} team count={project.taskCount - project.doneCount}
-                onNavigate={onClose} icon={<FolderKanban aria-hidden="true" className="size-3.5 shrink-0 text-accent" />} />
+                onNavigate={onClose} icon={<FolderKanban aria-hidden="true" className="size-3.5 shrink-0" style={{ color: PROJECT_COLORS[project.color].hex }} />} />
             )) : personalProjects.map((project) => (
               <ProjectNavigation key={project.id} id={project.id} name={project.name} count={personalCounts.get(project.id) ?? 0}
                 onNavigate={onClose} icon={<ProjectDot project={project} />} />

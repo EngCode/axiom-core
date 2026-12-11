@@ -42,10 +42,21 @@ Admin and Member can create, edit and delete entries and organize folders. Viewe
 
 | Area | Team coverage | Remaining work |
 | --- | --- | --- |
-| Project details | Create and edit the brief and target date. The project has Overview, Tasks, Milestones, and Activity sections with links to its notes and documents. | Project ordering, archive and delete. |
+| Project details | Edit brief, target date, colour and status. Reorder current projects, archive and restore. Admins can permanently delete archived projects. | Project cost tracking. |
 | Task details | Stable TEAM keys, project moves, confirmed deletion, and revision checks. | Saved views and additional filters. |
 | Workflow | Team admins can add, rename, and remove custom columns. Built-in roles include Backlog. Completion and rollups follow the workflow role. | Teams can define their own labels within the built-in roles. |
 | Task structure | Checklists, parent tasks, task-side links to shared writing, attachments, comments, and actor-attributed activity. | Attachments support download. |
+
+On **Team → Projects**, members and admins can drag a current project's grip or
+focus it and use Up and Down to change the workspace order. Paused projects stay in
+the grid and sidebar. Archiving moves the project into **Archived** and hides its
+sidebar shortcut while keeping its tasks and writing accessible. Restore returns
+it to the current grid in its saved position. Viewers can browse either section.
+
+An admin can permanently delete a project after archiving it and confirming the
+action. Deletion removes its tasks, attachments, comments, milestones and
+project-scoped saved views. Shared notes and documents remain in the workspace
+with their links to the deleted records cleared.
 
 In a Team task, use **Blocked by** to link up to ten tasks in the same project. Admins
 and members can edit the links. Viewers can open linked tasks and see their completion

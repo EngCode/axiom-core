@@ -112,6 +112,7 @@ test('team access follows current workspace membership for all existing sessions
     assert.equal(movedByLegacyClient.data.dueDate, draft.dueDate)
 
     await verifyWriting(call, workspace, tokens, created.data.id, task.data.id, folder, member.id)
+    await verifyProjectLifecycle(call, workspace, tokens)
     await verifyTaskParity(call, workspace, tokens, created.data.id, task.data.id)
     await verifyTaskDependencies(call, workspace, tokens)
     await verifyProjectCopy(call, workspace, tokens)
@@ -203,6 +204,58 @@ async function verifyWriting(call, workspace, tokens, projectId, taskId, folder,
   assert.equal(children[0].revision, 2)
 }
 
+
+async function verifyProjectLifecycle(call, workspace, tokens) {
+  const send = (role, path, method = 'GET', body) => call(path, { token: tokens[role], method, body })
+  const projects = workspace + '/projects'
+  const first = (await send('member', projects, 'POST', { name: 'First ordered project' })).data
+  const second = (await send('member', projects, 'POST', { name: 'Second ordered project', color: 'cyan' })).data
+  const path = `${projects}/${second.id}`
+  assert.equal(first.status, 'active')
+  assert.equal(first.color, 'violet')
+  assert.equal(second.color, 'cyan')
+  assert.equal((await send('viewer', path, 'PATCH', { revision: 1, status: 'paused' })).status, 403)
+  assert.equal((await send('member', path, 'PATCH', { revision: 1, color: 'invalid' })).status, 400)
+  const foreign = (await send('member', '/workspaces/other/projects', 'POST', { name: 'Foreign project' })).data
+  assert.equal((await send('member', path, 'PATCH', { revision: 1, beforeId: foreign.id })).status, 400)
+  const moved = await send('member', path, 'PATCH', { revision: 1, beforeId: first.id })
+  assert.equal(moved.status, 200)
+  assert.equal((await send('member', path, 'PATCH', { revision: 1, status: 'paused' })).status, 409)
+  const paused = (await send('member', path, 'PATCH', { revision: moved.data.revision, status: 'paused' })).data
+  const legacyEdit = await send('member', path, 'PATCH', { revision: paused.revision, name: paused.name, description: 'Updated brief' })
+  assert.equal(legacyEdit.data.color, 'cyan')
+  assert.equal(legacyEdit.data.status, 'paused')
+  assert.equal((await send('admin', path, 'DELETE', { revision: legacyEdit.data.revision })).status, 409)
+
+  const task = (await send('member', path + '/tasks', 'POST', { title: 'Project task', status: 'todo', assigneeId: null })).data
+  const taskPath = `${workspace}/tasks/${task.id}`
+  assert.equal((await send('member', taskPath + '/attachments', 'POST', { name: 'test.txt', data: 'aGk=' })).status, 201)
+  assert.equal((await send('member', path + '/milestones', 'POST', { title: 'Project milestone', taskIds: [task.id] })).status, 201)
+  const notes = workspace + '/writing/notes'
+  const createdNote = await send('member', notes + '/entries', 'POST', { title: 'Keep this note', content: 'Shared writing', tags: [],
+    pinned: false, projectId: second.id, taskId: task.id, folderId: null, parentId: null })
+  assert.equal(createdNote.status, 201)
+  const note = createdNote.data
+  const archived = await send('member', path, 'PATCH', { revision: legacyEdit.data.revision, status: 'done' })
+  assert.equal(archived.data.status, 'done')
+  assert.equal((await send('viewer', taskPath)).status, 200)
+  assert.equal((await send('member', path, 'DELETE', { revision: archived.data.revision })).status, 403)
+  const restored = await send('member', path, 'PATCH', { revision: archived.data.revision, status: 'active' })
+  assert.equal(restored.data.status, 'active')
+  const ordered = (await send('viewer', workspace)).data.projects.map(({ id }) => id)
+  assert.ok(ordered.indexOf(second.id) < ordered.indexOf(first.id))
+  const activity = (await send('viewer', path + '/activity')).data.flatMap(({ changes }) => changes)
+  for (const change of ['Project reordered', 'Project paused', 'Project archived', 'Project restored']) assert.ok(activity.includes(change))
+
+  const finalArchive = await send('member', path, 'PATCH', { revision: restored.data.revision, status: 'done' })
+  assert.equal((await send('admin', path, 'DELETE', { revision: archived.data.revision })).status, 409)
+  assert.equal((await send('admin', path, 'DELETE', { revision: finalArchive.data.revision })).status, 200)
+  assert.equal((await send('viewer', taskPath)).status, 404)
+  assert.equal((await send('viewer', workspace)).data.projects.some(({ id }) => id === second.id), false)
+  const savedNote = (await send('viewer', notes)).data.entries.find(({ id }) => id === note.id)
+  assert.deepEqual([savedNote.projectId, savedNote.taskId, savedNote.content], [null, null, 'Shared writing'])
+  assert.equal(savedNote.revision, note.revision + 1)
+}
 
 async function verifyTaskDependencies(call, workspace, tokens) {
   const write = (path, method, body) => call(path, { token: tokens.member, method, body })
@@ -343,6 +396,7 @@ test('older pilot tasks and their writing links gain stable keys and keep their 
     INSERT INTO workspaces VALUES ('w', 'Legacy Workspace');
     CREATE TABLE projects (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), name TEXT NOT NULL, created_by TEXT NOT NULL REFERENCES accounts(id));
     INSERT INTO projects VALUES ('p', 'w', 'Legacy Project', 'a');
+    INSERT INTO projects VALUES ('first', 'w', 'Earlier in the alphabet', 'a');
     CREATE TABLE tasks (
       id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), title TEXT NOT NULL,
       status TEXT NOT NULL CHECK (status IN ('todo', 'in_progress', 'done')),
@@ -360,6 +414,13 @@ test('older pilot tasks and their writing links gain stable keys and keep their 
       const task = migrated.prepare('SELECT task_number, priority, revision FROM tasks WHERE id = ?').get('task-a')
       assert.deepEqual({ ...task }, { task_number: 1, priority: 'none', revision: 7 })
       assert.equal(migrated.prepare('SELECT task_id FROM task_refs').get().task_id, 'task-a')
+      const projects = migrated.prepare('SELECT id, status, color FROM projects ORDER BY sort_order').all().map(row => ({ ...row }))
+      assert.deepEqual(projects, run === 0 ? [
+        { id: 'first', status: 'active', color: 'violet' }, { id: 'p', status: 'active', color: 'violet' },
+      ] : [
+        { id: 'p', status: 'paused', color: 'rose' }, { id: 'first', status: 'active', color: 'violet' },
+      ])
+      if (run === 0) migrated.exec("UPDATE projects SET sort_order = 1 WHERE id = 'first'; UPDATE projects SET sort_order = 0, status = 'paused', color = 'rose' WHERE id = 'p';")
       assert.deepEqual(migrated.prepare('PRAGMA foreign_key_check').all(), [])
     } finally {
       migrated.close()

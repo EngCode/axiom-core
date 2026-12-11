@@ -25,7 +25,7 @@ import { TeamProjectOverview, TeamProjectSummary } from '@/components/team/team-
 import { TeamWriting } from '@/components/team/team-writing'
 import { TaskTriage } from '@/components/tasks/task-triage'
 import { isBlockedTask } from '@/lib/task-triage'
-import { STATUS_META } from '@/lib/meta'
+import { PROJECT_STATUS_META, STATUS_META } from '@/lib/meta'
 import { TeamTaskFilters, TeamTaskView } from '@/components/team/team-task-view'
 import { Button, Card, PageHeader, Select } from '@/components/ui'
 import { Link, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router-dom'
@@ -35,7 +35,7 @@ import { formatDate } from '@/lib/utils'
 import { isTauri } from '@/lib/tauri'
 
 import { ROLES, TEAM_STATUS_ORDER, teamColumnId, teamColumns } from '@/lib/team/team-workflow'
-import { type Task, type TaskStatus, type SavedViewFilters } from '@/lib/team/team-api'
+import { type Task, type TaskStatus, type SavedViewFilters, type TeamProject } from '@/lib/team/team-api'
 import { useTeamSession } from '@/lib/team/team-session'
 import { useTeamWorkspace, type TeamTaskDraft } from '@/lib/team/use-team-workspace'
 
@@ -84,6 +84,7 @@ export default function TeamPage() {
   const { session, restoring, workspace, data, error, refreshError, clearError, accessLost, saveView, deleteView } = team
   const pending = team.pending || auth.authPending
   const project = data?.projects.find((entry) => entry.id === projectId)
+  const currentProjects = data?.projects.filter(({ status }) => status !== 'done') ?? []
   const canWrite = !!data && data.role !== 'viewer'
   const projectTasksActive = section === 'tasks'
   const boardReady = !!project && data?.taskProjectId === project.id
@@ -157,7 +158,12 @@ export default function TeamPage() {
     clearError()
     setTaskDraft(task
       ? { ...task, sourceProjectId: task.projectId, description: sanitizeSharedRichText(task.description ?? ''), priority: task.priority ?? 'none', dueDate: task.dueDate ?? null }
-      : { projectId: fromProject ?? project?.id ?? (projectFilter !== 'all' ? projectFilter : data?.projects[0]?.id ?? ''), title: '', description: '', priority: 'none', dueDate: dueDate ?? null, status, workflowStatusId, assigneeId: null, labels: [] })
+      : { projectId: fromProject ?? project?.id ?? (projectFilter !== 'all' ? projectFilter : currentProjects[0]?.id ?? ''), title: '', description: '', priority: 'none', dueDate: dueDate ?? null, status, workflowStatusId, assigneeId: null, labels: [] })
+  }
+
+  function deleteProject(entry: TeamProject) {
+    if (!window.confirm(`Permanently delete ${entry.name}, its tasks, milestones and saved views? Shared notes and documents will be kept.`)) return
+    void team.deleteProject(entry)
   }
 
   function moveTask(task: Task, status: TaskStatus, workflowStatusId?: string | null) {
@@ -214,7 +220,7 @@ export default function TeamPage() {
       title: !session ? 'Connect' : project?.name ?? (writingKind ? writingTitle : calendarView ? 'Calendar' : taskView ? 'Tasks' : 'Projects'),
       view: writingKind ?? (projectId ? 'project' : calendarView ? 'calendar' : taskView ? 'tasks' : 'projects'),
       projectId,
-      projects: data?.projects ?? [],
+      projects: currentProjects,
     }}>
     <div className="material-stack">
       {project && (
@@ -223,7 +229,7 @@ export default function TeamPage() {
       {!((writingKind || calendarView) && session && workspace && data) ? <PageHeader
         eyebrow={workspace?.name ?? 'Team workspace'}
         title={project?.name ?? (calendarView && session ? 'Calendar' : taskView && session ? 'Tasks' : workspace ? 'Projects' : 'Team workspaces')}
-        description={project ? [project.description || `Created by ${project.createdBy}`, project.targetDate && `Target ${formatDate(project.targetDate, 'long')}`].filter(Boolean).join(' · ') :
+        description={project ? [PROJECT_STATUS_META[project.status].label, project.description || `Created by ${project.createdBy}`, project.targetDate && `Target ${formatDate(project.targetDate, 'long')}`].filter(Boolean).join(' · ') :
           session ? `Signed in as ${session.account.name}${data ? ` · ${ROLES[data.role]}` : ''}` :
           'Connect to your team and work on shared projects.'}
         actions={session && (
@@ -247,9 +253,15 @@ export default function TeamPage() {
               </>
             )}
             {canWrite && project && (
-              <Button size="sm" variant="secondary" onClick={() => { clearError(); setProjectDialog('edit') }}>Edit project</Button>
+              <>
+                <Button size="sm" variant="secondary" onClick={() => { clearError(); setProjectDialog('edit') }}>Edit project</Button>
+                <Button size="sm" variant="secondary" disabled={pending}
+                  onClick={() => void team.setProjectStatus(project, project.status === 'done' ? 'active' : 'done')}>
+                  {project.status === 'done' ? 'Restore' : 'Archive'}
+                </Button>
+              </>
             )}
-            {canWrite && (boardReady || projectOverview || (workspaceTasksReady && data && data.projects.length > 0)) && (
+            {canWrite && (boardReady || projectOverview || (workspaceTasksReady && currentProjects.length > 0)) && (
               <Button size="sm" variant="primary" onClick={() => {
                 if (project || taskView) openTask()
                 else { clearError(); setProjectDialog('new') }
@@ -348,7 +360,9 @@ export default function TeamPage() {
             <p role="status" className="text-sm text-fg-muted">Loading calendar…</p>
           )}
           {data && projectOverview && (
-            <TeamProjectOverview projects={data.projects} canWrite={canWrite} onAddTask={(id) => openTask(undefined, 'todo', id)} />
+            <TeamProjectOverview projects={data.projects} canWrite={canWrite} canDelete={data.role === 'admin'} pending={pending}
+              onAddTask={(id) => openTask(undefined, 'todo', id)} onStatus={(entry, status) => void team.setProjectStatus(entry, status)}
+              onReorder={(entry, beforeId) => void team.reorderProject(entry, beforeId)} onDelete={deleteProject} />
           )}
           {data && ((boardReady && projectTasksActive) || workspaceTasksReady) && (
             <TeamTaskFilters projects={data.projects} columns={columns} boardReady={boardReady} boardView={boardView} triageView={triageView}

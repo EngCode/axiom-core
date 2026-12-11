@@ -8,12 +8,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { Button, Field, Input, Modal, Select } from '@/components/ui'
-import { CURRENCIES, DEFAULT_CURRENCY, PROJECT_COLORS, PROJECT_COLOR_ORDER } from '@/lib/meta'
-import { ProjectFields } from '@/components/projects/project-fields'
+import { CURRENCIES, DEFAULT_CURRENCY } from '@/lib/meta'
+import { ProjectColorField, ProjectFields } from '@/components/projects/project-fields'
 import { useApp } from '@/lib/store'
 import type { Project, ProjectColor, ProjectInput } from '@/lib/types'
-import { cn, projectKeyFromName } from '@/lib/utils'
-import { ActionButton } from '@/components/sdk-controls'
+import { projectKeyFromName } from '@/lib/utils'
 
 //=====> Project Dialog <=====//
 
@@ -95,26 +94,7 @@ export function ProjectDialog({
             <ProjectFields name={name} description={description} onNameChange={setName} onDescriptionChange={setDescription} />
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Colour">
-                <div className="flex h-9 items-center gap-2">
-                  {PROJECT_COLOR_ORDER.map((option) => (
-                    <ActionButton
-                      key={option}
-                      type="button"
-                      aria-label={PROJECT_COLORS[option].label}
-                      aria-pressed={color === option}
-                      onClick={() => setColor(option)}
-                      className={cn(
-                        'size-5 rounded-full transition-transform hover:scale-110',
-                        color === option
-                          ? 'ring-2 ring-fg/40 ring-offset-2 ring-offset-surface'
-                          : '',
-                      )}
-                      style={{ backgroundColor: PROJECT_COLORS[option].hex }}
-                    />
-                  ))}
-                </div>
-              </Field>
+              <ProjectColorField color={color} onChange={setColor} />
               <Field label="Target date">
                 <Input
                   type="date"
