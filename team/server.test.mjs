@@ -113,6 +113,7 @@ test('team access follows current workspace membership for all existing sessions
 
     await verifyWriting(call, workspace, tokens, created.data.id, task.data.id, folder, member.id)
     await verifyTaskParity(call, workspace, tokens, created.data.id, task.data.id)
+    await verifyTaskDependencies(call, workspace, tokens)
     await verifyProjectCopy(call, workspace, tokens)
     await verifySavedViews(call, workspace, tokens, created.data.id)
     const overview = await call(workspace, { token: tokens.member })
@@ -202,6 +203,48 @@ async function verifyWriting(call, workspace, tokens, projectId, taskId, folder,
   assert.equal(children[0].revision, 2)
 }
 
+
+async function verifyTaskDependencies(call, workspace, tokens) {
+  const write = (path, method, body) => call(path, { token: tokens.member, method, body })
+  const projects = workspace + '/projects'
+  const project = (await write(projects, 'POST', { name: 'Dependency checks' })).data
+  const otherProject = (await write(projects, 'POST', { name: 'Outside dependency scope' })).data
+  const path = `${projects}/${project.id}/tasks`
+  const draft = { title: 'Prerequisite', status: 'todo', assigneeId: null }
+  const blocker = (await write(path, 'POST', draft)).data
+  const dependent = (await write(path, 'POST', { ...draft, title: 'Dependent', blockedBy: [blocker.id] })).data
+  assert.deepEqual(dependent.blockedBy, [blocker.id])
+  const downstream = (await write(path, 'POST', { ...draft, title: 'Downstream', blockedBy: [dependent.id] })).data
+  const foreign = (await write(`${projects}/${otherProject.id}/tasks`, 'POST', draft)).data
+  const dependentPath = `${path}/${dependent.id}`
+  const stablePath = `${workspace}/tasks/${dependent.id}`
+  const blockerPath = `${path}/${blocker.id}`
+
+  assert.equal((await call(dependentPath, { token: tokens.viewer, method: 'PATCH', body: { ...dependent, blockedBy: [] } })).status, 403)
+  assert.equal((await write(blockerPath, 'PATCH', { ...blocker, blockedBy: [downstream.id] })).status, 400)
+  for (const invalid of [dependent.id, foreign.id]) {
+    assert.equal((await write(dependentPath, 'PATCH', { ...dependent, blockedBy: [invalid] })).status, 400)
+  }
+  for (const [taskPath, task] of [[blockerPath, blocker], [`${path}/${downstream.id}`, downstream]]) {
+    assert.equal((await write(taskPath, 'PATCH', { ...task, projectId: otherProject.id })).status, 409)
+  }
+  const cleared = await write(dependentPath, 'PATCH', { ...dependent, blockedBy: [] })
+  assert.equal(cleared.status, 200)
+  assert.deepEqual(cleared.data.blockedBy, [])
+  assert.equal((await write(dependentPath, 'PATCH', dependent)).status, 409)
+  const restored = await write(dependentPath, 'PATCH', { ...cleared.data, blockedBy: [blocker.id] })
+  assert.equal(restored.status, 200)
+  const legacy = await write(dependentPath, 'PATCH', { ...draft, revision: restored.data.revision })
+  assert.equal(legacy.status, 200)
+  assert.deepEqual(legacy.data.blockedBy, [blocker.id])
+  const activity = (await call(stablePath + '/activity', { token: tokens.viewer })).data
+  assert.ok(activity.some((event) => event.changes.includes('Blocking tasks updated')))
+  assert.equal((await write(blockerPath, 'DELETE', { revision: blocker.revision })).status, 200)
+  const afterDelete = (await call(stablePath, { token: tokens.viewer })).data
+  assert.deepEqual(afterDelete.blockedBy, [])
+  assert.equal(afterDelete.revision, legacy.data.revision + 1)
+  assert.equal((await write(dependentPath, 'PATCH', legacy.data)).status, 409)
+}
 
 async function verifyTaskParity(call, workspace, tokens, projectId, existingTaskId) {
   const writer = (path, method, body) => call(path, { token: tokens.member, method, body })

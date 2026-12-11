@@ -47,11 +47,19 @@ Admin and Member can create, edit and delete entries and organize folders. Viewe
 | Workflow | Team admins can add, rename, and remove custom columns. Built-in roles include Backlog. Completion and rollups follow the workflow role. | Teams can define their own labels within the built-in roles. |
 | Task structure | Checklists, parent tasks, task-side links to shared writing, attachments, comments, and actor-attributed activity. | Attachments support download. |
 
+In a Team task, use **Blocked by** to link up to ten tasks in the same project. Admins
+and members can edit the links. Viewers can open linked tasks and see their completion
+state. A task with an open prerequisite is marked Blocked on the board, list, and
+triage, and is included in the project's **Blocked** shortcut. Completing the last
+prerequisite clears the dependency indicator. A custom Blocked status or label can
+still keep a task in the shortcut.
+
 Members and admins can edit tasks, milestones, comments, and files. Viewers can open the
 same task and project records, read activity, and download attachments. Task deletion
 keeps linked writing and removes its task association. Moving a task keeps its key and
 clears links to the original project's milestones. Unlink subtasks before moving their
-parent. Attachments allow up to 20 files per task and 8 MiB per file. Activity records
+parent. Clear dependency links before moving a linked task to another project.
+Attachments allow up to 20 files per task and 8 MiB per file. Activity records
 new changes and shows the most recent 100 entries for the selected task or project.
 
 ## Copy from Personal

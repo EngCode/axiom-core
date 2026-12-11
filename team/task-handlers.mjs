@@ -12,7 +12,7 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
   const taskProjection = `
     SELECT t.id, 'TEAM-' || t.task_number AS key, t.project_id AS projectId, t.title, t.status, t.workflow_status_id AS workflowStatusId, t.assignee_id AS assigneeId,
       t.description, t.priority, t.due_date AS dueDate, t.checklist, t.labels, t.parent_id AS parentId,
-      COALESCE((SELECT json_group_array(blocker_id) FROM team_task_blockers b WHERE b.task_id = t.id), '[]') AS blockedBy,
+      COALESCE((SELECT json_group_array(blocker_id ORDER BY blocker_id) FROM team_task_blockers b WHERE b.task_id = t.id), '[]') AS blockedBy,
       a.name AS updatedBy, t.updated_at AS updatedAt, t.revision
     FROM tasks t JOIN accounts a ON a.id = t.updated_by
   `
@@ -26,6 +26,12 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
     JOIN projects p ON p.id = t.project_id WHERE p.workspace_id = ? AND t.id = ?
   `)
   const nextNumber = database.prepare('UPDATE team_task_counter SET value = value + 1 WHERE id = 1 RETURNING value')
+  const dependentTask = database.prepare('SELECT 1 FROM team_task_blockers WHERE blocker_id = ? LIMIT 1')
+  const blockerReachesTask = database.prepare(`
+    WITH RECURSIVE chain(id) AS (
+      SELECT ? UNION SELECT blocker_id FROM team_task_blockers JOIN chain ON task_id = chain.id
+    ) SELECT 1 FROM chain WHERE id = ?
+  `)
 
   function present(task) {
     return task ? { ...task, checklist: JSON.parse(task.checklist), labels: JSON.parse(task.labels), blockedBy: JSON.parse(task.blockedBy ?? '[]') } : task
@@ -76,6 +82,7 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
     if (ids.includes(taskId)) throw new RequestError(400, 'A task cannot block itself')
     for (const id of ids) {
       if (!taskFor.get(project, id)) throw new RequestError(400, 'Choose a blocking task in this project')
+      if (blockerReachesTask.get(id, taskId)) throw new RequestError(400, 'This dependency would create a cycle')
     }
     return ids
   }
@@ -147,6 +154,7 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
     if (before.checklist !== after.checklist) changes.push('Checklist updated')
     if (before.labels !== after.labels) changes.push('Labels updated')
     if (before.parentId !== after.parentId) changes.push(after.parentId ? 'Parent task changed' : 'Parent task cleared')
+    if (before.blockedBy !== after.blockedBy) changes.push('Blocking tasks updated')
     if (before.assigneeId !== after.assigneeId) changes.push(after.assigneeId ? 'Assignee changed' : 'Assignee cleared')
     return changes
   }
@@ -177,12 +185,17 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
       if (moved && database.prepare('SELECT 1 FROM tasks WHERE parent_id = ? LIMIT 1').get(task)) {
         throw new RequestError(409, 'Unlink this task’s subtasks before moving it to another project')
       }
+      if (moved && (JSON.parse(current.blockedBy).length || dependentTask.get(task))) {
+        throw new RequestError(409, 'Clear this task’s dependency links before moving it to another project')
+      }
       const fields = taskFields(body, workspace, destination, current)
+      const blockers = blockersField(body, destination, task)
       database.prepare(`
         UPDATE tasks SET title = ?, status = ?, assignee_id = ?, description = ?, priority = ?, due_date = ?, workflow_status_id = ?, checklist = ?, labels = ?, parent_id = ?,
           updated_by = ?, updated_at = ?, project_id = ?, revision = revision + 1
         WHERE project_id = ? AND id = ? AND revision = ?
       `).run(...fields, account.id, new Date().toISOString(), destination, project, task, body.revision)
+      if (blockers) replaceBlockers(task, blockers)
       if (moved) detachMilestones(task)
       const updated = taskFor.get(destination, task)
       recordTask(workspace, account, updated, describeUpdate(workspace, current, updated),
@@ -207,8 +220,12 @@ export function createTaskHandlers(database, { membershipFor, projectFor, requir
         UPDATE writing_entries SET task_id = NULL, updated_at = ?, revision = revision + 1
         WHERE workspace_id = ? AND task_id = ?
       `).run(new Date().toISOString(), workspace, task)
-      database.prepare('UPDATE tasks SET parent_id = NULL, revision = revision + 1, updated_at = ?, updated_by = ? WHERE parent_id = ?')
-        .run(new Date().toISOString(), account.id, task)
+      //===> Invalidate Subtask and Dependency Drafts Before Unlinking <===//
+      database.prepare(`
+        UPDATE tasks SET parent_id = CASE WHEN parent_id = ? THEN NULL ELSE parent_id END,
+          revision = revision + 1, updated_at = ?, updated_by = ?
+        WHERE parent_id = ? OR id IN (SELECT task_id FROM team_task_blockers WHERE blocker_id = ?)
+      `).run(task, new Date().toISOString(), account.id, task, task)
       detachMilestones(task)
       recordTask(workspace, account, current, ['Task deleted'])
       database.prepare('DELETE FROM tasks WHERE project_id = ? AND id = ? AND revision = ?').run(project, task, revision)

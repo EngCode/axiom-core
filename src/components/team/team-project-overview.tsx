@@ -5,7 +5,7 @@
 import { ArrowUpRight, CheckCircle2, CircleDashed, FolderKanban, Plus } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BlockedTasksLink, ProjectOverviewPanels, ProjectProgressPanel } from '@/components/projects/project-overview-panels'
-import { TaskCompletion, TaskRow, TaskTitle } from '@/components/tasks/task-row-controls'
+import { TaskBlockedBadge, TaskCompletion, TaskRow, TaskTitle } from '@/components/tasks/task-row-controls'
 import { ProjectCard } from '@/components/projects/project-card'
 import { StatisticCard, StatisticGrid } from '@/components/statistic-card'
 import { Button, Card } from '@/components/ui'
@@ -57,10 +57,11 @@ export function TeamProjectOverview({ projects, canWrite, onAddTask }: TeamProje
   )
 }
 
-export function TeamProjectSummary({ project, tasks, openTask, blockedCount }: {
+export function TeamProjectSummary({ project, tasks, openTask, blockerKeys, blockedCount }: {
   project: TeamProject
   tasks: Task[]
   blockedCount: number
+  blockerKeys: (task: Task) => string[]
   openTask: (task: Task) => void
 }) {
   const open = tasks.filter(({ status }) => status !== 'done')
@@ -80,6 +81,7 @@ export function TeamProjectSummary({ project, tasks, openTask, blockedCount }: {
           <TaskCompletion status={task.status} />
           <span className="text-[11px] text-fg-subtle">{task.key}</span>
           <TaskTitle title={task.title} done={false} onOpen={() => openTask(task)} />
+          <TaskBlockedBadge keys={blockerKeys(task)} />
           {task.dueDate && <span className="text-[11px] text-fg-muted">{task.dueDate}</span>}
         </TaskRow>
       ))}

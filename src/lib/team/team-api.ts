@@ -33,6 +33,7 @@ export type Task = {
   status: TaskStatus
   workflowStatusId?: string | null
   parentId?: string | null
+  blockedBy?: string[]
   checklist?: ChecklistItem[]
   labels: string[]
   assigneeId: string | null

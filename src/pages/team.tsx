@@ -91,7 +91,15 @@ export default function TeamPage() {
   const columns = teamColumns(data)
   const columnsById = new Map(columns.map(({ id, label }) => [id, label]))
   const labelOf = (task: Task) => columnsById.get(teamColumnId(task)) ?? STATUS_META[task.status].label
-  const blocked = (task: Task) => isBlockedTask(task.status, labelOf(task))
+  const tasksById = new Map(data?.tasks.map((task) => [task.id, task]))
+  function blockerKeys(task: Task) {
+    if (task.status === 'done') return []
+    return (task.blockedBy ?? []).flatMap((id) => {
+      const blocker = tasksById.get(id)
+      return blocker && blocker.status !== 'done' ? [blocker.key] : []
+    })
+  }
+  const blocked = (task: Task) => blockerKeys(task).length > 0 || isBlockedTask(task.status, labelOf(task), task.labels)
   const activeFilter = columns.some(({ id }) => id === taskFilter) ? taskFilter : 'all'
   const workspaceTasksReady = taskView && data?.taskScope === 'workspace'
   const taskList = (boardReady || workspaceTasksReady ? data?.tasks ?? [] : []).filter((task) =>
@@ -362,7 +370,8 @@ export default function TeamPage() {
             }} />
           )}
           {project && boardReady && data && workspace && section === 'overview' && (
-            <TeamProjectSummary project={project} tasks={data.tasks} openTask={openTask} blockedCount={data.tasks.filter(blocked).length} />
+            <TeamProjectSummary project={project} tasks={data.tasks} openTask={openTask} blockerKeys={blockerKeys}
+              blockedCount={data.tasks.filter(blocked).length} />
           )}
           {project && boardReady && data && workspace && section === 'milestones' && (
             <TeamMilestones key={project.id} session={session} workspaceId={workspace.id}
@@ -386,9 +395,10 @@ export default function TeamPage() {
           {data && workspace && triageView && ((boardReady && projectTasksActive) || workspaceTasksReady) && (
             <TaskTriage key={workspace.id + ':' + projectId} showAssignee
               tasks={taskList.map((task) => ({
-                ...task, statusLabel: labelOf(task), assignee: data.people.find(({ id }) => id === task.assigneeId)?.name ?? 'Unassigned',
+                ...task, statusLabel: labelOf(task), blockerKeys: blockerKeys(task),
+                assignee: data.people.find(({ id }) => id === task.assigneeId)?.name ?? 'Unassigned',
               }))}
-              emptyMessage={blockedOnly ? 'No open tasks have a Blocked status.' : undefined}
+              emptyMessage={blockedOnly ? 'No open tasks are blocked.' : undefined}
               renderActivity={(id) => <TeamActivityPanel session={session} workspaceId={workspace.id} kind="tasks" id={id} />}
               onOpen={(id) => {
                 const task = taskList.find((candidate) => candidate.id === id)
@@ -397,7 +407,7 @@ export default function TeamPage() {
           )}
           {data && !triageView && ((boardReady && projectTasksActive) || workspaceTasksReady) && (
             <TeamTaskView data={data} boardView={boardReady && boardView} workspaceTasksReady={workspaceTasksReady}
-              taskList={taskList} taskFilter={activeFilter} boardSort={boardSort} canWrite={canWrite}
+              taskList={taskList} taskFilter={activeFilter} boardSort={boardSort} canWrite={canWrite} blockerKeys={blockerKeys}
               openTask={openTask} moveTask={moveTask} addTaskInStatus={(status, id) => openTask(undefined, status, undefined, id)} />
           )}
           {data?.role === 'admin' && manageStatuses && (

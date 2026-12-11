@@ -6,6 +6,7 @@
 import { useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui'
 import { StatusIcon } from '@/components/issues/issue-bits'
+import { TaskBlockedBadge } from '@/components/tasks/task-row-controls'
 import { RichContent, plainText } from '@/lib/rich-text'
 import type { Status } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -22,6 +23,7 @@ export type TriageTask = {
   updatedAt: string
   description: string
   assignee?: string
+  blockerKeys?: string[]
 }
 
 type Depth = 'list' | 'preview' | 'inspect'
@@ -47,6 +49,7 @@ function TriageInspector({ task, expanded, activity }: {
         <h2 className="break-words text-base font-semibold text-fg">{task.title}</h2>
         <div className="flex flex-wrap items-center gap-3 text-xs text-fg-muted">
           <TriageStatus task={task} />
+          {task.blockerKeys && <TaskBlockedBadge keys={task.blockerKeys} />}
           {task.assignee && <span>{task.assignee}</span>}
         </div>
       </div>
@@ -191,7 +194,10 @@ export function TaskTriage({ tasks, showAssignee = false, emptyMessage = 'No tas
                   className={cn(columns, 'w-full px-4 py-2 text-start text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
                     current ? 'bg-accent-soft text-fg' : 'hover:bg-surface-2')}>
                   <span className="truncate font-mono text-fg-subtle">{task.key}</span>
-                  <span className="truncate font-medium text-fg">{task.title}</span>
+                  <span className="flex min-w-0 items-center gap-2 font-medium text-fg">
+                    <span className="truncate">{task.title}</span>
+                    {task.blockerKeys && <TaskBlockedBadge keys={task.blockerKeys} />}
+                  </span>
                   <span className={metadata}><TriageStatus task={task} /></span>
                   {showAssignee && <span className={cn(metadata, 'truncate text-fg-muted')}>{task.assignee ?? 'Unassigned'}</span>}
                   <time className={cn(metadata, 'text-fg-muted tabular-nums')} dateTime={task.updatedAt}>

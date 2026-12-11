@@ -39,6 +39,12 @@ export function TaskCompletion({ status, onToggle }: { status: Status; onToggle?
   ) : <span className="grid size-5 shrink-0 place-items-center">{icon}</span>
 }
 
+export function TaskBlockedBadge({ keys }: { keys: readonly string[] }) {
+  if (!keys.length) return null
+  return <span className="w-fit shrink-0 rounded border border-danger/30 bg-danger/5 px-1.5 py-px text-[10px] text-danger"
+    title={`Blocked by ${keys.join(', ')}`}>Blocked</span>
+}
+
 export function TaskTitle({ title, done, onOpen }: { title: string; done: boolean; onOpen?: () => void }) {
   const className = cn('min-w-0 flex-1 truncate text-start text-[13px] outline-none',
     done ? 'text-fg-subtle line-through decoration-fg-subtle/40' : 'text-fg')

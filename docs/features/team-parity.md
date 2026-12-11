@@ -19,7 +19,7 @@ two-column `TaskEditor`.
 | --- | --- | --- | --- | --- |
 | 1 | Saved views & filters | AXI-293 | Named, reusable task views plus priority/assignee/due-date filters | AXI-307 |
 | 2 | Task labels | `Issue.labels` | No labels on Team tasks; teams can't define their own | AXI-308 |
-| 3 | Task dependencies | AXI-296 | Only parent/subtask; "blocked" is a label heuristic, not a real link | AXI-309 |
+| 3 | Task dependencies | AXI-296 | Same-project blocker links with a Blocked signal. Cross-project planning is tracked in AXI-331. | AXI-309 |
 | 4 | Project colour, status, archive | `Project.color/status` | Team projects have only name/description/target date; no ordering/archive/delete | AXI-310 |
 | 5 | Recurring tasks & reminders | AXI-294 | No recurrence on Team tasks | AXI-311 |
 | 6 | Writing templates & internal links | AXI-295 | No note/document templates, `[[Title]]` links or backlinks | AXI-312 |

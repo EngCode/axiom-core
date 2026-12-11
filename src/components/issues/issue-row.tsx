@@ -13,7 +13,7 @@ import { ContextMenu } from '@/components/context-menu'
 import { issueMenu, type IssueActions } from '@/lib/actions'
 import type { PointerSortHandleProps } from '@/lib/use-pointer-sort'
 import { PRIORITY_META } from '@/lib/meta'
-import { TaskCompletion, TaskRow, TaskTitle } from '@/components/tasks/task-row-controls'
+import { TaskBlockedBadge, TaskCompletion, TaskRow, TaskTitle } from '@/components/tasks/task-row-controls'
 import type { TriageRowProps } from '@/components/tasks/task-triage'
 import { useApp } from '@/lib/store'
 import type { Issue } from '@/lib/types'
@@ -150,11 +150,7 @@ export function IssueRow({
         </span>
 
         <TaskTitle title={issue.title} done={done} onOpen={selection ? undefined : actions.edit} />
-        {unresolvedBlockers.length > 0 ? (
-          <span className="rounded border border-danger/30 bg-danger/5 px-1.5 py-px text-[10px] text-danger" title={`Blocked by ${unresolvedBlockers.map((b) => b.key).join(', ')}`}>
-            Blocked
-          </span>
-        ) : null}
+        <TaskBlockedBadge keys={unresolvedBlockers.map(({ key }) => key)} />
 
         {issue.labels.length > 0 ? (
           <span className="hidden shrink-0 items-center gap-1 md:flex">

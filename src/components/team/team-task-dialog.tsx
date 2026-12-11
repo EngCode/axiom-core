@@ -1,5 +1,6 @@
 /**======> Reference By Comment <======
  * ===> 01 - Team Task Dialog
+ * ===> 02 - Blocking Task Links
  */
 
 import { ActivitySection } from '@/components/activity/activity-section'
@@ -70,9 +71,13 @@ export function TeamTaskDialog({
   data, session, workspaceId, hasProject, canWrite, taskDraft, setTaskDraft, pending, error, onSave, onDelete, onReload, onOpenTask, onClose,
 }: TeamTaskDialogProps) {
   const { projects, people, tasks } = data
+  const { blockedBy, ...editorFields } = taskDraft
   const checklist = taskDraft.checklist ?? []
   const subtasks = taskDraft.id ? tasks.filter(({ parentId }) => parentId === taskDraft.id) : []
   const parents = tasks.filter((task) => task.projectId === taskDraft.projectId && task.id !== taskDraft.id)
+  const blockingTasks = parents.filter(({ id }) => blockedBy?.includes(id))
+  const blockers = <BlockingTasks tasks={blockingTasks} options={parents} onOpen={onOpenTask}
+    onChange={canWrite ? (blockedBy) => setTaskDraft({ ...taskDraft, blockedBy }) : undefined} />
   const sharedDetails = taskDraft.id && <TeamTaskDetailsPanel key={taskDraft.id} session={session} workspaceId={workspaceId}
     taskId={taskDraft.id} canWrite={canWrite} onNavigate={onClose} />
   const children = subtasks.length > 0 && (
@@ -106,6 +111,7 @@ export function TeamTaskDialog({
         {taskDraft.description && <RichContent content={taskDraft.description} />}
         {checklist.length > 0 && <TaskChecklist items={checklist} />}
         {children}
+        {blockers}
         {sharedDetails}
         {activity}
         <Button size="sm" onClick={onClose}>Close</Button>
@@ -116,13 +122,14 @@ export function TeamTaskDialog({
   return (
     <Modal open label={taskDraft.id ? 'Edit shared task' : 'New shared task'} onClose={onClose} className={taskDialogClassName}>
       <TaskEditor
-        fields={{ ...taskDraft, statusId: currentStatus?.id ?? taskDraft.status }}
+        fields={{ ...editorFields, statusId: currentStatus?.id ?? taskDraft.status }}
         onChange={({ statusId, projectId, ...patch }) => {
           const nextStatus = statuses.find(({ id }) => id === statusId)
           const nextProject = projectId ?? taskDraft.projectId
           setTaskDraft({
             ...taskDraft, ...patch, projectId: nextProject,
             parentId: nextProject === taskDraft.projectId ? taskDraft.parentId : null,
+            blockedBy: nextProject === taskDraft.projectId ? blockedBy : [],
             status: nextStatus?.role ?? taskDraft.status,
             workflowStatusId: nextStatus ? (nextStatus.id === nextStatus.role ? null : nextStatus.id) : taskDraft.workflowStatusId,
           })
@@ -161,6 +168,7 @@ export function TeamTaskDialog({
             </Select>
           </Field>
           <TaskLabelsField labels={taskDraft.labels ?? []} onChange={(labels) => setTaskDraft({ ...taskDraft, labels })} />
+          {blockers}
         </>}
       >
         {children}
@@ -176,5 +184,38 @@ export function TeamTaskDialog({
         {activity}
       </TaskEditor>
     </Modal>
+  )
+}
+
+//=====> Blocking Task Links <=====//
+
+function BlockingTasks({ tasks, options, onOpen, onChange }: {
+  tasks: Task[]
+  options: Task[]
+  onOpen: (task: Task) => void
+  onChange?: (ids: string[]) => void
+}) {
+  if (!onChange && !tasks.length) return null
+  const remaining = options.filter((option) => !tasks.some(({ id }) => id === option.id))
+  return (
+    <Field label="Blocked by">
+      {tasks.length > 0 && <ul className="mb-1.5 space-y-1">
+        {tasks.map((task) => (
+          <li key={task.id} className="flex items-center gap-2">
+            <button type="button" onClick={() => onOpen(task)} className="min-w-0 truncate text-start text-xs text-fg hover:text-accent">
+              {task.key} · {task.title}
+            </button>
+            {task.status === 'done' && <span className="text-[10px] text-fg-muted">Done</span>}
+            {onChange && <button type="button" aria-label={`Remove blocker ${task.key}`} className="ms-auto px-1 text-fg-muted hover:text-danger"
+              onClick={() => onChange(tasks.filter(({ id }) => id !== task.id).map(({ id }) => id))}>×</button>}
+          </li>
+        ))}
+      </ul>}
+      {onChange && <Select aria-label="Add blocking task" value="" disabled={tasks.length >= 10 || !remaining.length}
+        onValueChange={(id) => { if (id) onChange([...tasks.map((task) => task.id), id]) }}>
+        <option value="">{tasks.length >= 10 ? 'Limit of 10 blockers reached' : 'Add blocking task…'}</option>
+        {remaining.map((task) => <option key={task.id} value={task.id}>{task.key} · {task.title}</option>)}
+      </Select>}
+    </Field>
   )
 }

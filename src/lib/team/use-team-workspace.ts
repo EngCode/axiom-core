@@ -15,7 +15,7 @@ import { useTeamSession } from './team-session'
 
 type WorkspaceView = { projectId: string; taskIndex: boolean; calendar?: boolean }
 export type TeamProjectDraft = Pick<TeamProject, 'name' | 'description' | 'targetDate'> & Partial<Pick<TeamProject, 'id' | 'revision'>>
-export type TeamTaskDraft = Pick<Task, 'title' | 'status' | 'assigneeId' | 'projectId' | 'description' | 'priority' | 'dueDate' | 'workflowStatusId' | 'checklist' | 'parentId' | 'labels'> & Partial<Pick<Task, 'id' | 'revision' | 'key'>> & { sourceProjectId?: string }
+export type TeamTaskDraft = Pick<Task, 'title' | 'status' | 'assigneeId' | 'projectId' | 'description' | 'priority' | 'dueDate' | 'workflowStatusId' | 'checklist' | 'parentId' | 'labels' | 'blockedBy'> & Partial<Pick<Task, 'id' | 'revision' | 'key'>> & { sourceProjectId?: string }
 
 const WORKSPACE_REFRESH_MS = 2500
 

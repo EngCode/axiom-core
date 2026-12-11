@@ -7,7 +7,7 @@ import { Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { PriorityIcon } from '@/components/issues/issue-bits'
 import { TaskBoard, TaskBoardSortPicker } from '@/components/tasks/task-board'
-import { TaskCompletion, TaskRow, TaskTitle } from '@/components/tasks/task-row-controls'
+import { TaskBlockedBadge, TaskCompletion, TaskRow, TaskTitle } from '@/components/tasks/task-row-controls'
 import { TaskStatusSection } from '@/components/tasks/task-status-section'
 import { Button, Card, Input, Select } from '@/components/ui'
 import { sortTaskBoard, type TaskBoardSort } from '@/lib/derive'
@@ -113,13 +113,14 @@ interface TeamTaskViewProps {
   taskFilter: string
   boardSort: TaskBoardSort
   canWrite: boolean
+  blockerKeys: (task: Task) => string[]
   openTask: (task: Task) => void
   moveTask: (task: Task, status: TaskStatus, workflowStatusId?: string | null) => void
   addTaskInStatus: (status: TaskStatus, workflowStatusId?: string | null) => void
 }
 
 export function TeamTaskView({
-  data, boardView, workspaceTasksReady, taskList, taskFilter, boardSort, canWrite, openTask, moveTask, addTaskInStatus,
+  data, boardView, workspaceTasksReady, taskList, taskFilter, boardSort, canWrite, blockerKeys, openTask, moveTask, addTaskInStatus,
 }: TeamTaskViewProps) {
   const columns = teamColumns(data)
   return (
@@ -138,6 +139,7 @@ export function TeamTaskView({
             <div className="space-y-0.5 text-[11px] text-fg-muted">
               <div className="flex items-center gap-1.5">
                 <PriorityIcon priority={task.priority ?? 'none'} />
+                <TaskBlockedBadge keys={blockerKeys(task)} />
                 {task.dueDate && <span>Due {task.dueDate}</span>}
               </div>
               {task.labels?.length > 0 && (
@@ -169,6 +171,7 @@ export function TeamTaskView({
                       <TaskCompletion status={task.status} onToggle={canWrite ? () => moveTask(task, task.status === 'done' ? 'todo' : 'done', null) : undefined} />
                       <span className="shrink-0 text-[11px] text-fg-subtle">{task.key}</span>
                       <TaskTitle title={task.title} done={task.status === 'done'} onOpen={() => openTask(task)} />
+                      <TaskBlockedBadge keys={blockerKeys(task)} />
                       {workspaceTasksReady && taskProject && <Link className="max-w-36 truncate text-[11px] text-fg-muted hover:text-accent" to={`/team/projects/${encodeURIComponent(task.projectId)}`}>{taskProject.name}</Link>}
                       <PriorityIcon priority={task.priority ?? 'none'} />
                       {task.labels?.length > 0 && (
